@@ -595,7 +595,7 @@ function startListen(kind){
   rec.onend = () => {
     if (state.listening){ state.listening = false; renderWords(); }
   };
-  try{ rec.start(); }catch(e){ state.listening=false; state.srBlocked=true; state.srErr="start:"+((e&&e.name)||"err"); toast("마이크를 시작할 수 없어요"); renderWords(); }
+  try{ rec.start(); }catch(e){ state.listening=false; state.srBlocked=true; state.srErr="start:"+((e&&e.name)||"err")+":"+((e&&e.message)||""); toast("마이크를 시작할 수 없어요"); renderWords(); }
 }
 function fallbackRead(){
   if (!state.mission) return;
