@@ -2660,9 +2660,12 @@ function runSelfTest(){
   }
   check(ciOK,'예비박 8박(2마디·4분음표) = 8박 길이 (BPM 70/80/116)'+ciMsg);
   S.bpm=116;
+  MET.meter='auto';
   var pc0=countInPlan(0);
-  check(pc0.acc.join(',')==='3,1,2,1','예비박 강약 강-약-중강-약 ('+pc0.acc.join(',')+')');
-  check(countInLevel(0)===3 && countInLevel(2)===2 && countInLevel(4)===3,'예비박 1·5박 강, 3·7박 중강');
+  check(defaultAcc('2/2',4,true).join(',')==='3,1,2,1' && defaultAcc('3/2',6,true).join(',')==='3,1,1,2,1,1' &&
+        defaultAcc('5/4',5,true).join(',')==='3,1,2,1,1','곡 자동 기본 강약: 2/2 강-약-중강-약 · 3/2 6박 · 5/4 5박');
+  check(countInLevel(0)===pc0.acc[0] && countInLevel(2)===pc0.acc[2] && countInLevel(4)===pc0.acc[0],
+        '예비박 강약이 본편 박점 강약 그대로 ('+pc0.acc.join(',')+')');
   /* 예비박이 실제로 예약하는 시각 */
   var ciTimes=[], ck0=clickLevel, AE0=AE;
   clickLevel=function(lv,t){ ciTimes.push(t); };
@@ -2673,6 +2676,7 @@ function runSelfTest(){
   var ciT_OK=(ciTimes.length===8), it0;
   for(it0=0;it0<ciTimes.length;it0++){ if(Math.abs(ciTimes[it0]-(t0c+it0*(1/qps())))>1e-12) ciT_OK=false; }
   check(ciT_OK && Math.abs(ciL-8*(1/qps()))<1e-12,'예비박 클릭 8개가 t0+0·1·2…7박에 정확히 예약 ('+ciTimes.length+'개)');
+  MET.meter=meterBak;
 
   /* ── 실제 스케줄러로 재생: 클릭 시각과 반주·솔로 음표 시각 (느린 BPM) ── */
   function probeRun(bpm,maxQ,meter){
@@ -2680,12 +2684,12 @@ function runSelfTest(){
     var bak={click:clickLevel,voice:playVoice,prune:pruneVoices,AE:AE,
              aq:TR.anchorQ,ac:TR.anchorCtx,sq:TR.schedQ,mq:TR.metroQ,pt:TR.ptrs,
              bi:MET.beatIdx,qu:MET.queue,bpm:S.bpm,met:S.metro,so:S.soloOn,ao:S.accOn,
-             pl:TR.playing,me:MET.meter};
+             pl:TR.playing,me:MET.meter,sb:MET.sub};
     clickLevel=function(lv,t){ rec.clicks.push({t:t,lv:lv}); };
     playVoice=function(E,trk,t,n){ rec.notes.push({t:t,q:n[0],k:trk.k}); };
     pruneVoices=function(){};
     AE={ctx:{currentTime:0}};
-    MET.meter=meter||'auto'; S.bpm=bpm; S.metro=true; S.soloOn=true; S.accOn=true;
+    MET.meter=meter||'auto'; MET.sub=1; S.bpm=bpm; S.metro=true; S.soloOn=true; S.accOn=true;
     TR.playing=true; TR.anchorQ=0; TR.anchorCtx=0; TR.schedQ=0; TR.ptrs=[];
     MET.beatIdx=0; MET.queue=[];
     resetSched(0);
@@ -2699,7 +2703,7 @@ function runSelfTest(){
     clickLevel=bak.click; playVoice=bak.voice; pruneVoices=bak.prune; AE=bak.AE;
     TR.anchorQ=bak.aq; TR.anchorCtx=bak.ac; TR.schedQ=bak.sq; TR.metroQ=bak.mq; TR.ptrs=bak.pt;
     MET.beatIdx=bak.bi; MET.queue=bak.qu; S.bpm=bak.bpm; S.metro=bak.met;
-    S.soloOn=bak.so; S.accOn=bak.ao; TR.playing=bak.pl; MET.meter=bak.me;
+    S.soloOn=bak.so; S.accOn=bak.ao; TR.playing=bak.pl; MET.meter=bak.me; MET.sub=bak.sb;
     return rec;
   }
   /* 그 모드에서 maxQ까지 기대되는 박 시각 목록 */
@@ -2754,14 +2758,13 @@ function runSelfTest(){
     }
     check(noteOK && noteN>10,'BPM '+bpm+': 반주·솔로 음표 시각 = 클릭 시각 (최대 '+noteErr.toFixed(3)+'ms · '+noteN+'음)');
 
-    var accOK=true;
+    var accOK=true, pat22=accFor('2/2',4);
     for(gi=0;gi<rec.clicks.length;gi++){
       var cq=Math.round(rec.clicks[gi].t*rec.qps);
       if(cq>=16) continue;
-      var want=(cq%4===0)?3:((cq%4===2)?2:1);
-      if(rec.clicks[gi].lv!==want) accOK=false;
+      if(rec.clicks[gi].lv!==pat22[cq%4]) accOK=false;
     }
-    check(accOK,'BPM '+bpm+': 2/2 마디 강-약-중강-약');
+    check(accOK,'BPM '+bpm+': 2/2 마디 강약이 박점 패턴대로 ('+pat22.join(',')+')');
 
     var durOK=rec.durs.length>0, di;
     for(di=0;di<rec.durs.length;di++){ if(Math.abs(rec.durs[di]-1/rec.qps)>1e-6) durOK=false; }
