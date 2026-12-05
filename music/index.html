@@ -474,7 +474,7 @@ document.getElementById('setBtn').addEventListener('click',function(){
   if(on){ document.getElementById('tuner').classList.remove('on'); document.getElementById('tunerBtn').classList.remove('on'); }
   s.classList.toggle('on',on);
   this.classList.toggle('on',on);
-  setTimeout(function(){ if(!S.playing){ anchorFromView(); placeBar(); keepBarAtAnchor(); } else { placeBar(); keepBarAtAnchor(); } },60);
+  setTimeout(function(){ placeBar(); keepBarAtAnchor(); },60);
 });
 document.getElementById('bpm').addEventListener('input',function(){
   var v=parseInt(this.value,10);
@@ -757,7 +757,7 @@ document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible' && (S.playing||S.tuner)) requestWake();
 });
 window.addEventListener('resize',function(){
-  setTimeout(function(){ if(!S.playing){ anchorFromView(); } placeBar(); keepBarAtAnchor(); },80);
+  setTimeout(function(){ placeBar(); keepBarAtAnchor(); },80);
 });
 
 /* ================= 시작 ================= */
