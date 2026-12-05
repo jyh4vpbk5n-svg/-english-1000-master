@@ -35,10 +35,15 @@
     background:var(--card);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;box-shadow:var(--shadow)}
   .me .nm{font-size:12px;font-weight:800;line-height:1.15}
   .me .lv{font-size:10.5px;color:var(--muted);font-weight:700}
-  .tracks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-  .track{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px;
-    font-size:14px;font-weight:800;color:var(--muted);cursor:pointer;min-width:0;text-align:left}
-  .track span{display:block;font-size:10.5px;font-weight:600;margin-top:1px}
+  .tracks{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px}
+  .lvhead{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--muted);margin:2px 2px 6px}
+  .lvhead b{color:var(--accent)}
+  .track .lvtag{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:7px;
+    background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:900;margin-right:5px;vertical-align:middle}
+  .track.on .lvtag{background:rgba(255,255,255,.24);color:#fff}
+  .track{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:9px 10px;
+    font-size:13px;font-weight:800;color:var(--muted);cursor:pointer;min-width:0;text-align:left}
+  .track span{display:block;font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .track.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:var(--shadow)}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
@@ -255,7 +260,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="logo">슈퍼<b>보카</b><small>하루 30단어 · 3단계 미션</small></div>
+    <div class="logo">슈퍼<b>보카</b><small>1,800단어 · 하루 30단어</small></div>
     <button class="coin" id="coinChip" onclick="go('shop')" aria-label="코인 저금통과 상점">
       <span class="cface">🐷</span>
       <span class="cstack"><b id="coinBal">0</b><span class="pg" id="coinProg">0/3</span></span>
@@ -266,6 +271,7 @@
     </button>
   </div>
 
+  <div class="lvhead">난이도 <b>하 · 중 · 상</b> <span style="font-weight:600">— 언제든 눌러서 바꿔요</span></div>
   <div class="tracks" id="tracks"></div>
   <div id="view"></div>
 </div>
@@ -327,7 +333,7 @@ function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getM
 function addDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 
 const state = {
-  level: ls.get("app_level")==="m3" ? "m3" : "m1",
+  level: ["m1","m3","h2"].indexOf(ls.get("app_level"))>=0 ? ls.get("app_level") : "m1",
   view: "home",
   sound: ls.get("app_sound")!=="off",
   pos: 0,
@@ -457,13 +463,19 @@ function todaySet(lvl){ return buildSet(lvl); }
 function setDoneKey(lvl){ return `setdone_${lvl}_${today()}`; }
 function markSetWordDone(id){ const k=setDoneKey(state.level); const s=ls.getJSON(k,{}); s[id]=1; ls.setJSON(k,s); }
 function setDoneCount(lvl){ return Object.keys(ls.getJSON(setDoneKey(lvl),{})).length; }
+function blockIndex(lvl){
+  const n = (RD[lvl] && RD[lvl].length) || 17;
+  const total = (V[lvl] && V[lvl].length) || 600;
+  return Math.min(n - 1, Math.floor(newIndex(lvl) * n / total));
+}
 
 /* ================= 캐릭터 ================= */
 function charInfo(lvl){
   const m = masteredCount(lvl);
   const start = +(ls.get("cstart_"+lvl) || 0);
   const within = Math.max(0, m - start);
-  const pct = Math.min(100, Math.round(within*0.5*10)/10);
+  const total = (V[lvl] && V[lvl].length) || 600;
+  const pct = Math.min(100, Math.round(within / total * 1000) / 10);
   let li = 0; LEVELS.forEach((L,i)=>{ if(pct>=L.min) li=i; });
   return {pct, li, mastered:m, within};
 }
@@ -1237,7 +1249,7 @@ function openPop(raw){
   posEl.style.display = (r && r.pos) ? "" : "none";
   document.getElementById("wpopMean").textContent = r ? r.mean : "뜻을 찾지 못했어요";
   const bits = [];
-  if (r && r.src === "vocab") bits.push("1,000단어");
+  if (r && r.src === "vocab") bits.push("1,800단어");
   if (r && r.note && r.note !== r.surface) bits.push(`'${r.surface}' → ${r.note}`);
   document.getElementById("wpopNote").textContent = bits.join(" · ");
   document.getElementById("wpopSpeak").style.display = "";
@@ -1270,9 +1282,16 @@ document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeP
 
 /* ================= 홈 ================= */
 function renderTracks(){
-  document.getElementById("tracks").innerHTML = `
-    <button class="track ${state.level==="m1"?"on":""}" data-lv="m1">중1·중2<span>핵심 500 · 구동사 210</span></button>
-    <button class="track ${state.level==="m3"?"on":""}" data-lv="m3">중3·고1<span>심화 500 · 고1 20%</span></button>`;
+  const TRACKS = [
+    {lv:"m1", tag:"하", name:"중학 필수", sub:"600단어 · 중1~중2"},
+    {lv:"m3", tag:"중", name:"중3·고1", sub:"600단어 · 내신·모의"},
+    {lv:"h2", tag:"상", name:"고등·수능", sub:"600단어 · 수능 어휘"}
+  ];
+  document.getElementById("tracks").innerHTML = TRACKS.map(T => `
+    <button class="track ${state.level===T.lv?"on":""}" data-lv="${T.lv}">
+      <span style="display:inline;font-size:13px"><span class="lvtag">${T.tag}</span>${T.name}</span>
+      <span>${T.sub}</span>
+    </button>`).join("");
   document.querySelectorAll("#tracks .track").forEach(b=>{
     b.onclick = () => { state.level=b.dataset.lv; ls.set("app_level", state.level); go("home"); };
   });
@@ -1292,7 +1311,7 @@ function homeHtml(){
   const totalSet = set.news.length + set.review.length;
   const gIdx = +(ls.get("gcur_"+lvl) || 0);
   const gDone = ls.getJSON(`gdone_${lvl}_${today()}`, false);
-  const blockIdx = Math.min(16, Math.floor(ni/30));
+  const blockIdx = blockIndex(lvl);
   const testRes = ls.getJSON(`test_${lvl}_${today()}`, null);
   const L = LEVELS[ci.li];
   const nextL = LEVELS[ci.li+1];
@@ -1303,9 +1322,9 @@ function homeHtml(){
       <div class="avatarBox">${avatarInline(ci.li+1, 92)}</div>
       <div class="txt">
         <div class="lvname">${charName()} <span class="badge b">Lv.${ci.li+1} ${L.i} ${L.n}</span></div>
-        <div class="mini" style="margin-top:2px">${lvl==="m1"?"중1·중2":"중3·고1"} 트랙 · 외운 단어 <b>${ci.mastered}</b> / 500</div>
+        <div class="mini" style="margin-top:2px">${({m1:"하 · 중학 필수",m3:"중 · 중3·고1",h2:"상 · 고등·수능"})[lvl]} · 외운 단어 <b>${ci.mastered}</b> / ${V[lvl].length}</div>
         <div class="bar"><i style="width:${ci.pct}%"></i></div>
-        <div class="kv"><span>${ci.pct}%</span><span>${nextL?`다음 Lv.${ci.li+2}까지 ${Math.max(0,Math.round((nextL.min-ci.pct)*2))}단어`:"최고 레벨"}</span></div>
+        <div class="kv"><span>${ci.pct}%</span><span>${nextL?`다음 Lv.${ci.li+2}까지 ${Math.max(0,Math.round((nextL.min-ci.pct)/100*V[lvl].length))}단어`:"최고 레벨"}</span></div>
         <div class="chips">${LEVELS.map((x,i)=>`<span class="chip ${i<=ci.li?"":"off"}">${x.i} ${x.n}</span>`).join("")}</div>
       </div>
     </div>
@@ -1316,7 +1335,7 @@ function homeHtml(){
     <div class="row"><b style="font-family:Jua;font-size:15px">오늘의 세트</b><span class="badge">${doneToday} / ${totalSet}</span></div>
     <div class="kv" style="margin-top:6px"><span>복습 <b>${set.review.length}개</b></span>
       <span>새 단어 <b>${set.news.length}개</b></span>
-      <span>누적 <b>${Math.min(ni,500)} / 500</b></span></div>
+      <span>누적 <b>${Math.min(ni,V[lvl].length)} / ${V[lvl].length}</b></span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${totalSet?Math.round(doneToday/totalSet*100):0}%"></i></div>
     <div class="mini">틀린 단어는 내일 세트 맨 앞에 다시 나와요.</div>
   </div>
@@ -1830,7 +1849,7 @@ function renderGrammarResult(){
 /* ================= 리딩 ================= */
 function renderReading(){
   const lvl = state.level;
-  const blockIdx = Math.min(16, Math.floor(newIndex(lvl)/30));
+  const blockIdx = blockIndex(lvl);
   const block = RD[lvl][blockIdx];
   if (!state.reading){
     document.getElementById("view").innerHTML = backBtn() + `
@@ -1889,7 +1908,7 @@ function startReadingQuiz(){ state.reading.phase="quiz"; state.reading.i=0; stat
 function answerReading(choice){
   const S = state.reading; if (S.answered) return;
   const lvl = state.level;
-  const blockIdx = Math.min(16, Math.floor(newIndex(lvl)/30));
+  const blockIdx = blockIndex(lvl);
   const p = RD[lvl][blockIdx].passages[state.passageIdx];
   const q = p.qs[S.i];
   S.answered = true;
