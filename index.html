@@ -143,8 +143,8 @@
   .tapw{cursor:pointer;border-radius:5px;padding:0 .5px}
   .tapw:active{background:var(--accent-soft)}
   .wpop{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;justify-content:center;
-    background:rgba(14,18,28,.28);opacity:0;pointer-events:none;transition:.16s}
-  .wpop.on{opacity:1;pointer-events:auto}
+    background:rgba(14,18,28,.28);opacity:0;visibility:hidden;pointer-events:none;transition:.16s}
+  .wpop.on{opacity:1;visibility:visible;pointer-events:auto}
   .wpop-card{width:100%;max-width:600px;background:var(--card);border:1px solid var(--line);
     border-radius:22px 22px 0 0;padding:15px 16px calc(16px + env(safe-area-inset-bottom));
     box-shadow:0 -12px 42px rgba(20,26,40,.24);transform:translateY(14px);transition:.18s}
@@ -1489,7 +1489,7 @@ function renderReading(){
     document.getElementById("view").innerHTML = backBtn() + `
       <div class="panel">
         <h2 style="font-size:19px">오늘의 리딩 · ${block.passages.length}지문</h2>
-        <div class="mini">배운 단어로 만든 짧은 글읽기 · 문장을 눌러 듣기</div>
+        <div class="mini">배운 단어로 만든 짧은 글읽기 · 단어를 누르면 뜻, 🔊는 문장 듣기</div>
       </div>
       <div class="cards">
         ${block.passages.map((p,i)=>{
