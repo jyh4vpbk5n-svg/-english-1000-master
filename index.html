@@ -193,9 +193,12 @@
   .item.on .dot{background:var(--accent);border-color:var(--accent);color:#fff}
   .item.on b{color:var(--accent)}
   /* ---- 코인 저금통 & 꾸미기 상점 ---- */
-  .coin{margin-left:auto;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);
-    border-radius:999px;padding:7px 11px;cursor:pointer;box-shadow:var(--shadow);color:var(--ink);font-size:13px;font-weight:800}
-  .coin .pg{font-size:9.5px;color:var(--muted);font-weight:700;font-family:'JetBrains Mono',monospace}
+  .coin{margin-left:auto;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);
+    border-radius:999px;padding:5px 11px 5px 9px;cursor:pointer;box-shadow:var(--shadow);color:var(--ink)}
+  .coin .cface{font-size:17px;line-height:1}
+  .coin .cstack{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05}
+  .coin .cstack b{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:800}
+  .coin .pg{font-size:9px;color:var(--muted);font-weight:700;font-family:'JetBrains Mono',monospace}
   .coin.bump{animation:coinbump .45s ease}
   @keyframes coinbump{0%,100%{transform:scale(1)}40%{transform:scale(1.14)}}
   .pigpop{position:fixed;inset:0;z-index:86;display:flex;align-items:center;justify-content:center;
@@ -207,13 +210,13 @@
   @media (prefers-color-scheme: dark){ .pp-stage{background:#232838} }
   .pigpop.on .pp-stage{animation:ppin .32s cubic-bezier(.2,1.5,.4,1)}
   @keyframes ppin{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
-  .pp-pig{font-size:64px;line-height:1;animation:pigwig .42s ease-in-out 3;filter:drop-shadow(0 6px 10px rgba(240,90,120,.35))}
+  .pp-pig{position:relative;z-index:2;font-size:70px;line-height:1;animation:pigwig .42s ease-in-out 3;filter:drop-shadow(0 6px 10px rgba(240,90,120,.35))}
   @keyframes pigwig{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) translateY(-4px)}}
-  .pp-amt{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-family:Jua;font-size:26px;color:#F59F00;
-    animation:amtup 2s ease-out forwards}
-  @keyframes amtup{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
-  .pp-coin{position:absolute;top:-10px;font-size:19px;animation:coinf 1.1s ease-in forwards}
-  @keyframes coinf{0%{opacity:0;transform:translateY(-12px) scale(.6)}20%{opacity:1}100%{opacity:1;transform:translateY(150px) scale(1)}}
+  .pp-amt{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-family:Jua;font-size:27px;color:#F59F00;
+    animation:amtup 2.3s ease-out forwards}
+  @keyframes amtup{0%{opacity:0;transform:translate(-50%,12px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1)}78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-14px)}}
+  .pp-coin{position:absolute;top:0;z-index:1;font-size:19px;animation:coinf 1.2s ease-in forwards}
+  @keyframes coinf{0%{opacity:0;transform:translateY(-10px) scale(.7)}15%{opacity:1}70%{opacity:1;transform:translateY(120px) scale(1)}100%{opacity:0;transform:translateY(134px) scale(1)}}
   .pp-txt{margin-top:8px;font-size:11.5px;font-weight:800;color:var(--muted)}
   .coincard{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:12px;padding:11px 12px;
     border:1px solid var(--line);border-radius:16px;background:var(--paper)}
@@ -224,6 +227,7 @@
   .wornrow b{margin-left:auto;color:var(--ink);font-size:12.5px}
   .wornrow .go{color:var(--accent);font-size:15px}
   .cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;margin-top:10px;-webkit-overflow-scrolling:touch}
+  @media (min-width: 560px){ .cats{flex-wrap:wrap;overflow:visible} }
   .cats::-webkit-scrollbar{display:none}
   .cat{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;
     padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer}
@@ -252,7 +256,10 @@
 <div class="wrap">
   <div class="top">
     <div class="logo">슈퍼<b>보카</b><small>하루 30단어 · 3단계 미션</small></div>
-    <button class="coin" id="coinChip" onclick="go('shop')" aria-label="코인 저금통과 상점">🐷 <b id="coinBal">0</b><span class="pg" id="coinProg">0/3</span></button>
+    <button class="coin" id="coinChip" onclick="go('shop')" aria-label="코인 저금통과 상점">
+      <span class="cface">🐷</span>
+      <span class="cstack"><b id="coinBal">0</b><span class="pg" id="coinProg">0/3</span></span>
+    </button>
     <button class="me" id="meBtn">
       <span id="meAvatar"></span>
       <span><span class="nm" id="meName">내 캐릭터</span><span class="lv" id="meLv">Lv.1 새싹</span></span>
@@ -562,6 +569,12 @@ function renderCoinChip(){
   if (b) b.textContent = String(coinBal());
   const p = document.getElementById("coinProg");
   if (p) p.textContent = coinProg() + "/" + COIN_STEP;
+  const sb = document.getElementById("shopBal");
+  if (sb) sb.textContent = "🐷 " + coinBal() + " 코인";
+  const sc = document.getElementById("shopNext");
+  if (sc) sc.innerHTML = "문제 " + COIN_STEP + "개마다 <b>" + (COIN_STEP*COIN_EACH) + "코인</b> · 다음 코인까지 <b>" + (COIN_STEP - coinProg()) + "문제</b>";
+  const sd = document.getElementById("shopDots");
+  if (sd) sd.innerHTML = [0,1,2].map(function(i){ return '<i class="' + (i<coinProg()?'on':'') + '"></i>'; }).join("");
 }
 function bumpChip(){
   const chip = document.getElementById("coinChip");
@@ -771,11 +784,11 @@ function renderShop(){
     <div class="panel" style="padding:14px">
       <div class="row">
         <b style="font-family:Jua;font-size:18px">🛍️ 꾸미기 상점</b>
-        <span class="badge">🐷 ${bal} 코인</span>
+        <span class="badge" id="shopBal">🐷 ${bal} 코인</span>
       </div>
       <div class="coinline">
-        <span class="mini">문제 ${COIN_STEP}개마다 <b>${COIN_STEP*COIN_EACH}코인</b> · 다음 코인까지 <b>${COIN_STEP - coinProg()}문제</b></span>
-        <span class="cdots">${[0,1,2].map(function(i){ return '<i class="' + (i<coinProg()?'on':'') + '"></i>'; }).join("")}</span>
+        <span class="mini" id="shopNext">문제 ${COIN_STEP}개마다 <b>${COIN_STEP*COIN_EACH}코인</b> · 다음 코인까지 <b>${COIN_STEP - coinProg()}문제</b></span>
+        <span class="cdots" id="shopDots">${[0,1,2].map(function(i){ return '<i class="' + (i<coinProg()?'on':'') + '"></i>'; }).join("")}</span>
       </div>
       <div class="cats">${SHOP_CATS.map(function(c){ return `<button class="cat ${c.k===cat?"on":""}" onclick="state.shopCat='${c.k}';renderShop()">${c.i} ${c.n}</button>`; }).join("")}</div>
     </div>
