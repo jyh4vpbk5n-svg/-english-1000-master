@@ -1657,8 +1657,9 @@ function detectSystems(cv){
       var jump=sg[gi+1]-sg[gi];
       if(jump>bestJump){ bestJump=jump; bestAt=gi; }
     }
-    if(bestJump>10) thr=(sg[bestAt]+sg[bestAt+1])/2;
-    else thr=sg[sg.length-1]+1;
+    var ratio=sg[bestAt+1]/Math.max(1,sg[bestAt]);
+    if(bestJump>12 && ratio>1.15) thr=(sg[bestAt]+sg[bestAt+1])/2;   /* 한 단에 보표 2~3개(피아노/총보) */
+    else thr=sg[0]*0.9;                                             /* 보표 1개짜리 단 */
   }
   var groups=[], cur=[staves[0]];
   for(var j=1;j<staves.length;j++){
