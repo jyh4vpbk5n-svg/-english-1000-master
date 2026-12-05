@@ -1626,7 +1626,9 @@ window.BASIC_DICT = {
 "worth":"형|~할 가치가 있는",
 "would":"조|~할 것이다",
 "yard":"명|마당",
-"yourself":"대|너 자신"
+"yourself":"대|너 자신",
+"blossoms":"명|꽃, 꽃송이",
+"cherry":"명|체리, 벚나무"
 };
 window.BASIC_DICT_LEMMA = {
 "became":"become",
