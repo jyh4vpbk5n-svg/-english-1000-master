@@ -251,8 +251,8 @@ function playKey(key, rate=1, onDone){
   if(!a){ a = new Audio("audio/"+file); a.preload="auto"; players[file]=a; }
   stopAllAudio();
   const my = playToken;
-  const seekStart = Math.max(0, start - 0.08);
-  const endAt = start + dur + 0.05;
+  const seekStart = Math.max(0, start - 0.12);
+  const endAt = start + dur + 0.25;
   const finish = () => {
     clearTimeout(a._stop);
     cancelAnimationFrame(a._raf);
@@ -283,7 +283,7 @@ function playKey(key, rate=1, onDone){
           cancelAnimationFrame(a._raf);
           a._raf = requestAnimationFrame(watch);
           clearTimeout(a._stop);
-          const rem = Math.max(40, ((endAt - a.currentTime) * 1000) / rate + 40);
+          const rem = Math.max(200, ((endAt - a.currentTime) * 1000) / rate + 500);
           a._stop = setTimeout(finish, rem);
         };
         if(p && p.then) p.then(armStop).catch(()=>{});
