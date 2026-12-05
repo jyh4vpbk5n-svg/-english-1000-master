@@ -531,6 +531,7 @@ function sentenceMatch(target, said){
 }
 function startListen(kind){
   if(state.listening) return;
+  stopAllAudio();
   if(!srClass()){
     state.srBlocked = true;
     toast("이 브라우저에서는 음성인식이 안 돼요");
@@ -552,7 +553,10 @@ function startListen(kind){
       state.mission.reads = Math.min(3, state.mission.reads + 1);
       sfx(true);
       if (state.mission.reads >= 3) { playKey("sfx_fanfare"); }
-    } else { sfx(false); }
+    } else {
+      sfx(false);
+      if (said) toast(`"${said}"로 들렸어요. 다시 한 번 읽어 볼까요?`);
+    }
     renderWords();
   };
   rec.onresult = (ev) => {
@@ -573,16 +577,23 @@ function startListen(kind){
     state.listening = false;
     if (["not-allowed","service-not-allowed","audio-capture"].includes(e.error)) {
       state.srBlocked = true;
-      toast("마이크를 쓸 수 없어요. 아래 대체 확인을 눌러 주세요");
+      toast("마이크 권한이 막혀 있어요. 주소창 🔒에서 마이크를 허용해 주세요");
     } else if (e.error === "no-speech") {
-      toast("소리가 잘 안 들렸어요. 다시 읽어 볼까요?");
+      toast("소리가 잘 안 들렸어요. 마이크에 가까이 대고 읽어 주세요");
+    } else if (e.error === "network") {
+      toast("음성인식 서버 연결이 불안정해요 (네트워크 확인)");
+    } else if (e.error === "language-not-supported") {
+      state.srBlocked = true;
+      toast("이 기기에서 영어 음성인식이 지원되지 않아 대체 버튼으로 전환했어요");
+    } else {
+      toast("음성인식 오류(" + e.error + ") — 다시 눌러 주세요");
     }
     renderWords();
   };
   rec.onend = () => {
     if (state.listening){ state.listening = false; renderWords(); }
   };
-  try{ rec.start(); }catch(e){ state.listening=false; state.srBlocked=true; renderWords(); }
+  try{ rec.start(); }catch(e){ state.listening=false; state.srBlocked=true; toast("마이크를 시작할 수 없어요"); renderWords(); }
 }
 function fallbackRead(){
   if (!state.mission) return;
@@ -713,9 +724,9 @@ function renderWords(){
           ${state.listening ? "듣고 있어요…" : (M.reads>=3 ? "🎤 한 번 더 읽기" : "🎤 단어/구동사 읽기")}
         </button>
         <div class="heard">${state.heard?`인식: <b>${state.heard}</b>`:(srOK?"마이크를 누르고 또박또박 읽어 보세요":"")}</div>
-        <div style="margin-top:6px"><button class="sbtn" onclick="startListen('sentence')">🎤 예문으로 읽기</button></div>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="sbtn" onclick="startListen('sentence')">🎤 예문으로 읽기</button><button class="sbtn" onclick="fallbackRead()">마이크 안 될 때 확인 (${M.reads}/3)</button></div>
       ` : `
-        <div class="fallback">카톡·일부 앱에서는 마이크를 쓸 수 없어요. 오른쪽 위/아래 <b>Safari 또는 Chrome으로 열기</b>를 누르면 음성인식이 돼요.<br>지금은 소리를 3번 듣고 따라 읽은 뒤 아래 버튼을 눌러 주세요.</div>
+        <div class="fallback">이 창에서는 마이크를 쓸 수 없어요. <b>아이폰은 Safari, 안드로이드·PC는 Chrome</b>으로 열면 음성인식이 돼요.<br>지금은 소리를 3번 듣고 따라 읽은 뒤 아래 버튼을 눌러 주세요.</div>
         <div class="listen"><button class="sbtn" onclick="playKey('w_${it.id}')">🔊 단어 듣기</button><button class="sbtn" onclick="playKey('s_${it.id}')">🔊 예문 듣기</button></div>
         <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead()">따라 읽었어요 (${M.reads}/3)</button>
       `}
