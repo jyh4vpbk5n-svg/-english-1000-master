@@ -215,11 +215,11 @@
     </div>
   </div>
   <div class="srow">
-    <div class="slabel"><span>🎻 첼로 가이드 음량</span><span class="val" id="soloVolVal">85%</span></div>
+    <div class="slabel"><span id="soloVolLabel">🎻 첼로 가이드 음량</span><span class="val" id="soloVolVal">85%</span></div>
     <input type="range" id="soloVol" min="0" max="100" step="1" value="85">
   </div>
   <div class="srow">
-    <div class="slabel"><span>🎹 피아노 반주 음량</span><span class="val" id="accVolVal">85%</span></div>
+    <div class="slabel"><span id="accVolLabel">🎹 피아노 반주 음량</span><span class="val" id="accVolVal">85%</span></div>
     <input type="range" id="accVol" min="0" max="100" step="1" value="85">
   </div>
   <div class="srow" id="bpsRow" style="display:none">
@@ -1644,13 +1644,26 @@ function detectSystems(cv){
     else k++;
   }
   if(!staves.length) return [];
-  /* 보표 사이 간격으로 단 묶기 */
+  /* 보표 사이 간격으로 단 묶기: 간격 분포에서 가장 큰 틈을 경계로 삼는다 */
   var heights=staves.map(function(s){ return s[4]-s[0]; });
   var medH=heights.slice().sort(function(a,b){return a-b;})[Math.floor(heights.length/2)];
+  var gaps=[];
+  for(var jj=1;jj<staves.length;jj++) gaps.push(staves[jj][0]-staves[jj-1][4]);
+  var thr=medH*4.2;
+  if(gaps.length){
+    var sg=gaps.slice().sort(function(a,b){return a-b;});
+    var bestJump=-1, bestAt=0;
+    for(var gi=0;gi<sg.length-1;gi++){
+      var jump=sg[gi+1]-sg[gi];
+      if(jump>bestJump){ bestJump=jump; bestAt=gi; }
+    }
+    if(bestJump>10) thr=(sg[bestAt]+sg[bestAt+1])/2;
+    else thr=sg[sg.length-1]+1;
+  }
   var groups=[], cur=[staves[0]];
   for(var j=1;j<staves.length;j++){
     var gap=staves[j][0]-cur[cur.length-1][4];
-    if(gap > medH*4.2){ groups.push(cur); cur=[staves[j]]; }
+    if(gap > thr){ groups.push(cur); cur=[staves[j]]; }
     else cur.push(staves[j]);
   }
   groups.push(cur);
@@ -1888,6 +1901,8 @@ function setInst(inst){
   var lb=INSTR[inst].label;
   document.getElementById('instVal').textContent=lb;
   document.getElementById('instValUp').textContent=lb;
+  var sl=document.getElementById('soloVolLabel');
+  if(sl) sl.textContent=INSTR[inst].icon+' '+lb+' 가이드 음량';
   Array.prototype.forEach.call(document.querySelectorAll('[data-inst]'),function(x){
     x.classList.toggle('on', x.getAttribute('data-inst')===inst);
   });
