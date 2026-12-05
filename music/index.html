@@ -590,6 +590,7 @@ function loadSong(id,opts){
   var d=SONGS[id]||SONGS.shost1;
   if(TR.playing) stopPlay(false);
   if(typeof stopMetro==='function' && MET.on) stopMetro(true);
+  if(CUR&&CUR.songId) S.bpmSong[CUR.songId]=S.bpm;   /* 곡을 떠나기 전 빠르기 기억 */
   useBuiltin(d.id);
   S.songId=d.id;
   S.kind=CUR.kinds[0];
@@ -620,7 +621,7 @@ function syncSongChips(){
 }
 if(!SONGS[S.songId]) S.songId='shost1';
 useBuiltin(S.songId);
-S.bpm=Math.max(40,Math.min(240,S.bpmSong[S.songId]||SONGS[S.songId].bpm));
+S.bpm=Math.max(40,Math.min(240,S.bpmSong[S.songId]||(S.songId==='shost1'?S.bpm:SONGS[S.songId].bpm)));
 
 function qps(){
   if((CUR.src==='audio'||CUR.src==='youtube') && CUR.audioQps>0) return CUR.audioQps;
