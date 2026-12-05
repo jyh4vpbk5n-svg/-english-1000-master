@@ -446,16 +446,21 @@
   .range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;border-radius:50%;
     background:#fff;border:4px solid #869DFF;box-shadow:0 3px 9px rgba(110,139,255,.4);cursor:pointer}
   .range::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid #869DFF}
-  .goalrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .goalbtn{display:flex;flex-direction:column;align-items:center;gap:1px;border:2px solid var(--line);border-radius:18px;
-    background:linear-gradient(180deg,#fff,#FFFCF7);padding:11px 4px;cursor:pointer;font-family:inherit;color:var(--ink);
-    box-shadow:0 3px 0 rgba(255,222,199,.6)}
-  .goalbtn b{font-family:Jua;font-size:19px}
-  .goalbtn span{font-size:10.5px;font-weight:800;color:var(--muted)}
-  .goalbtn.on{border-color:#C9D6FF;background:linear-gradient(180deg,#F3F6FF,#E9EEFF);color:#5F71DA;
-    box-shadow:0 3px 0 #DCE3FF}
-  .goalbtn.on span{color:#7C8BE0}
-  .goalbtn:active{transform:translateY(2px)}
+  .goalstep{display:flex;align-items:center;justify-content:center;gap:14px;
+    border:2px solid var(--line);border-radius:22px;padding:12px;background:linear-gradient(180deg,#fff,#FFF8FF)}
+  .gbtn{width:52px;height:52px;border-radius:50%;border:2px solid #E7DEFA;background:linear-gradient(180deg,#fff,#F6F1FF);
+    color:#7B6BD6;font-size:24px;font-weight:900;line-height:1;cursor:pointer;
+    box-shadow:0 4px 0 #E3DAFA;display:flex;align-items:center;justify-content:center;font-family:inherit}
+  .gbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #E3DAFA}
+  .gbtn:disabled{opacity:.4;box-shadow:none}
+  .gnum{min-width:104px;text-align:center}
+  .gnum b{display:block;font-family:Jua;font-size:34px;line-height:1;color:var(--accent);letter-spacing:-.02em}
+  .gnum span{font-size:11.5px;font-weight:800;color:var(--muted)}
+  .gquickrow{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+  .gquick{border:2px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fff,#FFFCF7);padding:8px 4px;
+    font-family:inherit;font-size:12px;font-weight:900;color:var(--muted);cursor:pointer;box-shadow:0 2px 0 rgba(255,222,199,.5)}
+  .gquick.on{background:linear-gradient(180deg,#F3F6FF,#E9EEFF);border-color:#C9D6FF;color:#5F71DA;box-shadow:0 2px 0 #DCE3FF}
+  .gquick:active{transform:translateY(2px)}
 
   #meAvatar{width:35px;height:35px;border-radius:50%;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;
     background:linear-gradient(160deg,#FFF0F6,#EEF2FF);flex:0 0 auto}
@@ -770,13 +775,15 @@ function setNewIndex(lvl, v){ ls.set("newi_"+lvl, String(Math.max(0, Math.min(V[
 function getRv(id){ return ls.getJSON("rv_"+id, null); }
 function setRv(id, stage, due){ ls.setJSON("rv_"+id, {stage, due, at: today()}); }
 
-const GOALS = [30, 50, 70, 100];
-function dailyGoal(){
-  const g = +(ls.get("daily_goal") || 30);
-  return GOALS.indexOf(g) >= 0 ? g : 30;
+const GOAL_MIN = 20, GOAL_MAX = 200, GOAL_STEP = 10, GOAL_DEFAULT = 30;
+function clampGoal(n){
+  const v = +n;
+  if (!isFinite(v)) return GOAL_DEFAULT;
+  return Math.max(GOAL_MIN, Math.min(GOAL_MAX, Math.round(v / GOAL_STEP) * GOAL_STEP));
 }
+function dailyGoal(){ return clampGoal(ls.get("daily_goal") || GOAL_DEFAULT); }
 function setDailyGoal(n){
-  const g = GOALS.indexOf(+n) >= 0 ? +n : 30;
+  const g = clampGoal(n);
   ls.set("daily_goal", String(g));
   let rebuilt = 0;
   ["m1","m3","h2"].forEach(function(L){
@@ -2969,9 +2976,15 @@ function renderSettings(){
     </div>
     <div class="panel">
       <b class="setsec">🎯 하루 학습 목표</b>
-      <div class="goalrow">
-        ${GOALS.map(function(g){ return `<button class="goalbtn ${dailyGoal()===g?"on":""}" onclick="setDailyGoal(${g})"><b>${g}</b><span>단어</span></button>`; }).join("")}
+      <div class="goalstep">
+        <button class="gbtn" onclick="setDailyGoal(dailyGoal()-10)" ${dailyGoal()<=GOAL_MIN?"disabled":""} aria-label="10개 줄이기">−</button>
+        <div class="gnum"><b>${dailyGoal()}</b><span>단어</span></div>
+        <button class="gbtn" onclick="setDailyGoal(dailyGoal()+10)" ${dailyGoal()>=GOAL_MAX?"disabled":""} aria-label="10개 늘리기">＋</button>
       </div>
+      <div class="gquickrow">
+        ${[20,30,50,100].map(function(g){ return `<button class="gquick ${dailyGoal()===g?"on":""}" onclick="setDailyGoal(${g})">${g}</button>`; }).join("")}
+      </div>
+      <div class="gnote" style="text-align:center">20개부터 10개씩 조절할 수 있어요 · 기본 30개</div>
       <div class="gnote">오늘 세트 <b>${wordPool(state.level).length}개</b>${started ? " · 이미 시작했어요. 바꾼 목표는 다음 세트부터 적용돼요." : " · 목표를 바꾸면 오늘 세트가 바로 다시 짜여요."}</div>
       <div class="gnote">목표가 클수록 하루에 더 많이 배워요. 무리하지 말고 꾸준히! 🌱</div>
     </div>
