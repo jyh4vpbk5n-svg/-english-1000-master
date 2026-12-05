@@ -219,7 +219,7 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<div class="wpop" id="wpop" onclick="if(event.target===this)closePop()">
+<div class="wpop" id="wpop" aria-hidden="true" onclick="if(event.target===this)closePop()">
   <div class="wpop-card" role="dialog" aria-modal="true" aria-labelledby="wpopWord">
     <div class="wpop-top">
       <span class="wpop-word" id="wpopWord"></span>
@@ -901,10 +901,12 @@ function openPop(raw){
   if (r && r.note && r.note !== r.surface) bits.push(`'${r.surface}' → ${r.note}`);
   document.getElementById("wpopNote").textContent = bits.join(" · ");
   document.getElementById("wpopSpeak").style.display = "";
+  document.getElementById("wpop").setAttribute("aria-hidden", "false");
   document.getElementById("wpop").classList.add("on");
 }
 function closePop(){
   document.getElementById("wpop").classList.remove("on");
+  document.getElementById("wpop").setAttribute("aria-hidden", "true");
   popInfo = null;
 }
 function speakPop(){
