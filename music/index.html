@@ -1961,7 +1961,8 @@ function runSelfTest(){
   check(solo>1500,'첼로 솔로 음표 '+solo);
   check(soloFirst.join(',')==='43,40,47,46','첼로 첫 음 G2-E2-B2-Bb2 ('+soloFirst.join(',')+')');
   check(Math.abs(CUR.totalQ-1489)<1,'MIDI 길이 '+CUR.totalQ+' 4분음표');
-  check(Math.abs(CUR.totalQ/qps()-385)<3,'BPM 116 전체 길이 '+(CUR.totalQ/qps()).toFixed(0)+'초');
+  var at116=CUR.totalQ/(116*2/60);
+  check(Math.abs(at116-385)<3,'BPM 116 전체 길이 '+at116.toFixed(0)+'초');
   check(sysList.length===84,'첼로 악보 단 수 84 ('+sysList.length+')');
   var sysC=0,sysP=0;
   for(var k=0;k<SYS.cello.length;k++) sysC+=SYS.cello[k].length;
@@ -1970,7 +1971,7 @@ function runSelfTest(){
   var first=sysList[0], lastS=sysList[sysList.length-1];
   check(Math.abs(first.b0)<0.01 && Math.abs(lastS.b1-CUR.totalBars)<0.01,'단 경계 마디 0~'+lastS.b1.toFixed(1));
   var b100=qOfBar(100);
-  check(Math.abs(barOfQ(b100)-100)<0.001,'마디 100 → '+(b100/qps()).toFixed(1)+'초');
+  check(Math.abs(barOfQ(b100)-100)<0.001,'마디 100 → '+(b100/(116*2/60)).toFixed(1)+'초 (BPM116)');
   check(Math.abs(qOfBar(barOfQ(CUR.totalQ/2))-CUR.totalQ/2)<0.5,'마디↔시간 왕복');
 
   var trk0=null;
