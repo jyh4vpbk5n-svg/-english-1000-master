@@ -681,18 +681,43 @@ function buildScore(){
 
 /* ================= 커서 ================= */
 var lastCursorKey='';
-function applyCursor(){
+/* 한 단(system) 안에서 k번째 마디 경계의 x.
+   첫 마디는 음자리표·조표·박자표가 들어가 다른 마디보다 넓다
+   (실제 악보 세로줄을 재어 보니 단 폭의 약 5%만큼 더 넓었다: 1마디 284→661, 나머지 306/267/305). */
+function barXInSystem(s,k){
+  var nb=Math.max(1,s.b1-s.b0), W=s.x1-s.x0;
+  var d=Math.max(0,Math.min(W*0.09,W*0.05));
+  var r=(W-d)/nb;
+  k=Math.max(0,Math.min(nb,k));
+  if(k<=1) return s.x0+k*(d+r);
+  return s.x0+(d+r)+(k-1)*r;
+}
+/* 소리는 스피커로 나가기까지(출력 지연) 조금 늦게 들린다 → 화면은 '지금 들리는 위치'를 가리킨다 */
+function latencySec(){
+  if(!AE||!AE.ctx) return 0;
+  var c=AE.ctx, lat=0;
+  try{ if(typeof c.outputLatency==='number' && isFinite(c.outputLatency)) lat=c.outputLatency; }catch(e){}
+  if(!(lat>0)){ try{ if(typeof c.baseLatency==='number' && isFinite(c.baseLatency)) lat=c.baseLatency; }catch(e){} }
+  if(!(lat>0)) return 0;
+  return Math.max(0,Math.min(0.35,lat));
+}
+function heardQ(){
+  if(!(TR.playing&&AE)) return S.q;
+  var q=qAt(AE.ctx.currentTime-latencySec());
+  return q<0?0:q;
+}
+function applyCursor(qShow){
   if(!pageEls.length||!sysList.length) return;
+  var qq=(typeof qShow==='number')?qShow:S.q;
   var bar, fracInSys, si=-1;
   if(hasBarMap()){
-    var ps=barAtQ(S.q);
+    var ps=barAtQ(qq);
     bar=ps.bar;
     si=sysIndexOfBar(bar);
     var sm=sysList[si];
-    var nb=Math.max(1,sm.b1-sm.b0);
-    fracInSys=Math.max(0,Math.min(1,((bar-sm.b0)+ps.frac)/nb));
+    fracInSys=Math.max(0,Math.min(1,((bar-sm.b0)+ps.frac)));
   }else{
-    var r0=sysForBar(barOfQ(S.q));
+    var r0=sysForBar(barOfQ(qq));
     if(!r0) return;
     si=sysList.indexOf(r0.sys);
     fracInSys=r0.frac;
@@ -701,9 +726,9 @@ function applyCursor(){
   var s=sysList[si], pg=pageEls[s.page];
   if(!pg) return;
   var scale=(pg.clientWidth/(pageW()||1))||1;
-  var x=(s.x0+(s.x1-s.x0)*fracInSys)*scale;
+  var x=(hasBarMap()?barXInSystem(s,fracInSys):(s.x0+(s.x1-s.x0)*fracInSys))*scale;
   var top=s.top*scale, h=(s.bot-s.top)*scale;
-  S.page=s.page; S.frac=fracInSys; S.sysIdx=si;
+  S.page=s.page; S.frac=(fracInSys/Math.max(1,s.b1-s.b0)); S.sysIdx=si;
   var key=s.page+'|'+Math.round(x)+'|'+Math.round(top)+'|'+Math.round(h);
   for(var i=0;i<pageEls.length;i++){
     var c=pageEls[i].querySelector('.cursor');
@@ -1264,24 +1289,26 @@ function tick(){
   if(q>=CUR.totalQ){ stopPlay(true); return; }
   if(q<0) q=0;
   S.q=q;
-  applyCursor(); scrollToCursor(); updateUI();
+  var dq=heardQ();
+  applyCursor(dq); scrollToCursor(); updateUI(dq);
   checkRhythmMiss(q);
   raf=requestAnimationFrame(tick);
 }
 
 /* ================= 화면 갱신 ================= */
 var lastMeta='';
-function updateUI(){
+function updateUI(qShow){
+  var qNowShow=(typeof qShow==='number')?qShow:S.q;
   var n=pagesOfKind().length;
   pgNum.textContent=(S.page+1)+' / '+n;
   var bar, pct;
   if(hasBarMap()){
-    var ps=barAtQ(S.q); bar=ps.bar; pct=Math.round(ps.frac*100);
+    var ps=barAtQ(qNowShow); bar=ps.bar; pct=Math.round(ps.frac*100);
   }else{
-    bar=Math.min(CUR.totalBars,Math.floor(barOfQ(S.q))+1);
-    pct=Math.round((barOfQ(S.q)-Math.floor(barOfQ(S.q)))*100);
+    bar=Math.min(CUR.totalBars,Math.floor(barOfQ(qNowShow))+1);
+    pct=Math.round((barOfQ(qNowShow)-Math.floor(barOfQ(qNowShow)))*100);
   }
-  var txt='마디 '+bar+' · '+pct+'% · '+fmtTime(S.q/qps());
+  var txt='마디 '+bar+' · '+pct+'% · '+fmtTime(qNowShow/qps());
   if(S.playing) txt+=' / '+fmtTime(CUR.totalQ/qps());
   if(txt!==lastMeta){ metaEl.textContent=txt; lastMeta=txt; }
   var bd=pageBounds()[S.page];
@@ -2833,6 +2860,16 @@ function runSelfTest(){
     if(Math.abs(qBack-mq)>1e-6){ gOK=false; gMsg=' 불일치 q='+mq; break; }
   }
   check(gOK,'메트로놈 클릭 시각 = 음표 시각 (같은 앵커·같은 시계)'+gMsg);
+
+  /* 초록 줄 x: 단 안 마디 경계 (첫 마디는 음자리표·박자표만큼 넓게) */
+  var s0=sysList[0], xkOK=true, xkMsg='';
+  for(var kk=0;kk<=s0.b1-s0.b0;kk++){
+    var xx=barXInSystem(s0,kk);
+    if(!(xx>=s0.x0-1e-6 && xx<=s0.x1+1e-6)){ xkOK=false; xkMsg=' k='+kk+' x='+xx.toFixed(1); }
+  }
+  var uni=s0.x0+(s0.x1-s0.x0)/(s0.b1-s0.b0);
+  check(xkOK && barXInSystem(s0,1)>uni+1,'단 안 마디 경계 x가 0..단폭 안에서 단조 증가, 첫 마디가 더 넓다');
+  check(Math.abs(barXInSystem(s0,s0.b1-s0.b0)-s0.x1)<0.01,'단 끝 마디 경계 = 단 오른쪽 끝 ('+barXInSystem(s0,s0.b1-s0.b0).toFixed(1)+' / '+s0.x1+')');
 
   /* 업로드 경로 단위 점검: MIDI 파서 */
   var testMidi=(function(){
