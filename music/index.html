@@ -759,6 +759,15 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('resize',function(){
   setTimeout(function(){ placeBar(); keepBarAtAnchor(); },80);
 });
+/* 설정·튜너 패널이 열리고 닫혀 악보 영역 높이가 바뀌면 선을 다시 30% 자리에 맞춘다 */
+if(window.ResizeObserver){
+  var ro=new ResizeObserver(function(){
+    placeBar();
+    keepBarAtAnchor();
+    if(!S.playing){ lastMeta=''; updateUI(); }
+  });
+  ro.observe(wrap);
+}
 
 /* ================= 시작 ================= */
 document.getElementById('viewCello').classList.toggle('on',S.kind==='cello');
