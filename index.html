@@ -577,13 +577,15 @@ function startListen(kind){
     state.listening = false;
     if (["not-allowed","service-not-allowed","audio-capture"].includes(e.error)) {
       state.srBlocked = true;
-      toast("마이크 권한이 막혀 있어요. 주소창 🔒에서 마이크를 허용해 주세요");
+      state.srErr = e.error;
+      toast("마이크가 막혔어요 (" + e.error + ")");
     } else if (e.error === "no-speech") {
       toast("소리가 잘 안 들렸어요. 마이크에 가까이 대고 읽어 주세요");
     } else if (e.error === "network") {
       toast("음성인식 서버 연결이 불안정해요 (네트워크 확인)");
     } else if (e.error === "language-not-supported") {
       state.srBlocked = true;
+      state.srErr = e.error;
       toast("이 기기에서 영어 음성인식이 지원되지 않아 대체 버튼으로 전환했어요");
     } else {
       toast("음성인식 오류(" + e.error + ") — 다시 눌러 주세요");
@@ -593,7 +595,7 @@ function startListen(kind){
   rec.onend = () => {
     if (state.listening){ state.listening = false; renderWords(); }
   };
-  try{ rec.start(); }catch(e){ state.listening=false; state.srBlocked=true; toast("마이크를 시작할 수 없어요"); renderWords(); }
+  try{ rec.start(); }catch(e){ state.listening=false; state.srBlocked=true; state.srErr="start:"+((e&&e.name)||"err"); toast("마이크를 시작할 수 없어요"); renderWords(); }
 }
 function fallbackRead(){
   if (!state.mission) return;
@@ -726,8 +728,8 @@ function renderWords(){
         <div class="heard">${state.heard?`인식: <b>${state.heard}</b>`:(srOK?"마이크를 누르고 또박또박 읽어 보세요":"")}</div>
         <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="sbtn" onclick="startListen('sentence')">🎤 예문으로 읽기</button><button class="sbtn" onclick="fallbackRead()">마이크 안 될 때 확인 (${M.reads}/3)</button></div>
       ` : `
-        <div class="fallback">이 창에서는 마이크를 쓸 수 없어요. <b>아이폰은 Safari, 안드로이드·PC는 Chrome</b>으로 열면 음성인식이 돼요.<br>지금은 소리를 3번 듣고 따라 읽은 뒤 아래 버튼을 눌러 주세요.</div>
-        <div class="listen"><button class="sbtn" onclick="playKey('w_${it.id}')">🔊 단어 듣기</button><button class="sbtn" onclick="playKey('s_${it.id}')">🔊 예문 듣기</button></div>
+        <div class="fallback">이 창에서는 마이크를 쓸 수 없어요${state.srErr?` (${state.srErr})`:""}. <b>아이폰·아이패드는 Safari, 안드로이드·PC는 Chrome</b>에서 주소창 옆 <b>마이크 허용</b>을 켜 주세요.<br>지금은 소리를 3번 듣고 따라 읽은 뒤 아래 버튼을 눌러 주세요.</div>
+        <div class="listen"><button class="sbtn" onclick="playKey('w_${it.id}')">🔊 단어 듣기</button><button class="sbtn" onclick="playKey('s_${it.id}')">🔊 예문 듣기</button><button class="sbtn" onclick="state.srBlocked=false;state.srErr='';startListen('word')">🎤 마이크 다시 시도</button></div>
         <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead()">따라 읽었어요 (${M.reads}/3)</button>
       `}
     </div>`;
