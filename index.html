@@ -490,7 +490,11 @@ function showLevelUp(L){
 }
 
 /* ================= 음성인식 ================= */
-function srClass(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+function srClass(){
+  const C = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  if (!C || !C.prototype || typeof C.prototype.start !== "function") return null;
+  return C;
+}
 function srCheck(){
   state.srSupported = !!srClass();
   return state.srSupported;
