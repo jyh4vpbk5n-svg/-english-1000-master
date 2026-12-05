@@ -3,142 +3,190 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>영어 1000단어 마스터</title>
+<title>슈퍼보카</title>
 <style>
   :root{
-    --paper:#FBF6EC; --card:#FFFDF8; --ink:#2B2118; --muted:#8A7A67;
-    --line:#E8DCC8; --accent:#B4541E; --accent-soft:#FBEADC;
-    --green:#2F7A55; --green-soft:#E7F3EC; --amber:#B7791F; --amber-soft:#FDF3DC;
-    --red:#B23A48; --red-soft:#FBE9EC; --blue:#2C5C8F; --blue-soft:#E9F0F8;
-    --shadow:0 3px 0 rgba(120,90,50,.10), 0 10px 24px rgba(120,90,50,.07);
+    --paper:#F7F4EE; --card:#FFFFFF; --ink:#1F2430; --muted:#8B8F9A;
+    --line:#E8E4DC; --accent:#3B5BDB; --accent-2:#5C7CFA; --accent-soft:#EDF1FF;
+    --green:#12B886; --green-soft:#E6F8F2; --amber:#F59F00; --amber-soft:#FFF4DC;
+    --red:#E03131; --red-soft:#FFECEC; --purple:#7048E8; --purple-soft:#F1ECFF;
+    --shadow:0 2px 0 rgba(24,30,48,.04), 0 10px 28px rgba(24,30,48,.07);
+    --radius:20px;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --paper:#17130F; --card:#211B15; --ink:#F6EEE2; --muted:#B9A992;
-      --line:#3A2F25; --accent:#F09155; --accent-soft:#3A2517;
-      --green:#7BD3A4; --green-soft:#1E3328; --amber:#EBC06B; --amber-soft:#332915;
-      --red:#F08A96; --red-soft:#3A1F23; --blue:#8FB8E0; --blue-soft:#1B2A3A;
-      --shadow:0 3px 0 rgba(0,0,0,.35), 0 10px 24px rgba(0,0,0,.35);
+      --paper:#12141A; --card:#1B1F28; --ink:#F2F4F8; --muted:#98A0AE;
+      --line:#2A303C; --accent:#7C93FF; --accent-2:#91A5FF; --accent-soft:#1E2740;
+      --green:#3DD9A4; --green-soft:#142A24; --amber:#FFC14D; --amber-soft:#2E2617;
+      --red:#FF6B6B; --red-soft:#2E1A1A; --purple:#A78BFA; --purple-soft:#241E38;
+      --shadow:0 2px 0 rgba(0,0,0,.35), 0 10px 28px rgba(0,0,0,.35);
     }
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--paper);color:var(--ink);
-    font-family:Pretendard,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.55;
-    background-image:radial-gradient(circle at 20% 10%, rgba(180,84,30,.05), transparent 60%);}
-  .wrap{max-width:720px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.55}
+  .wrap{max-width:640px;margin:0 auto;padding:14px 14px calc(48px + env(safe-area-inset-bottom))}
   h1,h2,h3{font-family:Jua,Pretendard,sans-serif;margin:0;letter-spacing:-.01em}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-  .brand{font-size:20px}
-  .brand small{display:block;font-family:Pretendard;font-size:11.5px;color:var(--muted);font-weight:500}
-  .icon-btn{border:1px solid var(--line);background:var(--card);border-radius:999px;
-    padding:7px 11px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
-  .tracks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-  .track{border:1.5px solid var(--line);background:var(--card);border-radius:14px;
-    padding:9px 8px;font-size:14px;font-weight:800;color:var(--muted);cursor:pointer;min-width:0}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .logo{font-family:Jua;font-size:23px;letter-spacing:-.02em}
+  .logo b{color:var(--accent)}
+  .logo small{display:block;font-family:Pretendard;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:0}
+  .me{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);
+    background:var(--card);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;box-shadow:var(--shadow)}
+  .me .nm{font-size:12px;font-weight:800;line-height:1.15}
+  .me .lv{font-size:10.5px;color:var(--muted);font-weight:700}
+  .tracks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .track{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px;
+    font-size:14px;font-weight:800;color:var(--muted);cursor:pointer;min-width:0;text-align:left}
   .track span{display:block;font-size:10.5px;font-weight:600;margin-top:1px}
   .track.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:var(--shadow)}
-  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;
-    padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
   .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .pct{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:800;color:var(--accent)}
-  .bar{height:11px;border-radius:999px;background:var(--line);overflow:hidden;margin:9px 0 6px}
-  .bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),#E0A15B);transition:width .4s}
+  .pct{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:800;color:var(--accent)}
+  .bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+  .bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .45s}
   .mini{font-size:12px;color:var(--muted)}
-  .tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:9px}
-  .tier{text-align:center;font-size:10px;font-weight:700;padding:5px 2px;border-radius:9px;
-    background:var(--paper);color:var(--muted);border:1px solid var(--line)}
-  .tier.on{background:var(--green-soft);color:var(--green);border-color:var(--green)}
-  .charBox{display:flex;gap:12px;align-items:center}
-  .charSvg{width:96px;height:110px;flex:0 0 auto}
-  .pieces{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
-  .pc{width:26px;height:26px;border-radius:8px;border:1px dashed var(--line);background:var(--paper);
-    display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.35}
-  .pc.on{opacity:1;border-style:solid;background:var(--amber-soft);border-color:var(--amber)}
+  .hero{display:flex;gap:14px;align-items:center}
+  .hero .txt{flex:1;min-width:0}
+  .hero .lvname{font-family:Jua;font-size:17px}
+  .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+  .chip{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;
+    background:var(--accent-soft);color:var(--accent);border:1px solid transparent}
+  .chip.off{background:var(--paper);color:var(--muted);border-color:var(--line)}
   .cards{display:grid;gap:10px}
   .task{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--card);
-    border-radius:16px;padding:13px 14px;box-shadow:var(--shadow);cursor:pointer;text-align:left;width:100%;color:inherit}
-  .task .emo{font-size:24px;width:34px;text-align:center}
-  .task b{display:block;font-size:16px;font-family:Jua,Pretendard}
+    border-radius:18px;padding:14px;box-shadow:var(--shadow);cursor:pointer;text-align:left;width:100%;color:inherit}
+  .task .emo{font-size:23px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    background:var(--accent-soft);border-radius:12px}
+  .task b{display:block;font-size:15.5px;font-family:Jua}
   .task .s{font-size:12px;color:var(--muted)}
   .task .go{margin-left:auto;font-size:18px;color:var(--accent)}
-  .task.done{border-color:var(--green);background:var(--green-soft)}
-  .badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;
+  .task.done{border-color:var(--green)}
+  .task.done .emo{background:var(--green-soft)}
+  .badge{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;
     background:var(--paper);color:var(--muted);border:1px solid var(--line)}
-  .badge.g{background:var(--green-soft);color:var(--green);border-color:var(--green)}
-  .badge.r{background:var(--red-soft);color:var(--red);border-color:var(--red)}
-  .badge.b{background:var(--blue-soft);color:var(--blue);border-color:var(--blue)}
-  .btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:13px;
-    padding:12px;font-size:15px;font-weight:800;cursor:pointer;flex:1;min-width:0}
+  .badge.g{background:var(--green-soft);color:var(--green);border-color:transparent}
+  .badge.b{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+  .badge.r{background:var(--red-soft);color:var(--red);border-color:transparent}
+  .btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;
+    padding:13px;font-size:15px;font-weight:800;cursor:pointer;flex:1;min-width:0}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .btn.green{background:var(--green);border-color:var(--green);color:#fff}
   .btn.ghost{background:var(--paper)}
-  .btn:disabled{opacity:.45}
+  .btn:disabled{opacity:.4}
   .btnrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .back{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:700;
-    padding:4px 0;cursor:pointer;margin-bottom:6px}
-  .word{font-size:34px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .ph{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted)}
-  .mean{font-size:19px;font-weight:800;background:var(--accent-soft);border-radius:12px;padding:11px 13px;margin:10px 0}
-  .mean.hide{color:var(--muted);font-size:14px;text-align:center;cursor:pointer}
-  .sent{font-size:17px;line-height:1.6;margin:8px 0 4px}
-  .sent .hl{color:var(--accent);font-weight:800;border-bottom:2px solid var(--accent)}
-  .ko{font-size:13.5px;color:var(--muted)}
-  .tip{margin-top:10px;border-left:3px solid var(--blue);background:var(--blue-soft);
-    border-radius:9px;padding:9px 11px;font-size:13px}
-  .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;
-    font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
-  .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+    padding:4px 0;cursor:pointer;margin-bottom:8px}
+  .word{font-size:38px;font-weight:900;letter-spacing:-.03em;line-height:1.15}
+  .word .pos{font-size:12px;font-weight:700;color:var(--muted);vertical-align:middle;margin-left:8px;letter-spacing:0}
+  .mean{font-size:19px;font-weight:800;margin:10px 0 2px}
+  .mean.hide{color:var(--muted);font-size:14px;font-weight:700;text-align:center;cursor:pointer;
+    border:1.5px dashed var(--line);border-radius:12px;padding:10px}
+  .sent{font-size:17.5px;line-height:1.55;margin:10px 0 4px;font-weight:600}
+  .sent .hl{color:var(--accent);font-weight:900;border-bottom:2px solid var(--accent)}
+  .ko{font-size:13px;color:var(--muted)}
+  .tip{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:13px;
+    background:var(--purple-soft);color:var(--ink);border-left:3px solid var(--purple)}
+  .tip b{color:var(--purple);font-size:12px}
+  .listen{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .sbtn{border:1px solid var(--line);background:var(--paper);border-radius:11px;padding:9px 12px;
+    font-size:13px;font-weight:800;color:var(--accent);cursor:pointer}
+  .prog{height:7px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:12px}
+  .prog>i{display:block;height:100%;background:var(--green);transition:width .3s}
+  /* mission */
+  .mission{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .mstep{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-bottom:9px;background:var(--card)}
+  .mstep.done{border-color:var(--green);background:var(--green-soft)}
+  .mhead{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800}
+  .mhead .n{width:22px;height:22px;border-radius:50%;background:var(--paper);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);flex:0 0 auto}
+  .mstep.done .mhead .n{background:var(--green);border-color:var(--green);color:#fff}
+  .mhead .tag{margin-left:auto;font-size:11px;font-weight:800;color:var(--accent)}
+  .mstep.done .mhead .tag{color:var(--green)}
+  .mic{width:100%;margin-top:10px;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:900;
+    color:#fff;background:linear-gradient(135deg,var(--accent),var(--purple));cursor:pointer}
+  .mic.rec{background:linear-gradient(135deg,var(--red),#FF8787);animation:pulse 1.1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,49,49,.35)}50%{box-shadow:0 0 0 12px rgba(224,49,49,0)}}
+  .heard{margin-top:8px;font-size:12.5px;color:var(--muted);min-height:18px}
+  .heard b{color:var(--ink)}
+  .fallback{margin-top:8px;font-size:12px;background:var(--amber-soft);border-radius:10px;padding:9px 10px;line-height:1.45}
+  .tiles{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tile{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 11px;
+    font-size:15px;font-weight:800;cursor:pointer;font-family:Pretendard}
+  .tile.used{opacity:.25;pointer-events:none}
+  .answer{min-height:46px;border:1.5px dashed var(--line);border-radius:12px;padding:7px;display:flex;
+    flex-wrap:wrap;gap:5px;align-content:flex-start;margin-top:8px;background:var(--card)}
+  .answer .tile{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .answer.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
   .opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);
-    border-radius:13px;padding:12px 14px;font-size:15px;font-weight:650;margin-top:8px;cursor:pointer;color:inherit}
+    border-radius:14px;padding:13px 14px;font-size:15px;font-weight:700;margin-top:8px;cursor:pointer;color:inherit}
   .opt.ok{border-color:var(--green);background:var(--green-soft)}
   .opt.no{border-color:var(--red);background:var(--red-soft)}
-  input.text{width:100%;border:2px solid var(--line);border-radius:13px;padding:13px 14px;
-    font-size:18px;font-weight:800;background:var(--paper);color:var(--ink);outline:none}
+  input.text{width:100%;border:2px solid var(--line);border-radius:14px;padding:14px;
+    font-size:19px;font-weight:800;background:var(--paper);color:var(--ink);outline:none;text-align:center}
   input.text:focus{border-color:var(--accent)}
-  .prog{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:10px}
-  .prog>i{display:block;height:100%;background:var(--green);transition:width .3s}
   .fb{margin-top:10px;border-radius:12px;padding:11px 13px;font-size:13.5px;font-weight:600}
   .fb.ok{background:var(--green-soft);color:var(--green)}
   .fb.no{background:var(--red-soft);color:var(--red)}
-  .concept{font-size:15.5px;line-height:1.75;white-space:pre-wrap}
-  .listen{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .sbtn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 11px;
-    font-size:13px;font-weight:700;color:var(--accent);cursor:pointer}
-  .passage p{font-size:17px;line-height:1.75;margin:0 0 6px;cursor:pointer;border-radius:8px;padding:2px 4px}
+  .concept{font-size:14.5px;line-height:1.75;white-space:pre-wrap}
+  .concept b{color:var(--accent)}
+  .passage p{font-size:17px;line-height:1.7;margin:0 0 7px;cursor:pointer;border-radius:10px;padding:3px 6px}
   .passage p.playing{background:var(--amber-soft)}
-  .praise{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    background:rgba(20,14,8,.72);color:#fff;z-index:80;text-align:center;padding:24px;opacity:0;pointer-events:none;transition:.25s}
-  .praise.on{opacity:1}
-  .praise .big{font-family:Jua;font-size:38px;line-height:1.2;text-shadow:0 4px 18px rgba(0,0,0,.4)}
-  .praise .score{font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:800;margin:8px 0}
-  .praise .sub{font-size:15px;opacity:.9}
-  .spark{position:absolute;font-size:22px;animation:sp 1.1s ease-out forwards}
-  @keyframes sp{0%{transform:translateY(0) scale(.6);opacity:0}30%{opacity:1}100%{transform:translateY(-120px) scale(1.5);opacity:0}}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(14,18,28,.72);color:#fff;z-index:80;text-align:center;padding:24px;opacity:0;pointer-events:none;transition:.25s}
+  .overlay.on{opacity:1;pointer-events:auto}
+  .overlay .big{font-family:Jua;font-size:34px;line-height:1.2}
+  .overlay .score{font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:800;margin:6px 0}
+  .overlay .sub{font-size:14px;opacity:.92;margin-top:4px}
+  .spark{position:absolute;font-size:22px;animation:sp 1.2s ease-out forwards}
+  @keyframes sp{0%{transform:translateY(0) scale(.6);opacity:0}30%{opacity:1}100%{transform:translateY(-130px) scale(1.5);opacity:0}}
   .toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));
     transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--paper);
-    padding:9px 16px;border-radius:999px;font-size:13px;font-weight:800;opacity:0;transition:.25s;z-index:90}
+    padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;opacity:0;transition:.25s;z-index:90}
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-  .divider{height:1px;background:var(--line);margin:12px 0}
-  .kv{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px}
+  .divider{height:1px;background:var(--line);margin:13px 0}
+  .kv{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:4px}
   .kv b{color:var(--ink)}
+  .gnote{font-size:11.5px;color:var(--muted);margin-top:8px}
+  /* character */
+  .avatarBox{position:relative;flex:0 0 auto;display:flex;align-items:flex-end;justify-content:center}
+  .bubble{position:absolute;right:-6px;top:-6px;background:var(--ink);color:var(--paper);font-size:11px;
+    font-weight:800;padding:4px 9px;border-radius:11px 11px 11px 3px;white-space:nowrap;opacity:0;transition:.2s}
+  .bubble.on{opacity:1}
+  .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+  .pick button{border:2px solid var(--line);background:var(--card);border-radius:18px;padding:10px;cursor:pointer;color:inherit}
+  .pick button.on{border-color:var(--accent);background:var(--accent-soft)}
+  .pick span{display:block;font-size:12px;font-weight:800;margin-top:4px}
+  .items{display:grid;gap:6px;margin-top:10px}
+  .item{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+  .item b{color:var(--ink);font-size:12.5px}
+  .item .dot{width:18px;height:18px;border-radius:6px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;flex:0 0 auto}
+  .item.on .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+  .item.on b{color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand">📚 영어 1000단어 마스터<small>하루 30단어 · 문법 10문제 · 리딩 3지문</small></div>
-    <button class="icon-btn" id="soundBtn">🔊 소리</button>
+    <div class="logo">슈퍼<b>보카</b><small>하루 30단어 · 3단계 미션</small></div>
+    <button class="me" id="meBtn">
+      <span id="meAvatar"></span>
+      <span><span class="nm" id="meName">내 캐릭터</span><span class="lv" id="meLv">Lv.1 새싹</span></span>
+    </button>
   </div>
 
   <div class="tracks" id="tracks"></div>
   <div id="view"></div>
 </div>
 
-<div class="praise" id="praise">
+<div class="overlay" id="praise">
+  <div id="praiseArt" style="margin-bottom:8px"></div>
   <div class="score" id="praiseScore"></div>
   <div class="big" id="praiseMsg"></div>
   <div class="sub" id="praiseSub"></div>
-  <div class="btnrow" style="margin-top:22px;max-width:320px;width:100%">
+  <div class="btnrow" style="margin-top:20px;max-width:320px;width:100%">
     <button class="btn primary" onclick="closePraise()">확인</button>
   </div>
 </div>
@@ -149,17 +197,19 @@
 <script src="reading.js"></script>
 <script src="audio_sprites.js"></script>
 <script>
-/* ================= 기본 상태 ================= */
+/* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
-const TIERS = [
-  {n:"새싹", i:"🌱", min:0}, {n:"도전자", i:"📘", min:25}, {n:"실력자", i:"🔥", min:50},
-  {n:"우등생", i:"⭐", min:75}, {n:"마스터", i:"🏆", min:100}
+const LEVELS = [
+  {n:"새싹", i:"🌱", min:0,   items:["기본 티셔츠"],                  gift:"기본 티셔츠"},
+  {n:"도전자", i:"📘", min:25, items:["후드티","헤드셋"],               gift:"후드티 + 헤드셋"},
+  {n:"실력자", i:"🔥", min:50, items:["블레이저","배지","가방"],          gift:"블레이저 + 배지 + 가방"},
+  {n:"우등생", i:"⭐", min:75, items:["학사모","망토","넥타이"],          gift:"학사모 + 망토 + 넥타이"},
+  {n:"마스터", i:"🏆", min:100,items:["왕관","트로피","반짝이 오라"],      gift:"왕관 + 트로피 + 반짝이 오라"}
 ];
-const PIECES = ["🦵 다리","🧍 몸통","💪 팔","😊 머리","🎀 장식"]; // 1..5
 const ls = {
   get(k){ return localStorage.getItem(k); },
   set(k,v){ localStorage.setItem(k,v); },
-  getJSON(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(e){ return d; } },
+  getJSON(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } },
   setJSON(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
 };
 function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
@@ -169,14 +219,17 @@ const state = {
   level: ls.get("app_level")==="m3" ? "m3" : "m1",
   view: "home",
   sound: ls.get("app_sound")!=="off",
-  pos: 0,            // 단어 학습 위치
+  pos: 0,
   showMean: true,
-  test: null,        // 진행 중 시험
-  grammar: null,     // 진행 중 문법
-  reading: null,     // 진행 중 리딩
-  revealKo: false,
-  showConcept: false,
-  passageIdx: 0
+  test: null, grammar: null, reading: null,
+  revealKo: false, passageIdx: 0,
+  mission: null,
+  heard: "",
+  srSupported: null,
+  srBlocked: false,
+  listening: false,
+  afterPraise: null,
+  pendingLevel: null
 };
 
 /* ================= 음성 ================= */
@@ -218,7 +271,7 @@ function playKey(key, rate=1, onDone){
         const p = a.play();
         if(p && p.then) p.then(()=>{ try{ a.playbackRate = rate; }catch(e){} }).catch(()=>{});
         clearTimeout(a._stop);
-        a._stop = setTimeout(finish, (dur*1000)/rate + 600);
+        a._stop = setTimeout(finish, (dur*1000)/rate + 700);
       };
       if (Math.abs(a.currentTime - start) > 0.05) {
         a.addEventListener("seeked", startPlay, {once:true});
@@ -235,26 +288,22 @@ function playKey(key, rate=1, onDone){
 }
 function playSeq(keys, gap=140){
   let idx = 0;
-  const baseToken = playToken + 1;
   const next = () => {
     if (idx >= keys.length) return;
     const [k, rate] = keys[idx++];
-    playKey(k, rate||1, () => {
-      if (idx < keys.length) setTimeout(next, gap);
-    });
+    playKey(k, rate||1, () => { if (idx < keys.length) setTimeout(next, gap); });
   };
   next();
 }
 function sfx(ok){ playKey(ok ? "sfx_ding" : "sfx_tyong"); }
 
-/* ================= 저장 로직 ================= */
+/* ================= 저장 ================= */
 function masteredIds(lvl){
   return new Set(V[lvl].filter(it => ls.get("w_"+it.id)==="done" || ls.get("q_"+it.id)==="ok").map(it=>it.id));
 }
 function masteredCount(lvl){ return masteredIds(lvl).size; }
 function newIndex(lvl){ return +(ls.get("newi_"+lvl) || 0); }
 function setNewIndex(lvl, v){ ls.set("newi_"+lvl, String(Math.max(0, Math.min(V[lvl].length, v)))); }
-
 function getRv(id){ return ls.getJSON("rv_"+id, null); }
 function setRv(id, stage, due){ ls.setJSON("rv_"+id, {stage, due, at: today()}); }
 
@@ -265,50 +314,115 @@ function buildSet(lvl){
   const all = V[lvl];
   let ni = newIndex(lvl);
   const t = today();
-  const due = all.filter(it => {
-    const rv = getRv(it.id);
-    return rv && rv.due <= t;
-  }).sort((a,b) => (getRv(a.id).stage - getRv(b.id).stage));
+  const due = all.filter(it => { const rv = getRv(it.id); return rv && rv.due <= t; })
+                 .sort((a,b) => (getRv(a.id).stage - getRv(b.id).stage));
   const review = due.slice(0, 30).map(it => it.id);
   const room = Math.max(0, 30 - review.length);
   const news = all.slice(ni, ni + room).map(it => it.id);
   const set = { date: t, review, news };
-  // 새 단어는 오늘 배운 것으로 표시 → 내일 복습으로
   news.forEach(id => setRv(id, 0, addDays(1)));
   setNewIndex(lvl, ni + news.length);
   ls.setJSON(key, set);
   return set;
 }
 function todaySet(lvl){ return buildSet(lvl); }
-
 function setDoneKey(lvl){ return `setdone_${lvl}_${today()}`; }
 function markSetWordDone(id){ const k=setDoneKey(state.level); const s=ls.getJSON(k,{}); s[id]=1; ls.setJSON(k,s); }
 function setDoneCount(lvl){ return Object.keys(ls.getJSON(setDoneKey(lvl),{})).length; }
 
-/* ================= 칭찬/효과음 ================= */
+/* ================= 캐릭터 ================= */
+function charInfo(lvl){
+  const m = masteredCount(lvl);
+  const start = +(ls.get("cstart_"+lvl) || 0);
+  const within = Math.max(0, m - start);
+  const pct = Math.min(100, Math.round(within*0.5*10)/10);
+  let li = 0; LEVELS.forEach((L,i)=>{ if(pct>=L.min) li=i; });
+  return {pct, li, mastered:m, within};
+}
+function gender(){ return ls.get("sb_gender")==="girl" ? "girl" : "boy"; }
+function charName(){
+  const n = (ls.get("sb_name")||"").trim();
+  return n || (gender()==="girl" ? "루나" : "토니");
+}
+function setGender(g){
+  if(g === gender()) return;
+  ls.set("sb_gender", g);
+  if(!ls.get("sb_name")) ls.set("sb_name", g==="girl" ? "루나" : "토니");
+  render(); toast("캐릭터를 바꿨어요");
+}
+function setName(v){ ls.set("sb_name", (v||"").trim()); render(); }
+
+function avatarSvg(g, lv, size){
+  const w = size || 120, h = Math.round(w*1.25);
+  const girl = g === "girl";
+  const skin = "#FFD9B8", skinD = "#E8B08A", hair = girl ? "#4A3B32" : "#2F2A26";
+  const shirt = ["#79A7E8","#6C8BE0","#4C6FD6","#3A53B8","#26398F"][Math.max(0,Math.min(4,lv-1))];
+  const pants = "#3B4252";
+  const spark = lv>=5 ? `
+    <g opacity=".9">
+      <circle cx="60" cy="70" r="52" fill="#FFE9A8" opacity=".18"/>
+      <path d="M18 30 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" fill="#FFD43B"/>
+      <path d="M100 44 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#FFD43B"/>
+      <path d="M96 96 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#FFD43B"/>
+    </g>` : "";
+  const cape = lv>=4 ? `<path d="M34 76 q-14 26 -6 46 q10 -8 14 -20 z" fill="#8B5CF6" opacity=".85"/>
+                        <path d="M86 76 q14 26 6 46 q-10 -8 -14 -20 z" fill="#8B5CF6" opacity=".85"/>` : "";
+  const legs = `<rect x="50" y="104" width="9" height="24" rx="4.5" fill="${pants}"/>
+                <rect x="61" y="104" width="9" height="24" rx="4.5" fill="${pants}"/>
+                <rect x="46" y="126" width="16" height="9" rx="4.5" fill="${lv>=5?"#FFD43B":"#FFFFFF"}" stroke="${skinD}" stroke-width="1.4"/>
+                <rect x="58" y="126" width="16" height="9" rx="4.5" fill="${lv>=5?"#FFD43B":"#FFFFFF"}" stroke="${skinD}" stroke-width="1.4"/>`;
+  const body = `<rect x="40" y="70" width="40" height="42" rx="13" fill="${shirt}"/>`;
+  const arms = `<rect x="30" y="74" width="10" height="30" rx="5" fill="${skin}" transform="rotate(10 35 89)"/>
+                <rect x="80" y="74" width="10" height="30" rx="5" fill="${skin}" transform="rotate(-10 85 89)"/>
+                <circle cx="32" cy="106" r="6" fill="${skin}"/><circle cx="88" cy="106" r="6" fill="${skin}"/>`;
+  const head = `<circle cx="60" cy="46" r="25" fill="${skin}"/>
+                <circle cx="35" cy="48" r="5" fill="${skin}"/><circle cx="85" cy="48" r="5" fill="${skin}"/>`;
+  const hairBoy = `<path d="M35 42 q0 -24 25 -24 q25 0 25 24 q-8 -12 -25 -12 q-17 0 -25 12z" fill="${hair}"/>`;
+  const hairGirl = `<path d="M34 44 q0 -26 26 -26 q26 0 26 26 q-4 -12 -26 -12 q-22 0 -26 12z" fill="${hair}"/>
+                    <path d="M34 40 q-8 24 -2 44 q8 -4 8 -18 q-6 -12 -6 -26z" fill="${hair}"/>
+                    <path d="M86 40 q8 24 2 44 q-8 -4 -8 -18 q6 -12 6 -26z" fill="${hair}"/>
+                    <circle cx="92" cy="34" r="6" fill="#FF8FB1"/><circle cx="97" cy="38" r="4" fill="#FF8FB1"/>`;
+  const face = `<circle cx="52" cy="47" r="2.6" fill="#2B2118"/><circle cx="68" cy="47" r="2.6" fill="#2B2118"/>
+                <path d="M54 55 q6 5 12 0" stroke="#2B2118" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                ${girl?'<circle cx="44" cy="53" r="3.4" fill="#FFB3C1" opacity=".7"/><circle cx="76" cy="53" r="3.4" fill="#FFB3C1" opacity=".7"/>':""}`;
+  const glasses = lv>=2 ? `<g stroke="#2B2118" stroke-width="1.8" fill="rgba(255,255,255,.45)">
+      <rect x="44" y="41" width="14" height="12" rx="5"/><rect x="62" y="41" width="14" height="12" rx="5"/>
+      <path d="M58 46 h4" /></g>` : "";
+  const headset = lv>=2 ? `<g><path d="M34 44 q0 -28 26 -28 q26 0 26 28" stroke="#495057" stroke-width="4" fill="none"/>
+      <rect x="28" y="40" width="9" height="16" rx="4" fill="#495057"/>
+      <rect x="83" y="40" width="9" height="16" rx="4" fill="#495057"/></g>` : "";
+  const hoodie = lv===2 ? `<path d="M40 70 q20 -10 40 0 q2 8 -6 9 q-14 -5 -28 0 q-8 -1 -6 -9z" fill="#5C7CFA" opacity=".9"/>
+      <path d="M56 78 v10 M64 78 v10" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>` : "";
+  const blazer = lv>=3 ? `<path d="M40 70 h40 v42 h-40z" fill="#2F3A56" opacity=".92"/>
+      <path d="M60 70 l-9 12 9 8 9 -8 -9 -12z" fill="#FFFFFF"/>
+      <path d="M51 82 l-6 30 M69 82 l6 30" stroke="#1E2637" stroke-width="2"/>
+      <circle cx="70" cy="90" r="4" fill="#FFD43B" stroke="#B08900" stroke-width="1"/>` : "";
+  const tie = lv>=4 ? `<path d="M60 82 l5 6 -5 16 -5 -16z" fill="#E03131"/>` : "";
+  const bag = lv>=3 ? `<path d="M36 76 q10 10 12 30" stroke="#8B5E3C" stroke-width="3" fill="none"/>
+      <rect x="24" y="96" width="18" height="14" rx="4" fill="#A97142"/>` : "";
+  const cap = lv>=4 ? `<path d="M36 32 h48 l-24 -10z" fill="#2B2118"/><rect x="34" y="30" width="52" height="5" rx="2.5" fill="#2B2118"/>
+      <path d="M84 32 v8" stroke="#FFD43B" stroke-width="2"/><circle cx="84" cy="42" r="3" fill="#FFD43B"/>` : "";
+  const crown = lv>=5 ? `<path d="M42 26 l6 -12 6 8 6 -11 6 11 6 -8 6 12z" fill="#FFD43B" stroke="#B08900" stroke-width="1.4"/>
+      <circle cx="60" cy="22" r="2.4" fill="#E03131"/>` : "";
+  const trophy = lv>=5 ? `<g><rect x="92" y="86" width="14" height="12" rx="3" fill="#FFD43B" stroke="#B08900" stroke-width="1.2"/>
+      <path d="M92 88 q-8 4 0 8 M106 88 q8 4 0 8" stroke="#B08900" stroke-width="2" fill="none"/>
+      <rect x="96" y="98" width="6" height="6" fill="#B08900"/><rect x="92" y="104" width="14" height="4" rx="2" fill="#B08900"/></g>` : "";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 120 150" aria-label="캐릭터">
+    ${spark}${cape}${legs}${body}${hoodie}${blazer}${tie}${bag}${arms}${head}
+    ${girl?hairGirl:hairBoy}${face}${glasses}${headset}${cap}${crown}${trophy}
+  </svg>`;
+}
+function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
+
+/* ================= 칭찬/레벨업 ================= */
 function showPraise(score, opts={}){
   const el = document.getElementById("praise");
   document.getElementById("praiseScore").textContent = score + "점";
-  const msg = document.getElementById("praiseMsg");
-  const sub = document.getElementById("praiseSub");
-  if (score >= 95){
-    msg.textContent = "You are a superstar!";
-    sub.textContent = "Excellent! 최고예요!";
-    el.querySelector(".big").style.fontSize = "34px";
-    playSeq([["sfx_fanfare"], ["v_praise_en", 1]], 200);
-    sparks(18);
-  } else if (score >= 80){
-    msg.textContent = "참 잘했어요!";
-    sub.textContent = "이 정도면 충분히 잘했어요.";
-    el.querySelector(".big").style.fontSize = "40px";
-    playSeq([["sfx_ding"], ["v_praise_ko", 1]], 160);
-    sparks(10);
-  } else {
-    msg.textContent = opts.fail || "조금만 더 해 봐요!";
-    sub.textContent = opts.failSub || "틀린 단어부터 다시 외워 볼까요?";
-    el.querySelector(".big").style.fontSize = "32px";
-    playKey("sfx_tyong");
-  }
+  document.getElementById("praiseArt").innerHTML = avatarInline(charInfo(state.level).li+1, 120);
+  const msg = document.getElementById("praiseMsg"), sub = document.getElementById("praiseSub");
+  if (score >= 95){ msg.textContent = "You are a superstar!"; sub.textContent = "최고예요! 완벽해요."; playSeq([["sfx_fanfare"],["v_praise_en"]],200); sparks(18); }
+  else if (score >= 80){ msg.textContent = "참 잘했어요!"; sub.textContent = "이 정도면 충분히 잘했어요."; playSeq([["sfx_ding"],["v_praise_ko"]],160); sparks(10); }
+  else { msg.textContent = opts.fail || "조금만 더 해 봐요!"; sub.textContent = opts.failSub || "틀린 단어부터 다시 외워 볼까요?"; playKey("sfx_tyong"); }
   el.classList.add("on");
 }
 function closePraise(){
@@ -318,7 +432,7 @@ function closePraise(){
 }
 function sparks(n){
   const el = document.getElementById("praise");
-  const icons = ["✨","⭐","🎉","💛","🌟"];
+  const icons = ["✨","⭐","🎉","💙","🌟"];
   for(let i=0;i<n;i++){
     const s = document.createElement("div");
     s.className="spark"; s.textContent = icons[i%icons.length];
@@ -331,199 +445,362 @@ function sparks(n){
 function toast(msg){
   const t = document.getElementById("toast");
   t.textContent = msg; t.classList.add("on");
-  clearTimeout(window._tt); window._tt = setTimeout(()=>t.classList.remove("on"), 1700);
+  clearTimeout(window._tt); window._tt = setTimeout(()=>t.classList.remove("on"), 1800);
+}
+function maybeLevelUp(beforeLi){
+  const now = charInfo(state.level);
+  if (now.li > beforeLi){
+    state.pendingLevel = now.li;
+    const L = LEVELS[now.li];
+    setTimeout(()=>showLevelUp(L), 500);
+  }
+}
+function showLevelUp(L){
+  const el = document.getElementById("praise");
+  document.getElementById("praiseScore").textContent = "";
+  document.getElementById("praiseArt").innerHTML = avatarSvg(gender(), LEVELS.indexOf(L)+1, 150);
+  document.getElementById("praiseMsg").textContent = `Lv.${LEVELS.indexOf(L)+1} ${L.n}!`;
+  document.getElementById("praiseSub").innerHTML = `${charName()}가 새 옷을 입었어요<br><b>${L.gift}</b> 장착!`;
+  playSeq([["sfx_fanfare"],["v_praise_ko"]],220);
+  sparks(22);
+  el.classList.add("on");
 }
 
-/* ================= 캐릭터 ================= */
-function charState(lvl){
-  const m = masteredCount(lvl);
-  const start = +(ls.get("cstart_"+lvl) || 0);
-  const within = Math.max(0, m - start);
-  const pct = Math.min(100, Math.round(within*0.5*10)/10);
-  let tier = 0; TIERS.forEach((t,i)=>{ if(pct>=t.min) tier=i; });
-  const earned = ls.getJSON("pieces_"+lvl, []);
-  return {pct, tier, earned, mastered:m, within, cycle:start?1:0};
+/* ================= 음성인식 ================= */
+function srClass(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+function srCheck(){
+  state.srSupported = !!srClass();
+  return state.srSupported;
 }
-function startNewCharacter(){
-  const lvl = state.level;
-  ls.set("cstart_"+lvl, String(masteredCount(lvl)));
-  ls.setJSON("pieces_"+lvl, []);
-  toast("새 캐릭터를 시작해요!");
-  render();
+function normEn(s){
+  return (s||"").toLowerCase().replace(/[^a-z' ]/g," ").replace(/\s+/g," ").trim();
 }
-function awardPiece(lvl, idx){
-  const earned = ls.getJSON("pieces_"+lvl, []);
-  if (earned.includes(idx)) return false;
-  earned.push(idx); ls.setJSON("pieces_"+lvl, earned);
-  toast("조각 획득! " + PIECES[idx-1]);
-  playKey("sfx_ding");
-  if (earned.length >= 5){
-    setTimeout(()=>{
-      showPraise(100, {});
-      document.getElementById("praiseScore").textContent = "🎉";
-      document.getElementById("praiseMsg").textContent = "캐릭터 완성!";
-      document.getElementById("praiseSub").textContent = "조각 5개를 모두 모았어요!";
-      sparks(20);
-    }, 700);
+function levDist(a,b){
+  const m=a.length, n=b.length;
+  if(!m) return n; if(!n) return m;
+  let prev = Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    prev=cur;
   }
-  return true;
+  return prev[n];
 }
-function maybeAwardByPct(lvl){
-  const {pct} = charState(lvl);
-  const marks = [[25,2],[50,3],[75,4],[100,5]];
-  marks.forEach(([min, idx])=>{ if (pct >= min) awardPiece(lvl, idx); });
+function wordMatch(target, said){
+  const t=normEn(target), s=normEn(said);
+  if(!s) return false;
+  const sw=s.split(" ");
+  if(t.includes(" ")){
+    const parts=t.split(" ");
+    return parts.every(p => sw.some(w => w===p || levDist(w,p)<=1));
+  }
+  return sw.some(w => w===t || levDist(w,t) <= (t.length>=7?2:1));
 }
-function charSvg(earned){
-  const on = i => earned.includes(i);
-  return `<svg class="charSvg" viewBox="0 0 100 116" aria-label="캐릭터">
-    ${on(1)?'<rect x="36" y="86" width="8" height="22" rx="4" fill="#8B5E3C"/><rect x="56" y="86" width="8" height="22" rx="4" fill="#8B5E3C"/>':''}
-    ${on(2)?'<ellipse cx="50" cy="72" rx="22" ry="20" fill="#F2B880" stroke="#8B5E3C" stroke-width="2.5"/>':''}
-    ${on(3)?'<rect x="20" y="58" width="12" height="26" rx="6" fill="#F2B880" stroke="#8B5E3C" stroke-width="2.5" transform="rotate(18 26 71)"/><rect x="68" y="58" width="12" height="26" rx="6" fill="#F2B880" stroke="#8B5E3C" stroke-width="2.5" transform="rotate(-18 74 71)"/>':''}
-    ${on(4)?'<circle cx="50" cy="34" r="21" fill="#FFD9B3" stroke="#8B5E3C" stroke-width="2.5"/><circle cx="43" cy="32" r="2.6" fill="#3B2A1E"/><circle cx="57" cy="32" r="2.6" fill="#3B2A1E"/><path d="M43 41 q7 6 14 0" stroke="#3B2A1E" stroke-width="2.4" fill="none" stroke-linecap="round"/>':''}
-    ${on(5)?'<path d="M50 6 l6 8 -6 4 -6 -4 z" fill="#E56B6F"/><circle cx="31" cy="24" r="4" fill="#E56B6F"/>':''}
-    ${earned.length===0?'<text x="50" y="66" text-anchor="middle" font-size="26" opacity="0.35">?</text>':''}
-  </svg>`;
+function sentenceMatch(target, said){
+  const tw=normEn(target).split(" ").filter(w=>w.length>1);
+  const sw=normEn(said).split(" ");
+  if(!sw.length || !tw.length) return false;
+  let hit=0;
+  tw.forEach(w=>{ if(sw.some(x=> x===w || levDist(x,w)<=1)) hit++; });
+  return hit/tw.length >= 0.6;
+}
+function startListen(kind){
+  if(state.listening) return;
+  if(!srClass()){
+    state.srBlocked = true;
+    toast("이 브라우저에서는 음성인식이 안 돼요");
+    renderWords(); return;
+  }
+  let rec;
+  try{ rec = new srClass(); }catch(e){ state.srBlocked = true; renderWords(); return; }
+  rec.lang = "en-US";
+  rec.interimResults = false;
+  rec.maxAlternatives = 3;
+  rec.continuous = false;
+  state.listening = true;
+  renderWords();
+  const done = (ok, said) => {
+    state.listening = false;
+    state.heard = said || "";
+    if (ok) {
+      if (!state.mission) return;
+      state.mission.reads = Math.min(3, state.mission.reads + 1);
+      sfx(true);
+      if (state.mission.reads >= 3) { playKey("sfx_fanfare"); }
+    } else { sfx(false); }
+    renderWords();
+  };
+  rec.onresult = (ev) => {
+    let best = "", ok = false;
+    for (let i=0;i<ev.results.length;i++){
+      const res = ev.results[i];
+      for (let k=0;k<res.length;k++){
+        const alt = res[k].transcript;
+        const good = kind === "word" ? wordMatch(currentWord().word, alt) : sentenceMatch(currentWord().sentence, alt);
+        if (good) { ok = true; best = alt; break; }
+        if (!best) best = alt;
+      }
+      if (ok) break;
+    }
+    done(ok, best);
+  };
+  rec.onerror = (e) => {
+    state.listening = false;
+    if (["not-allowed","service-not-allowed","audio-capture"].includes(e.error)) {
+      state.srBlocked = true;
+      toast("마이크를 쓸 수 없어요. 아래 대체 확인을 눌러 주세요");
+    } else if (e.error === "no-speech") {
+      toast("소리가 잘 안 들렸어요. 다시 읽어 볼까요?");
+    }
+    renderWords();
+  };
+  rec.onend = () => {
+    if (state.listening){ state.listening = false; renderWords(); }
+  };
+  try{ rec.start(); }catch(e){ state.listening=false; state.srBlocked=true; renderWords(); }
+}
+function fallbackRead(){
+  if (!state.mission) return;
+  state.mission.reads = Math.min(3, state.mission.reads + 1);
+  sfx(true);
+  if (state.mission.reads >= 3) playKey("sfx_fanfare");
+  renderWords();
 }
 
 /* ================= 홈 ================= */
 function renderTracks(){
   document.getElementById("tracks").innerHTML = `
-    <button class="track ${state.level==="m1"?"on":""}" data-lv="m1">중1·중2<span>기초 500단어</span></button>
-    <button class="track ${state.level==="m3"?"on":""}" data-lv="m3">중3·고1<span>심화 500단어 (고1 20%)</span></button>`;
+    <button class="track ${state.level==="m1"?"on":""}" data-lv="m1">중1·중2<span>핵심 500 · 구동사 210</span></button>
+    <button class="track ${state.level==="m3"?"on":""}" data-lv="m3">중3·고1<span>심화 500 · 고1 20%</span></button>`;
   document.querySelectorAll("#tracks .track").forEach(b=>{
     b.onclick = () => { state.level=b.dataset.lv; ls.set("app_level", state.level); go("home"); };
   });
 }
+function renderMe(){
+  const ci = charInfo(state.level);
+  document.getElementById("meAvatar").innerHTML = avatarInline(ci.li+1, 34);
+  document.getElementById("meName").textContent = charName();
+  document.getElementById("meLv").textContent = `Lv.${ci.li+1} ${LEVELS[ci.li].n}`;
+}
 function homeHtml(){
   const lvl = state.level;
   const set = todaySet(lvl);
-  const cs = charState(lvl);
+  const ci = charInfo(lvl);
   const ni = newIndex(lvl);
   const doneToday = setDoneCount(lvl);
   const totalSet = set.news.length + set.review.length;
   const gIdx = +(ls.get("gcur_"+lvl) || 0);
   const gDone = ls.getJSON(`gdone_${lvl}_${today()}`, false);
   const blockIdx = Math.min(16, Math.floor(ni/30));
-  const rdDone = ls.getJSON(`rddone_${lvl}_${today()}`, []);
   const testRes = ls.getJSON(`test_${lvl}_${today()}`, null);
-  const gReview = ls.getJSON("greview_"+lvl, {});
-  const rWrong = ls.getJSON("rwrong_"+lvl, {});
-  const gRevN = Object.values(gReview).filter(v=>v>0).length;
-  const rWrongN = Object.values(rWrong).reduce((a,b)=>a+b,0);
+  const L = LEVELS[ci.li];
+  const nextL = LEVELS[ci.li+1];
 
   return `
   <div class="panel">
-    <div class="row"><div><b style="font-family:Jua;font-size:15px">${TIERS[cs.tier].i} ${TIERS[cs.tier].n}</b>
-      <div class="mini">${lvl==="m1"?"중1·중2":"중3·고1"} 트랙</div></div>
-      <div class="pct">${cs.pct}%</div></div>
-    <div class="bar"><i style="width:${cs.pct}%"></i></div>
-    <div class="kv"><span>외운 단어 <b>${cs.mastered} / 500</b></span><span>1단어 = +0.5%</span></div>
-    <div class="tiers">${TIERS.map(t=>`<div class="tier ${cs.pct>=t.min?"on":""}">${t.i}<br>${t.n}<br>${t.min}%</div>`).join("")}</div>
-    <div class="divider"></div>
-    <div class="charBox">
-      ${charSvg(cs.earned)}
-      <div style="flex:1">
-        <b style="font-family:Jua;font-size:15px">캐릭터 조각 ${cs.earned.length} / 5</b>
-        <div class="pieces">${PIECES.map((p,i)=>`<div class="pc ${cs.earned.includes(i+1)?"on":""}" title="${p}">${cs.earned.includes(i+1)?p.split(" ")[0]:"·"}</div>`).join("")}</div>
-        <div class="mini" style="margin-top:6px">${cs.earned.length===5?"캐릭터 완성! 🎉":"시험 통과·단계 달성마다 조각이 하나씩"}</div>
-        ${cs.earned.length===5?'<button class="chip" style="margin-top:8px" onclick="startNewCharacter()">새 캐릭터 시작 →</button>':""}
+    <div class="hero">
+      <div class="avatarBox">${avatarInline(ci.li+1, 92)}</div>
+      <div class="txt">
+        <div class="lvname">${charName()} <span class="badge b">Lv.${ci.li+1} ${L.i} ${L.n}</span></div>
+        <div class="mini" style="margin-top:2px">${lvl==="m1"?"중1·중2":"중3·고1"} 트랙 · 외운 단어 <b>${ci.mastered}</b> / 500</div>
+        <div class="bar"><i style="width:${ci.pct}%"></i></div>
+        <div class="kv"><span>${ci.pct}%</span><span>${nextL?`다음 Lv.${ci.li+2}까지 ${Math.max(0,Math.round((nextL.min-ci.pct)*2))}단어`:"최고 레벨"}</span></div>
+        <div class="chips">${LEVELS.map((x,i)=>`<span class="chip ${i<=ci.li?"":"off"}">${x.i} ${x.n}</span>`).join("")}</div>
       </div>
     </div>
+    <div class="gnote">레벨이 오를 때마다 옷과 악세사리가 한 단계씩 추가돼요. 지금 입은 것: <b>${L.gift}</b></div>
   </div>
 
   <div class="panel">
-    <div class="row"><b style="font-family:Jua;font-size:15px">오늘의 세트</b>
-      <span class="badge">${doneToday} / ${totalSet}</span></div>
+    <div class="row"><b style="font-family:Jua;font-size:15px">오늘의 세트</b><span class="badge">${doneToday} / ${totalSet}</span></div>
     <div class="kv" style="margin-top:6px"><span>복습 <b>${set.review.length}개</b></span>
       <span>새 단어 <b>${set.news.length}개</b></span>
-      <span>새 단어 누적 <b>${Math.min(ni,500)} / 500</b></span></div>
+      <span>누적 <b>${Math.min(ni,500)} / 500</b></span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${totalSet?Math.round(doneToday/totalSet*100):0}%"></i></div>
-    <div class="mini">새 단어 500개 중 <b>${Math.min(ni,500)}번째</b>까지 나갔어요 · 틀린 단어는 내일 세트 맨 앞에 다시 나와요</div>
+    <div class="mini">틀린 단어는 내일 세트 맨 앞에 다시 나와요.</div>
   </div>
 
   <div class="cards">
     <button class="task ${doneToday>=totalSet&&totalSet>0?"done":""}" onclick="go('words')">
-      <span class="emo">🃏</span><span><b>오늘 단어 외우기</b><span class="s">${totalSet}개 · 뜻·예문·발음 듣기</span></span><span class="go">›</span></button>
+      <span class="emo">🃏</span><span><b>오늘 단어 외우기</b><span class="s">${totalSet}개 · 읽기 3번 + 조립 미션</span></span><span class="go">›</span></button>
     <button class="task ${testRes?"done":""}" onclick="go('test')">
-      <span class="emo">📝</span><span><b>오늘 단어 시험</b><span class="s">${testRes?`오늘 ${testRes.score}점 · ${testRes.correct}/${testRes.total}`:"뜻 고르기 · 철자 · 문장 빈칸"}</span></span><span class="go">›</span></button>
+      <span class="emo">📝</span><span><b>오늘 단어 시험</b><span class="s">${testRes?`오늘 ${testRes.score}점 · ${testRes.correct}/${testRes.total}`:"빈칸 · 첫 글자 힌트 · 뜻 고르기"}</span></span><span class="go">›</span></button>
     <button class="task ${gDone?"done":""}" onclick="go('grammar')">
       <span class="emo">📘</span><span><b>오늘의 문법 ${Math.min(gIdx+1,17)}강</b><span class="s">${G[lvl][Math.min(gIdx,16)].title}</span></span><span class="go">›</span></button>
     <button class="task" onclick="go('reading')">
       <span class="emo">📖</span><span><b>오늘의 리딩</b><span class="s">${RD[lvl][blockIdx].passages.length}지문 · 주제/제목/일치/이어질 문장</span></span><span class="go">›</span></button>
-  </div>
-
-  <div class="panel" style="margin-top:12px">
-    <div class="kv"><span>복습 대기 · 문법 <b>${gRevN}개 개념</b></span><span>리딩 <b>${rWrongN}개 유형</b></span></div>
-    <div class="mini" style="margin-top:4px">틀린 개념과 유형은 다음 세트에 다시 섞여 나와요.</div>
   </div>`;
 }
 
-/* ================= 단어 학습 ================= */
+/* ================= 단어 학습 (3단계 미션) ================= */
 function wordPool(lvl){
   const set = todaySet(lvl);
   const map = new Map(V[lvl].map(it=>[it.id,it]));
   return [...set.review.map(id=>({...map.get(id), _kind:"review"})),
           ...set.news.map(id=>({...map.get(id), _kind:"new"}))].filter(x=>x.word);
 }
+function currentWord(){ return wordPool(state.level)[state.pos] || null; }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function escRe(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function wordRe(w){ return new RegExp("\\b(" + escRe(w) + "(?:s|es|ed|d|ing|ies|ied)?)\\b", "i"); }
+function hlWord(sent, w){ return sent.replace(wordRe(w), m=>`<span class="hl">${m}</span>`); }
+
+function missionState(){ return state.mission || {reads:0, wordDone:false, sentDone:false, wordTries:0, sentTries:0}; }
+function newMission(){
+  const it = currentWord();
+  if (!it) return;
+  const wTiles = it.word.includes(" ") ? shuffle(it.word.split(" ")) : shuffle(it.word.replace(/[^a-zA-Z']/g,"").split(""));
+  const sTiles = shuffle(it.sentence.replace(/[.!?]$/,"").split(" "));
+  state.mission = {
+    reads:0, wordDone:false, sentDone:false,
+    wTiles, wAnswer:[], sTiles, sAnswer:[],
+    hint:false
+  };
+  state.heard = "";
+}
+function charReact(msg, good){
+  const b = document.getElementById("bubble");
+  if(!b) return;
+  b.textContent = msg;
+  b.style.background = good ? "var(--green)" : "var(--ink)";
+  b.classList.add("on");
+  clearTimeout(window._bt);
+  window._bt = setTimeout(()=>b.classList.remove("on"), 1600);
+}
+
 function renderWords(){
   const lvl = state.level;
   const pool = wordPool(lvl);
   if(!pool.length){ document.getElementById("view").innerHTML = backBtn()+`<div class="panel">오늘 세트가 비었어요. 내일 다시 만나요!</div>`; return; }
   if(state.pos >= pool.length) state.pos = 0;
-  const it = pool[state.pos];
+  if(!state.mission) newMission();
+  const it = pool[state.pos], M = state.mission;
   const mastered = ls.get("w_"+it.id)==="done" || ls.get("q_"+it.id)==="ok";
   const rv = getRv(it.id);
+  const allDone = M.reads>=3 && M.wordDone && M.sentDone;
+  const srOK = state.srSupported !== false && !state.srBlocked;
+
+  const stepRead = `
+    <div class="mstep ${M.reads>=3?"done":""}">
+      <div class="mhead"><span class="n">${M.reads>=3?"✓":"1"}</span> 3번 읽기 <span class="tag">${M.reads}/3</span></div>
+      ${srOK ? `
+        <button class="mic ${state.listening?"rec":""}" onclick="startListen('word')">
+          ${state.listening ? "듣고 있어요…" : (M.reads>=3 ? "🎤 한 번 더 읽기" : "🎤 단어/구동사 읽기")}
+        </button>
+        <div class="heard">${state.heard?`인식: <b>${state.heard}</b>`:(srOK?"마이크를 누르고 또박또박 읽어 보세요":"")}</div>
+        <div style="margin-top:6px"><button class="sbtn" onclick="startListen('sentence')">🎤 예문으로 읽기</button></div>
+      ` : `
+        <div class="fallback">카톡·일부 앱에서는 마이크를 쓸 수 없어요. 오른쪽 위/아래 <b>Safari 또는 Chrome으로 열기</b>를 누르면 음성인식이 돼요.<br>지금은 소리를 3번 듣고 따라 읽은 뒤 아래 버튼을 눌러 주세요.</div>
+        <div class="listen"><button class="sbtn" onclick="playKey('w_${it.id}')">🔊 단어 듣기</button><button class="sbtn" onclick="playKey('s_${it.id}')">🔊 예문 듣기</button></div>
+        <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead()">따라 읽었어요 (${M.reads}/3)</button>
+      `}
+    </div>`;
+
+  const wordTiles = M.wTiles.map((t,i)=>`<button class="tile ${M.wAnswer.includes(i)?"used":""}" onclick="tapTile('w',${i})">${t}</button>`).join("");
+  const sentTiles = M.sTiles.map((t,i)=>`<button class="tile ${M.sAnswer.includes(i)?"used":""}" onclick="tapTile('s',${i})">${t}</button>`).join("");
+  const wAns = M.wAnswer.map(i=>`<span class="tile" onclick="popTile('w')">${M.wTiles[i]}</span>`).join("");
+  const sAns = M.sAnswer.map(i=>`<span class="tile" onclick="popTile('s')">${M.sTiles[i]}</span>`).join("");
+
   document.getElementById("view").innerHTML = backBtn() + `
     <div class="prog"><i style="width:${Math.round((state.pos+1)/pool.length*100)}%"></i></div>
-    <div class="panel">
-      <div class="row" style="margin-bottom:6px">
-        <span class="badge ${it._kind==="review"?"b":""}">${it._kind==="review"?`복습 ${rv?`· ${rv.stage+1}단계`:""}`:"새 단어"}</span>
+    <div class="panel" style="position:relative">
+      <div class="bubble" id="bubble"></div>
+      <div class="row">
+        <span class="badge ${it._kind==="review"?"b":""}">${it._kind==="review"?"복습":"새 단어"}</span>
         <span class="mini">${state.pos+1} / ${pool.length}</span>
       </div>
-      <div class="word">${it.word}
-        <button class="chip" onclick="playKey('w_${it.id}')">🔊</button>
-        <button class="chip" onclick="playKey('w_${it.id}',0.7)">🐢</button>
+      <div style="display:flex;gap:10px;align-items:flex-start;margin-top:6px">
+        <div style="flex:1;min-width:0">
+          <div class="word">${it.word}<span class="pos">${it.pos}</span></div>
+          ${state.showMean ? `<div class="mean">${it.meaning}</div>`
+            : `<div class="mean hide" onclick="state.showMean=true;renderWords()">터치해서 뜻 보기</div>`}
+        </div>
+        <div class="avatarBox" style="padding-top:2px">${avatarInline(charInfo(state.level).li+1, 54)}</div>
       </div>
-      <div class="ph">${it.phonetic} · ${it.pos} ${it.funny?"😄":""}</div>
-      ${state.showMean
-        ? `<div class="mean">${it.meaning}</div>`
-        : `<div class="mean hide" onclick="state.showMean=true;renderWords()">터치해서 뜻 보기</div>`}
       <div class="sent">${hlWord(it.sentence, it.word)}</div>
       <div class="ko">${it.ko}</div>
       <div class="listen">
-        <button class="sbtn" onclick="playKey('s_${it.id}')">🔊 예문 듣기</button>
-        <button class="sbtn" onclick="playKey('s_${it.id}',0.72)">🐢 천천히</button>
+        <button class="sbtn" onclick="playKey('w_${it.id}')">🔊 단어</button>
+        <button class="sbtn" onclick="playKey('s_${it.id}')">🔊 예문</button>
+        <button class="sbtn" onclick="playKey('s_${it.id}',0.75)">🐢 천천히</button>
       </div>
-      <div class="tip"><b>발음 포인트</b><br>${it.pronTip}</div>
+      <div class="tip"><b>뉘앙스 포인트</b><br>${it.tip}</div>
+
+      <div class="mission">
+        ${stepRead}
+        <div class="mstep ${M.wordDone?"done":""}">
+          <div class="mhead"><span class="n">${M.wordDone?"✓":"2"}</span> 단어 조립 <span class="tag">${M.wordDone?"완료":"탭해서 순서대로"}</span></div>
+          <div class="answer ${M.wBad?"shake":""}">${wAns||'<span class="mini" style="padding:6px">아래 조각을 순서대로 눌러 보세요</span>'}</div>
+          <div class="tiles">${M.wordDone?"":wordTiles}</div>
+        </div>
+        <div class="mstep ${M.sentDone?"done":""}">
+          <div class="mhead"><span class="n">${M.sentDone?"✓":"3"}</span> 문장 조립 <span class="tag">${M.sentDone?"완료":"탭해서 순서대로"}</span></div>
+          <div class="answer ${M.sBad?"shake":""}">${sAns||'<span class="mini" style="padding:6px">예문을 단어 순서대로 완성해 보세요</span>'}</div>
+          <div class="tiles">${M.sentDone?"":sentTiles}</div>
+        </div>
+      </div>
+
       <div class="btnrow">
-        <button class="btn ${mastered?"green":"primary"}" onclick="markWord('${it.id}')">${mastered?"외웠어요 ✓":"외웠어요 +0.5%"}</button>
-        <button class="btn ghost" onclick="nextWord()">다음 →</button>
+        <button class="btn ${mastered?"green":"primary"}" ${allDone?"":"disabled"} onclick="markWord('${it.id}')">${mastered?"외웠어요 ✓":"외웠어요 +0.5%"}</button>
       </div>
       <div class="btnrow">
-        <button class="btn ghost" onclick="setRv('${it.id}',0,addDays(1));nextWord();toast('내일 다시 나와요')">헷갈려요 ↻</button>
+        <button class="btn ghost" ${allDone?"":"disabled"} onclick="nextWord()">다음 →</button>
         <button class="btn ghost" onclick="state.showMean=!state.showMean;renderWords()">뜻 ${state.showMean?"가리기":"보기"}</button>
       </div>
+      <div class="gnote">${allDone?"3단계 미션 완료! 이제 외웠어요를 눌러 주세요.":"3단계를 모두 끝내야 다음 단어로 넘어갈 수 있어요."}</div>
     </div>`;
 }
-function nextWord(){ state.pos++; if(state.pos>=wordPool(state.level).length) state.pos=0; renderWords(); }
+function tapTile(kind, i){
+  const M = state.mission; if(!M) return;
+  const tiles = kind==="w" ? M.wTiles : M.sTiles;
+  const ans = kind==="w" ? M.wAnswer : M.sAnswer;
+  if (ans.includes(i)) return;
+  ans.push(i);
+  const target = kind==="w"
+    ? (currentWord().word.includes(" ") ? currentWord().word : currentWord().word.replace(/[^a-zA-Z']/g,""))
+    : currentWord().sentence.replace(/[.!?]$/,"");
+  const built = ans.map(x=>tiles[x]).join(kind==="w" && !currentWord().word.includes(" ") ? "" : " ");
+  const need = kind==="w" ? (currentWord().word.includes(" ") ? currentWord().word.split(" ").length : target.length) : tiles.length;
+  if (ans.length >= need){
+    const ok = built.replace(/\s+/g," ").trim().toLowerCase() === target.replace(/\s+/g," ").trim().toLowerCase();
+    if (ok){
+      if (kind==="w") M.wordDone = true; else M.sentDone = true;
+      sfx(true); charReact("좋아요!", true);
+      if (M.wordDone && M.sentDone) playKey("sfx_fanfare");
+    } else {
+      sfx(false); charReact("다시!", false);
+      if (kind==="w"){ M.wBad = true; setTimeout(()=>{ M.wAnswer=[]; M.wBad=false; renderWords(); }, 520); }
+      else { M.sBad = true; setTimeout(()=>{ M.sAnswer=[]; M.sBad=false; renderWords(); }, 520); }
+      return;
+    }
+  }
+  renderWords();
+}
+function popTile(kind){
+  const M = state.mission; if(!M) return;
+  if (kind==="w"){ if(!M.wordDone) M.wAnswer.pop(); } else { if(!M.sentDone) M.sAnswer.pop(); }
+  renderWords();
+}
+function nextWord(){
+  state.pos++;
+  if(state.pos>=wordPool(state.level).length) state.pos=0;
+  state.mission = null; state.heard = "";
+  renderWords();
+}
 function markWord(id){
   const before = masteredIds(state.level).size;
+  const beforeLi = charInfo(state.level).li;
   ls.set("w_"+id, "done");
   const rv = getRv(id) || {stage:0};
   const st = Math.min(4,(rv.stage||0)+1);
   setRv(id, st, addDays([0,1,3,7,14][st]));
   markSetWordDone(id);
-  if (masteredIds(state.level).size > before){ playKey("sfx_ding"); toasts("+0.5% 성취도"); maybeAwardByPct(state.level); }
+  if (masteredIds(state.level).size > before){ playKey("sfx_ding"); toast("+0.5% 성취도"); maybeLevelUp(beforeLi); }
   nextWord();
 }
-function toasts(m){ toast(m); }
-
 function backBtn(){ return `<button class="back" onclick="go('home')">← 오늘의 학습</button>`; }
-function escRe(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-function wordRe(w){ return new RegExp("\\b(" + escRe(w) + "(?:s|es|ed|d|ing|ies|ied)?)\\b", "i"); }
-function hlWord(sent, w){
-  return sent.replace(wordRe(w), m=>`<span class="hl">${m}</span>`);
-}
 
 /* ================= 단어 시험 ================= */
 function buildTest(lvl){
@@ -533,23 +810,32 @@ function buildTest(lvl){
   pool.forEach((it, idx) => {
     let kind = idx % 3 === 0 ? "meaning" : (idx % 3 === 1 ? "spell" : "blank");
     if (kind === "blank" && !wordRe(it.word).test(it.sentence)) kind = "spell";
+    if (kind === "spell" && it.word.includes(" ")) kind = "blank";
     if (kind === "meaning"){
       const others = shuffle(all.filter(x=>x.id!==it.id)).slice(0,3).map(x=>x.meaning);
       const opts = shuffle([it.meaning, ...others]);
       items.push({kind, id: it.id, word: it.word, q: it.word, opts, ans: opts.indexOf(it.meaning)});
     } else if (kind === "spell"){
-      items.push({kind, id: it.id, word: it.word, q: it.meaning, hint: it.word[0] + "_".repeat(it.word.length-1)});
+      items.push({kind, id: it.id, word: it.word, q: it.meaning, reveal: 0});
     } else {
       const blanked = it.sentence.replace(wordRe(it.word), "______");
-      const others = shuffle(all.filter(x=>x.id!==it.id)).slice(0,3).map(x=>x.word);
-      const opts = shuffle([it.word, ...others]);
-      items.push({kind, id: it.id, word: it.word, q: blanked, ko: it.ko, opts, ans: opts.indexOf(it.word)});
+      if (it.word.includes(" ") || idx % 2 === 0){
+        const others = shuffle(all.filter(x=>x.id!==it.id && !x.word.includes(" "))).slice(0,3).map(x=>x.word);
+        const opts = shuffle([it.word, ...others]);
+        items.push({kind, id: it.id, word: it.word, q: blanked, ko: it.ko, opts, ans: opts.indexOf(it.word)});
+      } else {
+        items.push({kind, id: it.id, word: it.word, q: blanked, ko: it.ko, reveal: 0});
+      }
     }
   });
-  return items;
+  return shuffle(items);
 }
-function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
-
+function hintWord(w, n){
+  const shown = w.slice(0, n).replace(/ /g, " ");
+  let out = "";
+  for (let i=0;i<w.length;i++){ out += i<n ? w[i] : (w[i]===" " ? "  " : "_"); }
+  return out.replace(/ /g," ");
+}
 function renderTest(){
   const lvl = state.level;
   if(!state.test){
@@ -567,15 +853,27 @@ function renderTest(){
       ${q.opts.map((o,i)=>`<button class="opt" onclick="answerTest(${i})">${i+1}. ${o}</button>`).join("")}`;
   } else if (q.kind === "spell"){
     body = `<div class="mean" style="margin-top:4px">${q.q}</div>
-      <div class="mini" style="margin:6px 0">철자를 완성하세요 (${q.word.length}글자)</div>
-      <div class="ph" style="font-size:15px;margin-bottom:6px">${q.hint}</div>
+      <div class="mini" style="margin:6px 0">철자를 완성하세요 (${q.word.replace(/ /g,"").length}글자)</div>
+      <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:800;letter-spacing:3px;margin:4px 0 8px">${hintWord(q.word, q.reveal)}</div>
       <input class="text" id="ansInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="영어 단어">
-      <div class="btnrow"><button class="btn primary" onclick="answerTest()">확인</button></div>`;
+      <div class="btnrow">
+        <button class="btn ghost" onclick="revealHint()">💡 한 글자 힌트</button>
+        <button class="btn primary" onclick="answerTest()">확인</button>
+      </div>`;
+  } else if (q.opts){
+    body = `<div class="sent" style="font-size:17px">${q.q}</div>
+      <div class="ko">${q.ko}</div>
+      <div class="mini" style="margin:8px 0 2px">빈칸에 들어갈 말을 고르세요</div>
+      ${q.opts.map((o,i)=>`<button class="opt" onclick="answerTest(${i})">${i+1}. ${o}</button>`).join("")}`;
   } else {
     body = `<div class="sent" style="font-size:17px">${q.q}</div>
       <div class="ko">${q.ko}</div>
-      <div class="mini" style="margin:8px 0 2px">빈칸에 들어갈 단어를 고르세요</div>
-      ${q.opts.map((o,i)=>`<button class="opt" onclick="answerTest(${i})">${i+1}. ${o}</button>`).join("")}`;
+      <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;letter-spacing:3px;margin:10px 0 6px">${hintWord(q.word, q.reveal)}</div>
+      <input class="text" id="ansInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="빈칸에 들어갈 말">
+      <div class="btnrow">
+        <button class="btn ghost" onclick="revealHint()">💡 한 글자 힌트</button>
+        <button class="btn primary" onclick="answerTest()">확인</button>
+      </div>`;
   }
   document.getElementById("view").innerHTML = backBtn() + `
     <div class="prog"><i style="width:${Math.round(T.i/T.items.length*100)}%"></i></div>
@@ -585,30 +883,39 @@ function renderTest(){
       ${body}
       <div id="fb"></div>
     </div>`;
-  if (q.kind === "spell"){
+  if (q.kind === "spell" || (q.kind === "blank" && !q.opts)){
     const el = document.getElementById("ansInput");
     if (el){ el.focus(); el.addEventListener("keydown", e=>{ if(e.key==="Enter") answerTest(); }); }
   }
 }
+function revealHint(){
+  const T = state.test; if(!T || T.answered) return;
+  const q = T.items[T.i];
+  const before = document.getElementById("ansInput");
+  const typed = before ? before.value : "";
+  if (q.reveal == null) q.reveal = 0;
+  q.reveal = Math.min(q.word.length, q.reveal + 1);
+  renderTest();
+  const el = document.getElementById("ansInput");
+  if (el){ el.value = typed; el.focus(); }
+}
 function answerTest(choice){
   const T = state.test; if(!T || T.answered) return;
   const q = T.items[T.i];
-  let ok = false, given = "";
-  if (q.kind === "spell"){
+  let ok = false;
+  if (q.kind === "spell" || (q.kind === "blank" && !q.opts)){
     const el = document.getElementById("ansInput");
-    given = (el ? el.value : "").trim().toLowerCase();
+    const given = (el ? el.value : "").trim().toLowerCase().replace(/\s+/g,"");
     if(!given) return;
-    ok = given === q.word.toLowerCase();
+    ok = given === q.word.toLowerCase().replace(/\s+/g,"");
   } else {
     if (choice === undefined) return;
-    given = String(choice);
     ok = choice === q.ans;
   }
   T.answered = true;
-  if (ok){ T.correct++; playKey("sfx_ding"); markSetWordDone(q.id); }
-  else { T.wrong.push(q); playKey("sfx_tyong"); }
-  // 채점 표시
-  if (q.kind === "meaning" || q.kind === "blank"){
+  if (ok){ T.correct++; playKey("sfx_ding"); markSetWordDone(q.id); charReact("정답!", true); }
+  else { T.wrong.push(q); playKey("sfx_tyong"); charReact("아쉬워요", false); }
+  if (q.kind === "meaning" || (q.kind === "blank" && q.opts)){
     document.querySelectorAll(".opt").forEach((b,i)=>{
       if (i === q.ans) b.classList.add("ok");
       else if (i === choice) b.classList.add("no");
@@ -618,25 +925,20 @@ function answerTest(choice){
   fb.innerHTML = `<div class="fb ${ok?"ok":"no"}">${ok ? "정답이에요!" : `아쉬워요. 정답은 <b>${q.word}</b>`}</div>
     <div class="btnrow"><button class="btn primary" onclick="nextTest()">다음 →</button></div>`;
 }
-function nextTest(){
-  const T = state.test; T.i++; T.answered=false; renderTest();
-}
+function nextTest(){ const T = state.test; T.i++; T.answered=false; renderTest(); }
 function renderTestResult(){
   const T = state.test, lvl = state.level;
   const total = T.items.length;
   const score = Math.round(T.correct/total*100);
-  const res = {score, correct:T.correct, total, at: today()};
-  ls.setJSON(`test_${lvl}_${today()}`, res);
-  // 틀린 단어는 내일 세트 맨 앞으로
+  ls.setJSON(`test_${lvl}_${today()}`, {score, correct:T.correct, total, at: today()});
   T.wrong.forEach(q => setRv(q.id, 0, addDays(1)));
-  // 복습 단어를 맞히면 간격 늘리기
-  T.items.forEach((q, idx)=>{
+  T.items.forEach((q) => {
     if (T.wrong.find(w=>w.id===q.id)) return;
     const rv = getRv(q.id); if(!rv) return;
     const st = Math.min(4, (rv.stage||0)+1);
     setRv(q.id, st, addDays([0,1,3,7,14][st]));
   });
-  if (score >= 80) awardPiece(lvl, 1);
+  const beforeLi = charInfo(lvl).li;
   const wrongList = T.wrong.slice(0,10).map(w=>`<span class="badge r">${w.word}</span>`).join(" ") || '<span class="mini">없음</span>';
   document.getElementById("view").innerHTML = backBtn() + `
     <div class="panel">
@@ -651,7 +953,7 @@ function renderTestResult(){
         <button class="btn ghost" onclick="go('home')">오늘의 학습</button>
       </div>
     </div>`;
-  state.afterPraise = null;
+  state.afterPraise = () => { maybeLevelUp(beforeLi); };
   showPraise(score, {fail:"아직 괜찮아요!", failSub:"틀린 단어부터 다시 외워 볼까요?"});
 }
 
@@ -672,6 +974,12 @@ function grammarQuestions(lvl, lessonIdx){
   const need = 10 - extra.length;
   return {lesson, qs: shuffle([...extra, ...shuffle(base).slice(0, need)]), reviewCount: extra.length};
 }
+function conceptHtml(text){
+  return text.split("\n").map(line=>{
+    if (/^[①②③④⑤]/.test(line)) return `<b>${line}</b>`;
+    return line;
+  }).join("\n");
+}
 function renderGrammar(){
   const lvl = state.level;
   const gIdx = +(ls.get("gcur_"+lvl) || 0);
@@ -687,9 +995,9 @@ function renderGrammar(){
       <div class="panel">
         <span class="badge b">문법 ${Math.min(gIdx+1,17)}강 · ${les.tag}</span>
         <h2 style="font-size:20px;margin:8px 0">${les.title}</h2>
-        <div class="concept">${les.concept}</div>
+        <div class="concept">${conceptHtml(les.concept)}</div>
         <div class="listen">
-          <button class="sbtn" onclick="playKey('g_${les.id}')">🔊 개념 듣기</button>
+          <button class="sbtn" onclick="playKey('g_${les.id}')">🔊 핵심 요약 듣기</button>
           <button class="sbtn" onclick="playKey('g_${les.id}',0.85)">🐢 천천히</button>
         </div>
         ${S.reviewCount?`<div class="tip">지난번 틀린 개념 ${S.reviewCount}문제가 함께 나와요.</div>`:""}
@@ -714,7 +1022,6 @@ function answerGrammar(choice){
   S.answered = true;
   const ok = choice === q.ans;
   if (ok) { S.correct++; playKey("sfx_ding"); } else { S.wrong++; playKey("sfx_tyong"); }
-  // 개념 태그 복습 기록
   const lvl = state.level;
   const rev = ls.getJSON("greview_"+lvl, {});
   if (!ok) rev[q.tag] = (rev[q.tag]||0)+2;
@@ -738,7 +1045,7 @@ function renderGrammarResult(){
   ls.setJSON(`gdone_${lvl}_${today()}`, {score, correct:S.correct, total:S.qs.length});
   const gIdx = +(ls.get("gcur_"+lvl)||0);
   ls.set("gcur_"+lvl, String(Math.min(G[lvl].length-1, gIdx+1)));
-  if (score >= 80) awardPiece(lvl, 1);
+  const beforeLi = charInfo(lvl).li;
   document.getElementById("view").innerHTML = backBtn() + `
     <div class="panel">
       <h2 style="font-size:19px">문법 결과</h2>
@@ -748,6 +1055,7 @@ function renderGrammarResult(){
       <div class="mini" style="margin-top:8px">틀린 개념(${S.lesson.tag})은 다음 문법 세트에 다시 섞여 나와요.</div>
       <div class="btnrow"><button class="btn ghost" onclick="go('home')">오늘의 학습</button></div>
     </div>`;
+  state.afterPraise = () => { maybeLevelUp(beforeLi); };
   showPraise(score, {fail:"조금만 더!", failSub:"틀린 개념을 다시 읽어 볼까요?"});
 }
 
@@ -789,7 +1097,7 @@ function renderReading(){
   document.getElementById("view").innerHTML = backBtn() + `
     <div class="panel">
       <div class="row"><span class="badge">읽기</span>
-        <button class="chip" onclick="state.revealKo=!state.revealKo;renderReading()">${state.revealKo?"해석 숨기기":"해석 보기"}</button></div>
+        <button class="sbtn" onclick="state.revealKo=!state.revealKo;renderReading()">${state.revealKo?"해석 숨기기":"해석 보기"}</button></div>
       <h2 style="font-size:19px;margin:8px 0 6px">${p.title}</h2>
       <div class="passage" id="passage">
         ${p.sents.map((s,i)=>`<p onclick="playKey('rs_${p.id}_${i}')">${s}</p>`).join("")}
@@ -798,7 +1106,6 @@ function renderReading(){
       <div class="listen">
         <button class="sbtn" onclick="playAll('${p.id}',${p.sents.length})">🔊 전체 듣기</button>
         <button class="sbtn" onclick="playAll('${p.id}',${p.sents.length},0.75)">🐢 천천히</button>
-        <button class="sbtn" onclick="playKey('rs_${p.id}_0')">첫 문장</button>
       </div>
       <div class="btnrow"><button class="btn primary" onclick="startReadingQuiz()">문제 4개 풀기 →</button></div>
     </div>`;
@@ -838,6 +1145,7 @@ function renderReadingResult(p){
   const S = state.reading, lvl = state.level;
   const score = Math.round(S.correct/4*100);
   ls.setJSON(`rd_${p.id}`, {score, at: today()});
+  const beforeLi = charInfo(lvl).li;
   document.getElementById("view").innerHTML = backBtn() + `
     <div class="panel">
       <h2 style="font-size:19px">${p.title}</h2>
@@ -849,8 +1157,41 @@ function renderReadingResult(p){
         <button class="btn primary" onclick="state.reading=null;renderReading()">다른 지문</button>
       </div>
     </div>`;
-  if (score >= 80) awardPiece(lvl, 1);
+  state.afterPraise = () => { maybeLevelUp(beforeLi); };
   showPraise(score, {fail:"괜찮아요!", failSub:"지문을 한 번 더 읽어 볼까요?"});
+}
+
+/* ================= 캐릭터 화면 ================= */
+function renderChar(){
+  const ci = charInfo(state.level);
+  const g = gender();
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="panel">
+      <h2 style="font-size:20px">내 캐릭터</h2>
+      <div style="display:flex;justify-content:center;margin:6px 0 2px">${avatarSvg(g, ci.li+1, 140)}</div>
+      <div style="text-align:center">
+        <div class="lvname" style="font-family:Jua;font-size:19px">${charName()}</div>
+        <div class="mini">Lv.${ci.li+1} ${LEVELS[ci.li].i} ${LEVELS[ci.li].n} · ${ci.pct}%</div>
+      </div>
+      <div class="divider"></div>
+      <b style="font-size:13.5px">캐릭터 고르기</b>
+      <div class="pick">
+        <button class="${g==="boy"?"on":""}" onclick="setGender('boy')">${avatarSvg("boy",ci.li+1,84)}<span>남자 친구</span></button>
+        <button class="${g==="girl"?"on":""}" onclick="setGender('girl')">${avatarSvg("girl",ci.li+1,84)}<span>여자 친구</span></button>
+      </div>
+      <b style="font-size:13.5px">이름 짓기</b>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <input class="text" id="nameInput" maxlength="12" value="${charName()}" placeholder="이름을 입력" style="text-align:left;font-size:16px;padding:11px 13px">
+        <button class="btn primary" style="flex:0 0 84px" onclick="setName(document.getElementById('nameInput').value);toast('이름을 저장했어요')">저장</button>
+      </div>
+      <div class="divider"></div>
+      <b style="font-size:13.5px">레벨별 의상 · 악세사리</b>
+      <div class="items">
+        ${LEVELS.map((L,i)=>`<div class="item ${i<=ci.li?"on":""}"><span class="dot">${i<=ci.li?"✓":""}</span>
+          <span><b>Lv.${i+1} ${L.n}</b> — ${L.gift}</span></div>`).join("")}
+      </div>
+      <div class="gnote">단어 200개를 외우면 Lv.5 마스터! 시험·문법·리딩을 통과해도 성취도가 올라가요.</div>
+    </div>`;
 }
 
 /* ================= 라우터 ================= */
@@ -859,9 +1200,11 @@ function go(view){
   state.pos = 0; state.showMean = true;
   state.test = null; state.grammar = null; state.reading = null;
   state.passageIdx = 0; state.revealKo = false;
+  state.mission = null; state.heard = "";
   render();
 }
 function render(){
+  renderMe();
   renderTracks();
   const v = document.getElementById("view");
   if (state.view === "home") v.innerHTML = homeHtml();
@@ -869,15 +1212,11 @@ function render(){
   else if (state.view === "test") renderTest();
   else if (state.view === "grammar") renderGrammar();
   else if (state.view === "reading") renderReading();
+  else if (state.view === "char") renderChar();
   window.scrollTo(0,0);
 }
-document.getElementById("soundBtn").onclick = () => {
-  state.sound = !state.sound;
-  ls.set("app_sound", state.sound ? "on" : "off");
-  document.getElementById("soundBtn").textContent = state.sound ? "🔊 소리" : "🔈 무음";
-  if (state.sound) playKey("sfx_ding");
-};
-document.getElementById("soundBtn").textContent = state.sound ? "🔊 소리" : "🔈 무음";
+document.getElementById("meBtn").onclick = () => go("char");
+srCheck();
 render();
 </script>
 </body>
