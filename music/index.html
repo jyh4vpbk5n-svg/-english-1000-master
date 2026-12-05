@@ -919,8 +919,8 @@ function celloNote(E,t,midi,durSec,dyn,pts){
   var bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1200; bp.Q.value=0.8;
   var bg=c.createGain();
   bg.gain.setValueAtTime(0,t);
-  bg.gain.linearRampToValueAtTime(0.018*dyn,t+0.022);
-  bg.gain.exponentialRampToValueAtTime(0.0001,t+0.13);
+  bg.gain.linearRampToValueAtTime(0.018*dyn,t+0.012);
+  bg.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
   bn.connect(bp); bp.connect(bg); bg.connect(g);
 
   var amp=Math.max(0.001, 0.33*Math.pow(dyn,1.4));
@@ -996,6 +996,14 @@ function stringsNote(E,t,midi,durSec,dyn,w){
   var mix=c.createGain(); mix.gain.value=0.3;
   o1.connect(mix); o2.connect(mix); mix.connect(p1); p1.connect(lp); lp.connect(g); g.connect(E.pBus);
   E.tune.connect(o1.detune); E.tune.connect(o2.detune);
+  var bn=c.createBufferSource(); bn.buffer=E.noise;
+  var bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1800; bp.Q.value=0.9;
+  var bg=c.createGain();
+  bg.gain.setValueAtTime(0.0001,t);
+  bg.gain.exponentialRampToValueAtTime(Math.max(0.0015,0.02*dyn*(w||0.5)),t+0.008);
+  bg.gain.exponentialRampToValueAtTime(0.0001,t+0.07);
+  bn.connect(bp); bp.connect(bg); bg.connect(E.pBus);
+  bn.start(t); bn.stop(t+0.12);
   var amp=Math.max(0.0008, 0.10*(w||0.5)*Math.pow(dyn,1.4));
   var atk=0.018+0.03*(1-dyn);    /* 현악 반주 어택 18~48ms (전에는 90~190ms라 늦게 들렸다) */
   g.gain.setValueAtTime(0.0001,t);
