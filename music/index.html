@@ -3287,11 +3287,11 @@ function runSelfTest(){
   function startProbe(songId,bpm){
     var now0=3, ciSec=0;
     if(CUR.songId!==songId) loadSong(songId,{silent:true});
-    S.bpm=bpm; S.q=0; S.metro=false; S.soloOn=true;
+    S.bpm=bpm; S.q=0; S.metro=false; S.soloOn=true; S.accOn=true;
     var rec={notes:[],clicks:[]};
     var bak={voice:playVoice,click:clickLevel,prune:pruneVoices,AE:AE,
              aq:TR.anchorQ,ac:TR.anchorCtx,sq:TR.schedQ,mq:TR.metroQ,pt:TR.ptrs,pl:TR.playing,
-             metro:S.metro,solo:S.soloOn};
+             metro:S.metro,solo:S.soloOn,acc:S.accOn};
     playVoice=function(E,trk,t,n){ rec.notes.push({q:n[0],t:t,m:n[2],k:trk.k}); };
     clickLevel=function(lv,t){ rec.clicks.push(t); };
     pruneVoices=function(){};
@@ -3306,7 +3306,7 @@ function runSelfTest(){
     stopCountIn();
     playVoice=bak.voice; clickLevel=bak.click; pruneVoices=bak.prune; AE=bak.AE;
     TR.anchorQ=bak.aq; TR.anchorCtx=bak.ac; TR.schedQ=bak.sq; TR.metroQ=bak.mq; TR.ptrs=bak.pt; TR.playing=bak.pl;
-    S.metro=bak.metro; S.soloOn=bak.solo;
+    S.metro=bak.metro; S.soloOn=bak.solo; S.accOn=bak.acc;
     return {ciSec:ciSec, anchor:anchor, notes:rec.notes, atStart:atStart, nClick:rec.clicks.length, plan:ciPlan};
   }
   function firstNoteOK(sp,tag,midi){
