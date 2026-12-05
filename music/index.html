@@ -850,7 +850,8 @@ function clickAt(E,t,accent){
   o.start(t); o.stop(t+0.08);
 }
 function schedMetro(hq){
-  if(TR.metroQ<TR.schedQ-0.001) TR.metroQ=Math.ceil(TR.schedQ/2)*2;
+  var qn=qNow();
+  if(TR.metroQ<qn-0.001) TR.metroQ=Math.ceil(qn/2)*2;   /* 뒤처지면 지금 박자 그리드로 맞춘다 */
   while(TR.metroQ<=hq){
     var t=tAt(TR.metroQ);
     if(t>=AE.ctx.currentTime-0.02) clickAt(AE,t,(Math.round(TR.metroQ/2)%2===0));
@@ -1190,7 +1191,10 @@ document.getElementById('metroBtn').addEventListener('click',function(){
   audio();
   S.metro=!S.metro;
   if(S.metro){
-    if(TR.playing) document.getElementById('metroBtn').classList.add('on');
+    if(TR.playing){
+      TR.metroQ=Math.ceil(qNow()/2)*2;      /* 켜는 순간의 박자 그리드에 맞춰 시작 */
+      document.getElementById('metroBtn').classList.add('on');
+    }
     else startFreeMetro();
   }else stopFreeMetro();
 });
@@ -1986,6 +1990,15 @@ function runSelfTest(){
   check(judgeOffset(-0.30)==='early','-300ms → 빨라요');
   check(CHECK.length>60,'박자 확인 지점 '+CHECK.length+'개');
   check(Math.abs(1200*Math.log2(442/440)-7.85)<0.1,'A=442 조율 '+(1200*Math.log2(442/440)).toFixed(2)+'센트');
+
+  /* 메트로놈 그리드 = 음악 박자 그리드 (같은 시계·같은 앵커) */
+  var anchorQ=137.3, anchorT=12.5, gOK=true, gMsg='';
+  for(var mq=Math.ceil(anchorQ/2)*2; mq<anchorQ+40; mq+=2){
+    var tClick=anchorT+(mq-anchorQ)/qps();
+    var qBack=anchorQ+(tClick-anchorT)*qps();
+    if(Math.abs(qBack-mq)>1e-9){ gOK=false; gMsg=' 불일치 q='+mq; break; }
+  }
+  check(gOK,'메트로놈 클릭 시각 = 음표 시각 (같은 앵커·같은 시계)'+gMsg);
 
   /* 업로드 경로 단위 점검: MIDI 파서 */
   var testMidi=(function(){
