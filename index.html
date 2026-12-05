@@ -240,7 +240,7 @@ let playToken = 0;
 function stopAllAudio(){
   playToken++;
   Object.values(players).forEach(a => {
-    try{ clearTimeout(a._stop); a.ontimeupdate = null; a.pause(); }catch(e){}
+    try{ clearTimeout(a._stop); cancelAnimationFrame(a._raf); a.ontimeupdate = null; a.pause(); }catch(e){}
   });
 }
 function playKey(key, rate=1, onDone){
@@ -252,9 +252,10 @@ function playKey(key, rate=1, onDone){
   stopAllAudio();
   const my = playToken;
   const seekStart = Math.max(0, start - 0.08);
-  const endAt = start + dur + 0.07;
+  const endAt = start + dur + 0.05;
   const finish = () => {
     clearTimeout(a._stop);
+    cancelAnimationFrame(a._raf);
     a.ontimeupdate = null;
     try{ a.pause(); }catch(e){}
     if (my === playToken && onDone) onDone();
@@ -266,14 +267,27 @@ function playKey(key, rate=1, onDone){
       const startPlay = () => {
         if (my !== playToken) return;
         a.playbackRate = rate;
+        const watch = () => {
+          if (my !== playToken) return;
+          if (a.currentTime >= endAt) { finish(); return; }
+          a._raf = requestAnimationFrame(watch);
+        };
         a.ontimeupdate = () => {
           if (my !== playToken) { a.ontimeupdate = null; return; }
           if (a.currentTime >= endAt) finish();
         };
         const p = a.play();
-        if(p && p.then) p.then(()=>{ try{ a.playbackRate = rate; }catch(e){} }).catch(()=>{});
-        clearTimeout(a._stop);
-        a._stop = setTimeout(finish, ((endAt - seekStart)*1000)/rate + 700);
+        const armStop = () => {
+          if (my !== playToken) return;
+          try{ a.playbackRate = rate; }catch(e){}
+          cancelAnimationFrame(a._raf);
+          a._raf = requestAnimationFrame(watch);
+          clearTimeout(a._stop);
+          const rem = Math.max(40, ((endAt - a.currentTime) * 1000) / rate + 40);
+          a._stop = setTimeout(finish, rem);
+        };
+        if(p && p.then) p.then(armStop).catch(()=>{});
+        else armStop();
       };
       if (Math.abs(a.currentTime - seekStart) > 0.04) {
         a.addEventListener("seeked", startPlay, {once:true});
