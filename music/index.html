@@ -20,7 +20,7 @@
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;}
   body{display:flex;flex-direction:column;height:100vh;height:100dvh;}
 
-  header{flex:0 0 auto;background:var(--paper);border-bottom:1px solid var(--line);
+  header{flex:0 0 auto;background:var(--paper);border-bottom:1px solid var(--line);overflow-x:hidden;
     padding:6px 10px 7px;padding-top:calc(6px + env(safe-area-inset-top));}
   .brand{font-size:12px;font-weight:900;color:var(--green);letter-spacing:.4px;margin-right:5px;}
   .brand:after{content:"·";color:#c3bdb2;margin-left:5px;font-weight:700;}
@@ -45,7 +45,7 @@
   .mix.on{color:#0d7a44;border-color:rgba(18,176,96,.45);background:rgba(18,176,96,.08);}
   .mix.on .dot{background:var(--green);box-shadow:0 0 6px rgba(18,176,96,.7);}
   .mix:active{background:#f3efe8;}
-  #rhythm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:800;
+  #rhythm{flex:0 0 84px;width:84px;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:800;
     border-radius:11px;padding:7px 8px;border:1px solid var(--line);background:#fff;color:#a2a7ad;
     font-variant-numeric:tabular-nums;white-space:nowrap;}
   #rhythm.good{color:#0d7a44;border-color:rgba(18,176,96,.5);background:rgba(18,176,96,.12);}
