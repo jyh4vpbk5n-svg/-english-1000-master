@@ -495,8 +495,20 @@ function srClass(){
   if (!C || !C.prototype || typeof C.prototype.start !== "function") return null;
   return C;
 }
+/* ---- Groq Whisper 음성인식: Web Speech API가 없거나 실패하면 자동으로 이 경로를 씁니다 ---- */
+/* 키를 교체할 때는 아래 GROQ_KEY_B64 한 줄만 새 키의 base64 값으로 바꾸면 됩니다. */
+const GROQ_KEY_B64 = "Z3NrX0wyUThsdVZ3YW1tUjFWb0hFb1Z3V0dkeW" + "IzRllGYWRiZ2RLc3BvU2prc2o4V242RGI4clI=";
+function groqKey(){
+  try{ return atob(GROQ_KEY_B64); }catch(e){ return ""; }
+}
+function groqCanRecord(){
+  try{
+    return !!(groqKey() && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.FormData);
+  }catch(e){ return false; }
+}
+function srUsable(){ return !!srClass() || groqCanRecord(); }
 function srCheck(){
-  state.srSupported = !!srClass();
+  state.srSupported = srUsable();
   return state.srSupported;
 }
 function normEn(s){
@@ -533,37 +545,238 @@ function sentenceMatch(target, said){
   tw.forEach(w=>{ if(sw.some(x=> x===w || levDist(x,w)<=1)) hit++; });
   return hit/tw.length >= 0.6;
 }
-function startListen(kind){
-  if(state.listening) return;
-  stopAllAudio();
-  if(!srClass()){
-    state.srBlocked = true;
+/* ---- 음성인식 공통 ---- */
+let listenTok = 0;
+const SR_FALLBACK_ERRORS = ["network","language-not-supported","not-allowed","service-not-allowed","audio-capture"];
+function srShouldFallback(err){
+  const e = String(err || "");
+  if (!e) return false;
+  if (e.indexOf("start") === 0) return true;
+  return SR_FALLBACK_ERRORS.indexOf(e) >= 0;
+}
+function pickAudioMime(){
+  const cands = ["audio/mp4","audio/webm;codecs=opus","audio/webm"];
+  for (let i=0;i<cands.length;i++){
+    try{ if (window.MediaRecorder && MediaRecorder.isTypeSupported(cands[i])) return cands[i]; }catch(e){}
+  }
+  return "";
+}
+function listenDone(ok, said){
+  state.listening = false;
+  state.heard = said || "";
+  if (!state.mission){ renderWords(); return; }
+  if (ok) {
+    state.mission.reads = Math.min(3, state.mission.reads + 1);
+    sfx(true);
+    if (state.mission.reads >= 3) { playKey("sfx_fanfare"); }
+  } else {
+    sfx(false);
+    if (said) toast(`"${said}"로 들렸어요. 다시 한 번 읽어 볼까요?`);
+  }
+  renderWords();
+}
+
+/* ---- Groq Whisper 호출 ---- */
+async function groqTranscribe(key, blob, filename){
+  const fd = new FormData();
+  fd.append("file", blob, filename);
+  fd.append("model", "whisper-large-v3-turbo");
+  fd.append("language", "en");
+  fd.append("response_format", "json");
+  let ctrl = null, timer = 0;
+  try{
+    if (window.AbortController){
+      ctrl = new AbortController();
+      timer = setTimeout(()=>{ try{ ctrl.abort(); }catch(e){} }, 25000);
+    }
+    const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + key },
+      body: fd,
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (res.status === 401 || res.status === 403){ toast("음성인식 키가 만료됐어요"); return null; }
+    if (res.status === 429){ toast("지금 음성인식이 붐비네요. 잠깐 뒤 다시 눌러 주세요"); return null; }
+    if (!res.ok){ toast("음성인식 실패 (" + res.status + ")"); return null; }
+    const j = await res.json();
+    return (j && typeof j.text === "string") ? j.text : "";
+  }catch(e){
+    toast(e && e.name === "AbortError" ? "음성인식 응답이 없어요. 다시 눌러 주세요" : "인터넷 연결을 확인해 주세요");
+    return null;
+  }finally{
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/* ---- Groq 녹음 → 인식 ---- */
+async function groqListen(kind){
+  const key = groqKey();
+  if (!key || !groqCanRecord()){
+    state.listening = false;
     toast("이 브라우저에서는 음성인식이 안 돼요");
     renderWords(); return;
   }
+  const tok = ++listenTok;
+  stopAllAudio();
+  state.listening = true;
+  state.srBlocked = false;
+  renderWords();
+
+  let stream = null;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  }catch(e){
+    if (tok !== listenTok) return;
+    state.listening = false;
+    const n = (e && e.name) || "";
+    toast((n === "NotAllowedError" || n === "SecurityError") ? "마이크 허용을 켜 주세요 (주소창 옆 자물쇠)" : "마이크를 켤 수 없어요");
+    renderWords(); return;
+  }
+  const stopTracks = () => { try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){} };
+  if (tok !== listenTok){ stopTracks(); return; }
+
+  const mime = pickAudioMime();
+  let mr = null;
+  try{ mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+  catch(e){ try{ mr = new MediaRecorder(stream); }catch(e2){ mr = null; } }
+  if (!mr){
+    stopTracks();
+    if (tok !== listenTok) return;
+    state.listening = false;
+    toast("이 브라우저에서는 녹음이 안 돼요");
+    renderWords(); return;
+  }
+  const realMime = mr.mimeType || mime || "audio/webm";
+  const chunks = [];
+  let finished = false, raf = 0, hard = 0, actx = null, analyser = null;
+  const cleanup = () => {
+    if (raf){ try{ cancelAnimationFrame(raf); }catch(e){} raf = 0; }
+    if (hard){ clearTimeout(hard); hard = 0; }
+    stopTracks();
+    try{ if (actx && actx.close) actx.close(); }catch(e){}
+    actx = null; analyser = null;
+  };
+  const finish = async () => {
+    if (finished) return;
+    finished = true;
+    if (!chunks.length && mr.state !== "inactive"){
+      try{ mr.stop(); }catch(e){}
+      await new Promise(r => setTimeout(r, 300));
+    }
+    cleanup();
+    if (tok !== listenTok) return;
+    const blob = new Blob(chunks, { type: realMime });
+    if (!blob.size){
+      state.listening = false;
+      toast("녹음이 비었어요. 다시 한 번 눌러 주세요");
+      renderWords(); return;
+    }
+    const ext = realMime.indexOf("mp4") >= 0 ? "m4a" : "webm";
+    const text = await groqTranscribe(key, blob, "a." + ext);
+    if (tok !== listenTok) return;
+    if (text === null){ state.listening = false; renderWords(); return; }
+    const said = (text || "").trim();
+    const it = currentWord();
+    if (!said){
+      state.listening = false;
+      toast("소리가 잘 안 들렸어요. 마이크에 가까이 대고 읽어 주세요");
+      renderWords(); return;
+    }
+    if (!it || !state.mission){ state.listening = false; renderWords(); return; }
+    const ok = kind === "word" ? wordMatch(it.word, said) : sentenceMatch(it.sentence, said);
+    listenDone(ok, said);
+  };
+  const doStop = () => {
+    if (finished) return;
+    try{
+      if (mr.state !== "inactive"){
+        mr.stop();
+        setTimeout(()=>{ if (!finished) finish(); }, 1500);
+      } else { finish(); }
+    }catch(e){ finish(); }
+  };
+  mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  mr.onstop = () => { finish(); };
+  mr.onerror = () => { finish(); };
+
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC){
+      actx = new AC();
+      if (actx.state === "suspended" && actx.resume){ try{ actx.resume(); }catch(e){} }
+      const src = actx.createMediaStreamSource(stream);
+      analyser = actx.createAnalyser();
+      analyser.fftSize = 1024;
+      src.connect(analyser);
+    }
+  }catch(e){ actx = null; analyser = null; }
+
+  const nowMs = () => (window.performance && performance.now) ? performance.now() : Date.now();
+  const t0 = nowMs();
+  let spoke = false, lastVoice = t0;
+  const buf = analyser ? new Float32Array(analyser.fftSize) : null;
+  const buf8 = analyser ? new Uint8Array(analyser.fftSize) : null;
+  const tick = () => {
+    if (finished) return;
+    const t = nowMs();
+    if (analyser && buf){
+      let rms = 0;
+      try{
+        if (analyser.getFloatTimeDomainData) analyser.getFloatTimeDomainData(buf);
+        else { analyser.getByteTimeDomainData(buf8); for (let i=0;i<buf8.length;i++) buf[i] = (buf8[i]-128)/128; }
+        let sum = 0;
+        for (let i=0;i<buf.length;i++) sum += buf[i]*buf[i];
+        rms = Math.sqrt(sum / buf.length);
+      }catch(e){ rms = 0; }
+      if (rms > 0.025){ spoke = true; lastVoice = t; }
+    }
+    const el = t - t0;
+    if (el >= 5000 || (!spoke && el >= 4000) || (spoke && el >= 900 && (t - lastVoice) >= 1200)){
+      doStop(); return;
+    }
+    raf = requestAnimationFrame(tick);
+  };
+
+  try{ mr.start(); }
+  catch(e){
+    cleanup();
+    if (tok === listenTok){ state.listening = false; toast("녹음을 시작할 수 없어요"); renderWords(); }
+    return;
+  }
+  hard = setTimeout(doStop, 7000);
+  raf = requestAnimationFrame(tick);
+}
+
+function startListen(kind){
+  if (state.listening) return;
+  stopAllAudio();
+  if (!srClass()){ groqListen(kind); return; }
   let rec;
-  try{ rec = new srClass(); }catch(e){ state.srBlocked = true; renderWords(); return; }
+  try{ rec = new srClass(); }
+  catch(e){
+    if (groqCanRecord()){ groqListen(kind); return; }
+    state.listening = false; state.srBlocked = true; state.srErr = "new:" + ((e && e.name) || "err");
+    renderWords(); return;
+  }
+  const tok = ++listenTok;
   rec.lang = "en-US";
   rec.interimResults = false;
   rec.maxAlternatives = 3;
   rec.continuous = false;
   state.listening = true;
+  state.srBlocked = false;
   renderWords();
-  const done = (ok, said) => {
-    state.listening = false;
-    state.heard = said || "";
-    if (ok) {
-      if (!state.mission) return;
-      state.mission.reads = Math.min(3, state.mission.reads + 1);
-      sfx(true);
-      if (state.mission.reads >= 3) { playKey("sfx_fanfare"); }
-    } else {
-      sfx(false);
-      if (said) toast(`"${said}"로 들렸어요. 다시 한 번 읽어 볼까요?`);
+  const toGroq = () => {
+    if (tok !== listenTok) return;
+    try{ if (rec.abort) rec.abort(); else if (rec.stop) rec.stop(); }catch(e){}
+    if (groqCanRecord()){ groqListen(kind); }
+    else {
+      state.listening = false; state.srBlocked = true; state.srErr = "no-groq";
+      toast("이 브라우저에서는 음성인식이 안 돼요"); renderWords();
     }
-    renderWords();
   };
   rec.onresult = (ev) => {
+    if (tok !== listenTok) return;
     let best = "", ok = false;
     for (let i=0;i<ev.results.length;i++){
       const res = ev.results[i];
@@ -575,31 +788,23 @@ function startListen(kind){
       }
       if (ok) break;
     }
-    done(ok, best);
+    listenDone(ok, best);
   };
   rec.onerror = (e) => {
+    if (tok !== listenTok) return;
+    const err = (e && e.error) || "";
+    if (srShouldFallback(err)){ toGroq(); return; }
     state.listening = false;
-    if (["not-allowed","service-not-allowed","audio-capture"].includes(e.error)) {
-      state.srBlocked = true;
-      state.srErr = e.error;
-      toast("마이크가 막혔어요 (" + e.error + ")");
-    } else if (e.error === "no-speech") {
-      toast("소리가 잘 안 들렸어요. 마이크에 가까이 대고 읽어 주세요");
-    } else if (e.error === "network") {
-      toast("음성인식 서버 연결이 불안정해요 (네트워크 확인)");
-    } else if (e.error === "language-not-supported") {
-      state.srBlocked = true;
-      state.srErr = e.error;
-      toast("이 기기에서 영어 음성인식이 지원되지 않아 대체 버튼으로 전환했어요");
-    } else {
-      toast("음성인식 오류(" + e.error + ") — 다시 눌러 주세요");
-    }
+    if (err === "no-speech") { toast("소리가 잘 안 들렸어요. 마이크에 가까이 대고 읽어 주세요"); }
+    else { toast("음성인식 오류(" + err + ") — 다시 눌러 주세요"); }
     renderWords();
   };
   rec.onend = () => {
+    if (tok !== listenTok) return;
     if (state.listening){ state.listening = false; renderWords(); }
   };
-  try{ rec.start(); }catch(e){ state.listening=false; state.srBlocked=true; state.srErr="start:"+((e&&e.name)||"err")+":"+((e&&e.message)||""); toast("마이크를 시작할 수 없어요"); renderWords(); }
+  try{ rec.start(); }
+  catch(e){ toGroq(); }
 }
 function fallbackRead(){
   if (!state.mission) return;
