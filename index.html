@@ -366,8 +366,9 @@ function avatarSvg(g, lv, size){
       <path d="M100 44 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#FFD43B"/>
       <path d="M96 96 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#FFD43B"/>
     </g>` : "";
-  const cape = lv>=4 ? `<path d="M34 76 q-14 26 -6 46 q10 -8 14 -20 z" fill="#8B5CF6" opacity=".85"/>
-                        <path d="M86 76 q14 26 6 46 q-10 -8 -14 -20 z" fill="#8B5CF6" opacity=".85"/>` : "";
+  const cape = lv>=4 ? `<path d="M38 72 q-22 22 -18 58 q14 -4 22 -16 q-6 -20 -4 -42z" fill="#8B5CF6" opacity=".9"/>
+                        <path d="M82 72 q22 22 18 58 q-14 -4 -22 -16 q6 -20 4 -42z" fill="#8B5CF6" opacity=".9"/>
+                        <path d="M38 72 q22 12 44 0 q0 10 -22 12 q-22 -2 -22 -12z" fill="#7048E8"/>` : "";
   const legs = `<rect x="50" y="104" width="9" height="24" rx="4.5" fill="${pants}"/>
                 <rect x="61" y="104" width="9" height="24" rx="4.5" fill="${pants}"/>
                 <rect x="46" y="126" width="16" height="9" rx="4.5" fill="${lv>=5?"#FFD43B":"#FFFFFF"}" stroke="${skinD}" stroke-width="1.4"/>
@@ -399,10 +400,14 @@ function avatarSvg(g, lv, size){
       <path d="M51 82 l-6 30 M69 82 l6 30" stroke="#1E2637" stroke-width="2"/>
       <circle cx="70" cy="90" r="4" fill="#FFD43B" stroke="#B08900" stroke-width="1"/>` : "";
   const tie = lv>=4 ? `<path d="M60 82 l5 6 -5 16 -5 -16z" fill="#E03131"/>` : "";
-  const bag = lv>=3 ? `<path d="M36 76 q10 10 12 30" stroke="#8B5E3C" stroke-width="3" fill="none"/>
-      <rect x="24" y="96" width="18" height="14" rx="4" fill="#A97142"/>` : "";
-  const cap = lv>=4 ? `<path d="M36 32 h48 l-24 -10z" fill="#2B2118"/><rect x="34" y="30" width="52" height="5" rx="2.5" fill="#2B2118"/>
-      <path d="M84 32 v8" stroke="#FFD43B" stroke-width="2"/><circle cx="84" cy="42" r="3" fill="#FFD43B"/>` : "";
+  const bag = lv>=3 ? `<path d="M44 74 q16 12 24 30" stroke="#8B5E3C" stroke-width="3.4" fill="none"/>
+      <rect x="64" y="98" width="22" height="17" rx="5" fill="#A97142" stroke="#7A4E28" stroke-width="1.4"/>
+      <path d="M64 104 h22" stroke="#7A4E28" stroke-width="2"/>
+      <rect x="71" y="101" width="8" height="6" rx="2" fill="#FFD43B"/>` : "";
+  const cap = lv>=4 ? `<g><path d="M26 20 L60 6 L94 20 L60 34 Z" fill="#2B2118" stroke="#111" stroke-width="1"/>
+      <path d="M50 30 h20 v9 q-10 5 -20 0z" fill="#2B2118"/>
+      <path d="M92 20 v12" stroke="#FFD43B" stroke-width="2.6"/>
+      <circle cx="92" cy="34" r="3.6" fill="#FFD43B"/></g>` : "";
   const crown = lv>=5 ? `<path d="M42 26 l6 -12 6 8 6 -11 6 11 6 -8 6 12z" fill="#FFD43B" stroke="#B08900" stroke-width="1.4"/>
       <circle cx="60" cy="22" r="2.4" fill="#E03131"/>` : "";
   const trophy = lv>=5 ? `<g><rect x="92" y="86" width="14" height="12" rx="3" fill="#FFD43B" stroke="#B08900" stroke-width="1.2"/>
@@ -460,6 +465,8 @@ function showLevelUp(L){
   const el = document.getElementById("praise");
   document.getElementById("praiseScore").textContent = "";
   document.getElementById("praiseArt").innerHTML = avatarSvg(gender(), LEVELS.indexOf(L)+1, 150);
+  const sc = document.getElementById("praiseScore");
+  sc.textContent = "LEVEL UP"; sc.style.fontSize = "22px"; sc.style.letterSpacing = "4px";
   document.getElementById("praiseMsg").textContent = `Lv.${LEVELS.indexOf(L)+1} ${L.n}!`;
   document.getElementById("praiseSub").innerHTML = `${charName()}가 새 옷을 입었어요<br><b>${L.gift}</b> 장착!`;
   playSeq([["sfx_fanfare"],["v_praise_ko"]],220);
