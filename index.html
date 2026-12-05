@@ -456,6 +456,11 @@
     box-shadow:0 3px 0 #DCE3FF}
   .goalbtn.on span{color:#7C8BE0}
   .goalbtn:active{transform:translateY(2px)}
+
+  #meAvatar{width:35px;height:35px;border-radius:50%;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;
+    background:linear-gradient(160deg,#FFF0F6,#EEF2FF);flex:0 0 auto}
+  #meAvatar svg{width:40px;height:auto;margin-top:-1px}
+  .hero .avatarBox svg{width:100px !important;height:auto !important}
 </style>
 </head>
 <body>
@@ -518,11 +523,11 @@
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
 const LEVELS = [
-  {n:"새싹", i:"🌱", min:0,   items:["기본 티셔츠"],                  gift:"기본 티셔츠"},
-  {n:"도전자", i:"📘", min:25, items:["후드티","헤드셋"],               gift:"후드티 + 헤드셋"},
-  {n:"실력자", i:"🔥", min:50, items:["블레이저","배지","가방"],          gift:"블레이저 + 배지 + 가방"},
-  {n:"우등생", i:"⭐", min:75, items:["학사모","망토","넥타이"],          gift:"학사모 + 망토 + 넥타이"},
-  {n:"마스터", i:"🏆", min:100,items:["왕관","트로피","반짝이 오라"],      gift:"왕관 + 트로피 + 반짝이 오라"}
+  {n:"새싹", i:"🌱", min:0,   items:["기본 티셔츠"],             gift:"기본 티셔츠"},
+  {n:"도전자", i:"📘", min:25, items:["헤드셋"],                  gift:"헤드셋"},
+  {n:"실력자", i:"🔥", min:50, items:["배지"],                    gift:"배지"},
+  {n:"우등생", i:"⭐", min:75, items:["학사모","망토"],             gift:"학사모 + 망토"},
+  {n:"마스터", i:"🏆", min:100,items:["왕관","반짝이 오라"],        gift:"왕관 + 반짝이 오라"}
 ];
 const KEY_PREFIX = "sb2_";   // 새 단어장(v2)부터는 저장 키를 분리해 이전 단어장의 진도와 섞이지 않게 함
 const ls = {
