@@ -206,11 +206,12 @@ const LEVELS = [
   {n:"우등생", i:"⭐", min:75, items:["학사모","망토","넥타이"],          gift:"학사모 + 망토 + 넥타이"},
   {n:"마스터", i:"🏆", min:100,items:["왕관","트로피","반짝이 오라"],      gift:"왕관 + 트로피 + 반짝이 오라"}
 ];
+const KEY_PREFIX = "sb2_";   // 새 단어장(v2)부터는 저장 키를 분리해 이전 단어장의 진도와 섞이지 않게 함
 const ls = {
-  get(k){ return localStorage.getItem(k); },
-  set(k,v){ localStorage.setItem(k,v); },
-  getJSON(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } },
-  setJSON(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+  get(k){ return localStorage.getItem(KEY_PREFIX+k); },
+  set(k,v){ localStorage.setItem(KEY_PREFIX+k,v); },
+  getJSON(k,d){ try{ const v=JSON.parse(localStorage.getItem(KEY_PREFIX+k)); return v==null?d:v; }catch(e){ return d; } },
+  setJSON(k,v){ localStorage.setItem(KEY_PREFIX+k, JSON.stringify(v)); }
 };
 function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function addDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
