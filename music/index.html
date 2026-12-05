@@ -246,7 +246,7 @@
 
 <section id="settings">
   <div class="srow">
-    <button class="bigchoice" id="openUpload">📄 새 악보(PDF) 올리기</button>
+    <button class="bigchoice" id="openUpload">📄 새 악보 올리기</button>
     <button class="bigchoice" id="backBuiltin" style="display:none;margin-top:8px">🎼 쇼스타코비치 1악장으로 돌아가기</button>
   </div>
   <div class="srow">
@@ -1463,7 +1463,7 @@ function updateUI(qShow){
   bBt.style.display=(CUR.mode==='builtin')?'none':'block';
   if(CUR.mode!=='builtin'){
     var bs0=SONGS[S.songId]||SONGS.shost1;
-    bBt.textContent='🎼 '+(bs0.short||'내장 곡')+'으로 돌아가기';
+    bBt.textContent='🎼 '+(bs0.short||'내장 곡')+' 돌아가기';
   }
   document.getElementById('bpsRow').style.display=(CUR.mode==='builtin')?'none':'block';
   var upMode=(CUR.mode==='upload' && UP.staffs && UP.staffs.length);
@@ -2561,7 +2561,7 @@ function handleUpload(){
     var tracks=[], totalQ=0, fromMidi=false, bars=0, barStart=null, barMeter=null, meterRuns=null;
     if(mus && mus.tracks && mus.tracks.length){
       tracks=mus.tracks; totalQ=mus.totalQ; fromMidi=true;
-      if(mus.tempoUS){ S.bpm=Math.max(40,Math.min(240,Math.round(1e6/mus.tempoUS*30))); }
+      if(mus.tempoUS){ S.bpm=Math.max(40,Math.min(240,Math.round(6e7/mus.tempoUS))); }
       if(mus.barStart && mus.barStart.length>1){
         barStart=mus.barStart; barMeter=mus.barMeter; meterRuns=mus.meterRuns; bars=mus.bars;
       }
@@ -2574,7 +2574,7 @@ function handleUpload(){
     var titleFrom=(upFiles.pdf?upFiles.pdf.name:(mf?mf.name:'내 악보'))||'내 악보';
     var name=titleFrom.replace(/\.(pdf|mid|midi|xml|mxl)$/i,'');
     CUR={
-      mode:'upload', title:name, songId:null, qPerBeat:2,
+      mode:'upload', title:name, songId:null, qPerBeat:1,
       totalQ:totalQ, totalBars:bars||(fromMidi?Math.round(totalQ/4):(sysTotal*S.bps)),
       tracks:tracks, pages:{up:pages}, pw:{up:pw||3}, ph:{up:ph||4},
       kinds:['up'], src:src, audio:abuf, audioQps:0, barsFromMidi:fromMidi,
