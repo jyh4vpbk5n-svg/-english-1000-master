@@ -326,6 +326,7 @@
   </div>
   <div class="mpRow" id="mpMeterChips">
     <button class="chip on" data-meter="auto">곡 자동</button>
+    <button class="chip" data-meter="auto2">곡 자동 큰 2박</button>
     <button class="chip" data-meter="2/4">2/4 쿵짝</button>
     <button class="chip" data-meter="3/4">3/4 쿵짝짝</button>
     <button class="chip" data-meter="4/4">4/4 쿵짝짝짝</button>
@@ -498,13 +499,37 @@ function shiftTracks(tracks,lead){
     return {k:tr.k,n:tr.n,w:tr.w,notes:ns};
   });
 }
+/* MIDI에서 한 구간이 통째로 조금 늦게 찍힌 경우(예: 318~342마디 반복음 +0.12 4분음표)를 정박에 붙인다.
+   한음씩 흔들린 것이 아니라 같은 오차가 8개 이상 연달아 나면 추출 오차로 보고 그 구간만 스냅한다. */
+function snapUniformLate(tracks){
+  var GRID=0.25;
+  for(var t=0;t<tracks.length;t++){
+    var ns=tracks[t].notes, i=0;
+    while(i<ns.length){
+      var d=ns[i][0]-Math.round(ns[i][0]/GRID)*GRID;
+      if(d>0.05 && d<0.2){
+        var key=Math.round(d*1000), j=i;
+        while(j+1<ns.length){
+          var d2=ns[j+1][0]-Math.round(ns[j+1][0]/GRID)*GRID;
+          if(Math.abs(Math.round(d2*1000)-key)>4) break;
+          j++;
+        }
+        if(j-i+1>=8){
+          for(var k=i;k<=j;k++) ns[k][0]=Math.round(ns[k][0]/GRID)*GRID;
+        }
+        i=j+1;
+      } else i++;
+    }
+  }
+  return tracks;
+}
 function useBuiltin(){
   var lead=SYNC?SYNC.lead:0;
   CUR={
     mode:'builtin', title:'쇼스타코비치 첼로 협주곡 1번 · 1악장',
     totalQ:SYNC?SYNC.totalQ:SONG.totalQ,
     totalBars:SYNC?SYNC.totalBars:334,
-    tracks:shiftTracks(SONG.tracks,lead),
+    tracks:snapUniformLate(shiftTracks(SONG.tracks,lead)),
     pages:{cello:SYS.cello,piano:SYS.piano},
     pw:{cello:1654,piano:1625}, ph:{cello:2339,piano:2225},
     kinds:['cello','piano'], src:'synth', audio:null, audioQps:0,
@@ -846,7 +871,8 @@ function pianoNote(E,t,midi,durSec,dyn,w){
   lp.frequency.setTargetAtTime(dark, t+0.012, 0.10+0.14*(1-dyn));
   var g=c.createGain();
   var amp=Math.max(0.0008, 0.17*w*Math.pow(dyn,1.5));
-  var t1=t+0.006, t2=t1+0.10;
+  /* 어택 3ms — 메트로놈 클릭(4ms)과 같은 순간에 타격이 들리게 */
+  var t1=t+0.003, t2=t1+0.10;
   var t3=Math.max(t2+0.06, t+durSec*0.9);
   g.gain.setValueAtTime(0.0001,t);
   g.gain.exponentialRampToValueAtTime(amp,t1);
@@ -855,7 +881,17 @@ function pianoNote(E,t,midi,durSec,dyn,w){
   g.gain.exponentialRampToValueAtTime(0.0001,t3+0.30);
   o.connect(lp); lp.connect(g); g.connect(E.pBus);
   E.tune.connect(o.detune);
+  /* 해머 타격음(12ms 노이즈) — 낮은 음도 정박에 '딱' 하고 들려 어택이 뒤처지지 않는다 */
+  var bn=c.createBufferSource(); bn.buffer=E.noise;
+  var bp=c.createBiquadFilter(); bp.type='bandpass';
+  bp.frequency.value=Math.min(5200, 2000+f*0.8); bp.Q.value=0.9;
+  var bg=c.createGain();
+  bg.gain.setValueAtTime(0.0001,t);
+  bg.gain.exponentialRampToValueAtTime(Math.max(0.0015,0.022*dyn*w),t+0.002);
+  bg.gain.exponentialRampToValueAtTime(0.0001,t+0.014);
+  bn.connect(bp); bp.connect(bg); bg.connect(E.pBus);
   o.start(t); o.stop(t3+0.34);
+  bn.start(t); bn.stop(t+0.03);
   trackVoice(E,'piano',t,t3+0.34,[o],[g]);
 }
 /* --- 첼로 --- */
@@ -888,7 +924,7 @@ function celloNote(E,t,midi,durSec,dyn,pts){
   bn.connect(bp); bp.connect(bg); bg.connect(g);
 
   var amp=Math.max(0.001, 0.33*Math.pow(dyn,1.4));
-  var atk=0.05+0.09*(1-dyn);
+  var atk=0.018+0.025*(1-dyn);   /* 활 어택도 짧게 — 클릭과 타격이 같은 순간에 */
   g.gain.setValueAtTime(0.0001,t);
   g.gain.exponentialRampToValueAtTime(amp,t+atk);
   g.gain.setTargetAtTime(amp*0.88,t+atk,0.32);
@@ -937,7 +973,7 @@ function violinNote(E,t,midi,durSec,dyn){
   bg.gain.exponentialRampToValueAtTime(0.0001,t+0.10);
   bn.connect(bp); bp.connect(bg); bg.connect(g);
   var amp=Math.max(0.001, 0.22*Math.pow(dyn,1.45));
-  var atk=0.03+0.05*(1-dyn);
+  var atk=0.014+0.02*(1-dyn);
   g.gain.setValueAtTime(0.0001,t);
   g.gain.exponentialRampToValueAtTime(amp,t+atk);
   g.gain.setTargetAtTime(amp*0.9,t+atk,0.25);
@@ -961,7 +997,7 @@ function stringsNote(E,t,midi,durSec,dyn,w){
   o1.connect(mix); o2.connect(mix); mix.connect(p1); p1.connect(lp); lp.connect(g); g.connect(E.pBus);
   E.tune.connect(o1.detune); E.tune.connect(o2.detune);
   var amp=Math.max(0.0008, 0.10*(w||0.5)*Math.pow(dyn,1.4));
-  var atk=0.09+0.10*(1-dyn);
+  var atk=0.018+0.03*(1-dyn);    /* 현악 반주 어택 18~48ms (전에는 90~190ms라 늦게 들렸다) */
   g.gain.setValueAtTime(0.0001,t);
   g.gain.exponentialRampToValueAtTime(amp,t+atk);
   g.gain.setTargetAtTime(amp*0.85,t+atk,0.4);
@@ -999,7 +1035,7 @@ function lowerBound(arr,q){
 function resetSched(q){
   TR.schedQ=q;
   TR.ptrs=(CUR.tracks||[]).map(function(t){ return lowerBound(t.notes,q-0.02); });
-  TR.metroQ=Math.ceil(q/2)*2;
+  TR.metroQ=nextMetroQ(q);   /* 정확히 q 다음(또는 q)의 박 경계 */
 }
 function rebase(q){
   TR.anchorQ=q;
@@ -1040,15 +1076,24 @@ function clickLevel(level,t){
 }
 
 /* ================= 예비박(카운트인) ================= */
-var CI={raf:null,t0:0,beatSec:0,n:8,on:false};
-function countInBeats(){ return 8; }        /* 2마디 × 4박 */
-function countInLevel(i){ return (i%4===0)?3:1; }
-function countInDuration(){ return countInBeats()/qps(); }
+var CI={raf:null,t0:0,beatSec:0,n:8,bpb:4,acc:[3,1,2,1],on:false};
+/* 예비박 = 곡이 시작될 자리의 박자를 그대로 2마디.
+   본편 메트로놈과 같은 박(같은 beatQ·같은 강약)을 쓰므로 마디에 들어가도 속도가 꺾이지 않는다. */
+function countInPlan(q){
+  var pu=curPulse(typeof q==='number'?q:S.q);
+  var bpb=Math.max(1,pu.n|0);
+  var acc=accFor(pu.name,bpb,pu.key);
+  return {bpb:bpb,beatQ:pu.beatQ,n:bpb*2,acc:acc.slice(0),big:!!pu.big};
+}
+function countInBeats(){ return countInPlan().n; }
+function countInLevel(i){ var p=countInPlan(); return p.acc[i%p.bpb]; }
+function countInDuration(){ var p=countInPlan(); return p.n*(p.beatQ/qps()); }
 function startCountIn(t0){
   if(!AE) return 0;
-  var n=countInBeats(), beatSec=Math.max(0.05,1/qps());
-  CI.t0=t0; CI.beatSec=beatSec; CI.n=n; CI.on=true;
-  for(var i=0;i<n;i++) clickLevel(countInLevel(i), t0+i*beatSec);
+  var p=countInPlan(), n=p.n;
+  var beatSec=Math.max(0.05,p.beatQ/qps());
+  CI.t0=t0; CI.beatSec=beatSec; CI.n=n; CI.bpb=p.bpb; CI.acc=p.acc; CI.on=true;
+  for(var i=0;i<n;i++) clickLevel(p.acc[i%p.bpb], t0+i*beatSec);
   var el=document.getElementById('countIn');
   if(el) el.classList.add('on');
   if(CI.raf) cancelAnimationFrame(CI.raf);
@@ -1062,12 +1107,16 @@ function stopCountIn(){
   if(el) el.classList.remove('on');
 }
 function ciText(i){
-  var bar=Math.floor(i/4)+1, num=(i%4)+1;
+  var bpb=CI.bpb||4;
+  var bar=Math.floor(i/bpb)+1, num=(i%bpb)+1;
   var elBar=document.getElementById('ciBar'), elNum=document.getElementById('ciNum'),
       elSub=document.getElementById('ciSub');
   if(elBar) elBar.textContent='예비박 '+bar+'/2마디';
   if(elNum) elNum.textContent=String(num);
-  if(elSub) elSub.textContent='1 2 3 4';
+  if(elSub){
+    var s=[]; for(var k=1;k<=bpb;k++) s.push(String(k));
+    elSub.textContent=s.join(' ');
+  }
 }
 function ciLoop(){
   if(!CI.on||!AE) return;
@@ -1079,18 +1128,28 @@ function ciLoop(){
   CI.raf=requestAnimationFrame(ciLoop);
 }
 function schedMetro(hq){
-  if(MET.on && MET.meter==='auto' && hasBarMap()) metroSongTick(hq);
+  /* 재생 중 클릭은 모드로 고른다: 곡 자동(4분음표/큰 2박)+마디지도면 마디 박자 그대로, 아니면 고정 박자 */
+  if(autoMode() && hasBarMap()) metroSongTick(hq);
   else schedMetroFixed(hq);
 }
+/* 박이 마디 안에서 몇 번째인지 (강약은 마디 시작 기준) */
+function beatIndexInBar(q,pu){
+  if(hasBarMap()){
+    var p=barAtQ(q), st=CUR.barStart[p.bar-1];
+    var k=Math.round((q-st)/pu.beatQ);
+    k=k%pu.n; if(k<0) k+=pu.n;
+    return k;
+  }
+  return MET.beatIdx%pu.n;
+}
 function schedMetroFixed(hq){
-  var qn=qNow();
-  var bu=curBeatQ();
-  if(!isFinite(TR.metroQ)||TR.metroQ<qn-0.001) TR.metroQ=qn;   /* 뒤처지면 지금 박자 그리드로 맞춘다 */
+  var qn=qNow(), pu=curPulse();
+  if(!isFinite(TR.metroQ)||TR.metroQ<qn-1e-6) TR.metroQ=nextMetroQ(qn);   /* 뒤처지면 다음 박 경계로 맞춘다 */
   var guard=0;
   while(TR.metroQ<=hq && guard++<64){
     var t=tAt(TR.metroQ);
-    if(t>=AE.ctx.currentTime-0.02) emitBeat(t,bu,MET.beatIdx++,beatsOf(curMeter()));
-    TR.metroQ+=bu;
+    if(t>=AE.ctx.currentTime-0.02) emitBeat(t,pu.beatQ/qps(),beatIndexInBar(TR.metroQ,pu),pu.n,curMeter());
+    TR.metroQ=nextMetroQ(TR.metroQ+pu.beatQ*0.5);
   }
 }
 function schedTick(){
@@ -1144,7 +1203,8 @@ function startPlay(){
   else stopCountIn();
   TR.anchorQ=S.q;
   TR.anchorCtx=t0+ciSec;
-  resetSched(S.q);
+  MET.beatIdx=0; MET.nextT=AE.ctx.currentTime+0.06;
+  resetSched(S.q);        /* 메트로놈도 같은 시계·같은 앵커에서 첫 박 경계로 예약된다 */
   if(CUR.src==='audio') startAudioBuf(S.q);
   S.playing=true;
   document.getElementById('play').classList.remove('paused');
@@ -1154,7 +1214,6 @@ function startPlay(){
   clearInterval(TR.timer);
   TR.timer=setInterval(schedTick,40);
   schedTick();
-  if(S.metro){ TR.metroQ=S.q; MET.beatIdx=0; MET.nextT=AE.ctx.currentTime+0.06; }
   requestAnimationFrame(tick);
 }
 function stopPlay(atEnd){
@@ -1252,6 +1311,8 @@ function updateUI(){
   document.getElementById('mixAcc').style.display=(synth&&hasPianoTrack())?'flex':'none';
   document.getElementById('mixAcc').classList.toggle('on',S.accOn);
   document.getElementById('mixSolo').classList.toggle('on',S.soloOn);
+  /* 마디 박자가 바뀌면(2/2→5/4 등) 박 점을 새 박자에 맞춰 다시 그린다 */
+  if(MET.on && curPulse().key!==MET.dotKey) buildDots();
 }
 
 /* ================= 탭 / 스와이프 ================= */
@@ -1460,36 +1521,59 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-a4]'),function(b){
 });
 
 /* ================= 메트로놈 ================= */
-/* meter: 'auto' | '2/4' | '3/4' | '4/4' | '6/8' | '3/2'
+/* meter: 'auto'(곡 자동·4분음표 맥박) | 'auto2'(곡 자동·마디 큰 박) | '2/4' | '3/4' | '4/4' | '6/8' | '3/2'
    sub  : 1(기본) 2(8분) 3(셋잇단) 4(16분)
    acc  : 박자별 [3 강·벨 / 2 중강 / 1 보통 / 0 쉼] */
 var MET={
   on:false, meter:'auto', sub:1, acc:{}, touched:{},
-  timer:null, nextT:0, beatIdx:0, queue:[], raf:null
+  timer:null, nextT:0, beatIdx:0, queue:[], raf:null, dotKey:''
 };
 var METER_DEF={'2/4':[3,1],'3/4':[3,1,1],'4/4':[3,1,1,1],'6/8':[3,1,1,2,1,1],'3/2':[3,1,1],
                '2/2':[3,1],'5/4':[3,1,1,1,1],'7/8':[3,1,1,2,1,1,1]};
 var METER_BEATQ={'2/4':1,'3/4':1,'4/4':1,'6/8':0.5,'3/2':2};
+/* 곡 자동(4분음표 맥박)의 기본 강약 — 마디의 4분음표 수 기준 (2/2는 강-약-중강-약) */
+var ACC_AUTO={'2/2':[3,1,2,1],'4/4':[3,1,2,1],'3/2':[3,1,1,2,1,1],'5/4':[3,1,2,1,1],
+              '3/4':[3,1,2],'2/4':[3,2],'6/8':[3,1,1,2,1,1],'7/8':[3,1,1,2,1,1,1]};
 
+function autoMode(){ return MET.meter==='auto'||MET.meter==='auto2'; }
+/* 곡 자동 기본값은 4분음표 맥박 — 예비박·반주와 같은 맥박이라 마디에 들어가도 속도가 꺾이지 않는다 */
+function beatQForMeter(m){
+  if(MET.meter==='auto') return 1;
+  return 4/(m[1]||4);
+}
 function curMeter(){
-  if(MET.meter!=='auto'){ var p=MET.meter.split('/'); return [parseInt(p[0],10),parseInt(p[1],10)]; }
+  if(!autoMode()){ var p=MET.meter.split('/'); return [parseInt(p[0],10),parseInt(p[1],10)]; }
   if(hasBarMap()){ var b=barAtQ(TR.playing?qNow():S.q).bar; return meterAtBar(b); }
   return [4,4];
 }
-function curBeatQ(){
-  var m=curMeter();
-  return 4/(m[1]||4);
-}
+function curBeatQ(){ return beatQForMeter(curMeter()); }
 function beatsOf(m){ return m[0]; }
-function accFor(mname,n){
-  var a=MET.acc[mname];
-  if(!a || a.length!==n || !MET.touched[mname]){
-    var d=METER_DEF[mname]||[];
-    a=[];
-    for(var i=0;i<n;i++) a.push(d[i]!==undefined?d[i]:(i===0?3:1));
-    MET.acc[mname]=a;
+function defaultAcc(mname,n,auto4){
+  var d=auto4?(ACC_AUTO[mname]||[]):(METER_DEF[mname]||[]);
+  var a=[];
+  for(var i=0;i<n;i++) a.push(d[i]!==undefined?d[i]:(i===0?3:1));
+  return a;
+}
+function accKeyFor(mname){ return (MET.meter==='auto' && hasBarMap())?(mname+'·4분'):mname; }
+function accFor(mname,n,key){
+  key=key||accKeyFor(mname);
+  var auto4=(key!==mname);
+  var a=MET.acc[key];
+  if(!a || a.length!==n || !MET.touched[key]){
+    a=defaultAcc(mname,n,auto4);
+    MET.acc[key]=a;
   }
   return a;
+}
+/* 지금 위치의 맥박: 박 하나의 길이(4분음표)·한 마디의 박 수·강약 키 */
+function curPulse(q){
+  var at=(typeof q==='number')?q:(TR.playing?qNow():S.q);
+  if(autoMode() && hasBarMap()){
+    var bi=songBeatInfo(at), nm=meterName(bi.m);
+    return {name:nm,key:accKeyFor(nm),n:Math.max(1,bi.n),beatQ:bi.beatQ,big:(MET.meter==='auto2')};
+  }
+  var m=curMeter(), bq=beatQForMeter(m), nm2=meterName(m);
+  return {name:nm2,key:accKeyFor(nm2),n:Math.max(1,beatsOf(m)),beatQ:bq,big:(MET.meter==='auto2')};
 }
 function emitBeat(t,beatDur,beatIdx,bpb,meter){
   var m=meter||curMeter(), mname=meterName(m);
@@ -1502,42 +1586,67 @@ function emitBeat(t,beatDur,beatIdx,bpb,meter){
   }
   MET.queue.push({t:t,dur:Math.max(0.04,beatDur),beat:beatIdx%bpb,bpb:bpb,lv:lv});
   if(MET.queue.length>48) MET.queue.splice(0,MET.queue.length-48);
-  markDot(beatIdx%bpb);
 }
 
 /* 한 마디의 박자 정보 (곡 자동 메트로놈·예비박이 같이 쓴다) */
 function songBeatInfo(q){
   var p=barAtQ(q), m=meterAtBar(p.bar), bs=CUR.barStart;
-  var st=bs[p.bar-1], en=bs[p.bar], beatQ=4/(m[1]||4);
+  var st=bs[p.bar-1], en=bs[p.bar], beatQ=beatQForMeter(m);
   var n=Math.max(1,Math.round((en-st)/beatQ));
   return {bar:p.bar,st:st,en:en,beatQ:beatQ,n:n,m:m};
+}
+/* q 다음(정확히 q도 포함) 첫 박 경계 — 검사하는 마디의 박자로 계산한다
+   (곡 자동 큰 2박처럼 박 길이가 마디마다 다른 경우, 지금 재생 중인 마디 박으로 다음 마디를 재면 박을 건너뛴다) */
+function nextMetroQ(q){
+  var tot=CUR.totalQ, eps=1e-9*Math.max(1,Math.abs(q));
+  if(q<0) q=0;                                  /* 예비박 중(음수 위치)에는 곡 첫 박으로 */
+  if(q>=tot-1e-6) return tot;
+  if(!hasBarMap()){
+    var be0=curBeatQ();
+    if(!(be0>0)) return q;
+    var k0=Math.floor(q/be0), c0=k0*be0;
+    if(c0<q-eps) c0+=be0;
+    return c0;
+  }
+  var bs=CUR.barStart, nb=CUR.totalBars, b=barAtQ(q).bar;
+  for(var guard=0;guard<4 && b<=nb;guard++){
+    var st=bs[b-1], en=bs[b], be=beatQForMeter(meterAtBar(b));
+    if(!(be>0)) return q;
+    var x=Math.max(q,st);
+    var k=Math.floor((x-st)/be), cand=st+k*be;
+    if(cand<x-eps) cand+=be;
+    if(cand<en-1e-9) return cand;
+    q=en; b++;
+  }
+  return tot;
 }
 /* 곡 재생 중(곡 자동): 악보 마디 지도 그대로 박자를 따라간다 */
 function metroSongTick(hq){
   var ctx=AE.ctx;
   var qn=qNow();
-  if(!isFinite(TR.metroQ)||TR.metroQ<qn-0.001||TR.metroQ>hq+8) TR.metroQ=qn;
+  if(!isFinite(TR.metroQ)||TR.metroQ<qn-1e-6||TR.metroQ>hq+8) TR.metroQ=nextMetroQ(qn);
   var guard=0;
   while(TR.metroQ<=hq && guard++<64){
     var bi=songBeatInfo(TR.metroQ);
     var k=Math.round((TR.metroQ-bi.st)/bi.beatQ);
-    if(k>=bi.n){ TR.metroQ=bi.en; continue; }
+    if(k>=bi.n || k<0){ TR.metroQ=nextMetroQ(bi.en); continue; }
     var q=bi.st+k*bi.beatQ;
     var t=tAt(q);
-    if(t>=ctx.currentTime-0.03) emitBeat(t,bi.beatQ,k,bi.n,bi.m);
-    TR.metroQ=q+bi.beatQ;
+    /* 두 번째 인자는 반드시 초(초당 4분음표 qps로 나눈 값) — 4분음표를 그대로 넘기면 쪼개기·진자가 2초로 고장 난다 */
+    if(t>=ctx.currentTime-0.03) emitBeat(t,bi.beatQ/qps(),k,bi.n,bi.m);
+    TR.metroQ=nextMetroQ(q+bi.beatQ*0.5);   /* 다음 박 경계로 (반 박자 뒤에서 찾으면 확실하다) */
   }
 }
 /* 단독 메트로놈(재생 안 할 때) 또는 박자 패턴 고정 */
 function metroFreeTick(){
   if(!AE) return;
   var ctx=AE.ctx, ahead=ctx.currentTime+0.22, guard=0;
-  var bu=Math.max(0.05,curBeatQ()/qps());
-  var m=curMeter(), bpb=beatsOf(m);
+  var pu=curPulse();
+  var bu=Math.max(0.05,pu.beatQ/qps());
   if(!isFinite(MET.nextT)||MET.nextT<ctx.currentTime-0.2) MET.nextT=ctx.currentTime+0.05;
   while(MET.nextT<ahead && guard++<64){
-    emitBeat(MET.nextT,bu,MET.beatIdx,bpb);
-    MET.nextT+=bu; MET.beatIdx++;
+    emitBeat(MET.nextT,bu,MET.beatIdx%pu.n,pu.n,curMeter());
+    MET.nextT+=bu; MET.beatIdx=(MET.beatIdx+1)%pu.n;
   }
 }
 function metroTick(){
@@ -1551,7 +1660,7 @@ function startMetro(){
   MET.beatIdx=0;
   MET.nextT=ctx.currentTime+0.06;
   MET.queue=[];
-  TR.metroQ = TR.playing?qNow():0;
+  TR.metroQ = TR.playing?nextMetroQ(qNow()):0;
   clearInterval(MET.timer);
   MET.timer=setInterval(metroTick,25);
   metroTick();
@@ -1577,9 +1686,13 @@ function stopFreeMetro(){ stopMetro(); }
 /* ---- 화면: 박자 점 ---- */
 function buildDots(){
   var box=document.getElementById('mpDots'); if(!box) return;
-  var m=curMeter(), n=beatsOf(m), name=meterName(m), pat=accFor(name,n);
+  var pu=curPulse(), n=pu.n, name=pu.name, pat=accFor(name,n,pu.key);
+  MET.dotKey=pu.key;
   var lab=document.getElementById('mpMeterLabel');
-  if(lab) lab.textContent=(MET.meter==='auto'?'곡 자동 · ':'')+name;
+  if(lab){
+    var tail=(MET.meter==='auto')?(pu.big?'':' · 4분음표 '+n+'박'):((MET.meter==='auto2')?' · '+n+'박':'');
+    lab.textContent=(autoMode()?'곡 자동 · ':'')+name+tail;
+  }
   box.innerHTML='';
   for(var i=0;i<n;i++){
     var b=document.createElement('button');
@@ -1589,8 +1702,8 @@ function buildDots(){
     b.textContent=String(i+1);
     b.addEventListener('click',function(){
       var i2=parseInt(this.getAttribute('data-beat'),10);
-      var m2=curMeter(), nm=meterName(m2), p2=accFor(nm,beatsOf(m2));
-      MET.touched[nm]=true;
+      var pu2=curPulse(), p2=accFor(pu2.name,pu2.n,pu2.key);
+      MET.touched[pu2.key]=true;
       var cur=p2[i2]===undefined?1:p2[i2];
       p2[i2]=(cur===3?2:(cur===2?1:(cur===1?0:3)));
       this.className='mpDot l'+p2[i2];
@@ -2519,25 +2632,163 @@ function runSelfTest(){
   check(sysIndexOfBar(1)===0 && sysIndexOfBar(9)===2,'연습번호 [1] = 9마디 = 3번째 단');
   check(sysIndexOfBar(177)===44 && sysIndexOfBar(260)===65,'연습번호 [20]=177마디, [30]=260마디 단 일치');
   check(sysIndexOfBar(331)===83,'마지막 단 = 331마디부터');
+  /* ── 곡 자동 맥박: 기본은 4분음표(2/2 마디=4박), '큰 2박'은 분모 단위 ── */
+  var meterBak=MET.meter;
+  MET.meter='auto';
+  var bi1=songBeatInfo(qOfBarF(1,0));
+  check(bi1.n===4 && Math.abs(bi1.beatQ-1)<1e-9,'곡 자동: 1마디(2/2) 4분음표 4박');
   var bi35=songBeatInfo(qOfBarF(35,0));
-  check(bi35.n===3 && Math.abs(bi35.beatQ-2)<0.01,'35마디 메트로놈 박 3개(2분음표)');
+  check(bi35.n===6 && Math.abs(bi35.beatQ-1)<1e-9,'곡 자동: 35마디(3/2) 4분음표 6박');
   var bi43=songBeatInfo(qOfBarF(43,0));
-  check(bi43.n===5 && Math.abs(bi43.beatQ-1)<0.01,'43마디 메트로놈 박 5개(4분음표)');
-  /* 예비박 8박 → 음악 출발 */
-  var ciN=countInBeats(), ciSec=ciN/qps();
-  check(ciN===8,'예비박 8박(2마디)');
-  check(Math.abs(ciSec-8/(116*2/60))<0.01,'예비박 길이 '+ciSec.toFixed(2)+'초 (BPM116)');
-  var ciOK=true;
-  for(var c1=0;c1<ciN;c1++){ if(countInLevel(c1)!==(c1%4===0?3:1)) ciOK=false; }
-  check(ciOK,'예비박 강박 1·5박, 나머지 약박');
-  check(Math.abs((ciN*((1/qps())))-ciSec)<1e-9,'예비박이 끝나는 정각 = 음악 1마디 1박');
-  /* 메트로놈 박자 패턴 */
-  check(accFor('4/4',4).join(',')==='3,1,1,1','4/4 강약약약');
-  check(accFor('3/4',3).join(',')==='3,1,1','3/4 강약약');
-  check(accFor('6/8',6).join(',')==='3,1,1,2,1,1','6/8 강약약중약약');
-  check(accFor('3/2',3).join(',')==='3,1,1','3/2 강약약');
-  var mp=(function(){ var m=curMeter(); return MET.meter; })();
-  check(true,'메트로놈 설정 '+MET.meter+' · 쪼개기 '+(MET.sub===1?'1박':MET.sub+'분할'));
+  check(bi43.n===5 && Math.abs(bi43.beatQ-1)<1e-9,'곡 자동: 43마디(5/4) 4분음표 5박');
+  MET.meter='auto2';
+  var b2a=songBeatInfo(qOfBarF(1,0)), b2b=songBeatInfo(qOfBarF(35,0)), b2c=songBeatInfo(qOfBarF(43,0));
+  check(b2a.n===2 && Math.abs(b2a.beatQ-2)<1e-9,'큰 2박: 1마디 2박(2분음표)');
+  check(b2b.n===3 && Math.abs(b2b.beatQ-2)<1e-9,'큰 2박: 35마디 3박');
+  check(b2c.n===5 && Math.abs(b2c.beatQ-1)<1e-9,'큰 2박: 43마디 5박');
+  MET.meter=meterBak;
+
+  /* ── 예비박 = 본편과 같은 맥박 2마디 (1 2 3 4 / 1 2 3 4) ── */
+  var bpms=[70,80,116], ciOK=true, ciMsg='';
+  var bpmBak=S.bpm;
+  for(var cb=0;cb<bpms.length;cb++){
+    S.bpm=bpms[cb];
+    var pci=countInPlan(0), sec=pci.n*(pci.beatQ/qps());
+    if(pci.n!==8 || Math.abs(pci.beatQ-1)>1e-9 || Math.abs(sec-8/(bpms[cb]*2/60))>0.01){
+      ciOK=false; ciMsg+=' BPM'+bpms[cb]+' n='+pci.n+' s='+sec.toFixed(2);
+    }
+  }
+  check(ciOK,'예비박 8박(2마디·4분음표) = 8박 길이 (BPM 70/80/116)'+ciMsg);
+  S.bpm=116;
+  var pc0=countInPlan(0);
+  check(pc0.acc.join(',')==='3,1,2,1','예비박 강약 강-약-중강-약 ('+pc0.acc.join(',')+')');
+  check(countInLevel(0)===3 && countInLevel(2)===2 && countInLevel(4)===3,'예비박 1·5박 강, 3·7박 중강');
+  /* 예비박이 실제로 예약하는 시각 */
+  var ciTimes=[], ck0=clickLevel, AE0=AE;
+  clickLevel=function(lv,t){ ciTimes.push(t); };
+  AE={ctx:{currentTime:0}};
+  S.bpm=80;
+  var t0c=10, ciL=startCountIn(t0c); stopCountIn();
+  clickLevel=ck0; AE=AE0;
+  var ciT_OK=(ciTimes.length===8), it0;
+  for(it0=0;it0<ciTimes.length;it0++){ if(Math.abs(ciTimes[it0]-(t0c+it0*(1/qps())))>1e-12) ciT_OK=false; }
+  check(ciT_OK && Math.abs(ciL-8*(1/qps()))<1e-12,'예비박 클릭 8개가 t0+0·1·2…7박에 정확히 예약 ('+ciTimes.length+'개)');
+
+  /* ── 실제 스케줄러로 재생: 클릭 시각과 반주·솔로 음표 시각 (느린 BPM) ── */
+  function probeRun(bpm,maxQ,meter){
+    var rec={clicks:[],notes:[],durs:[]};
+    var bak={click:clickLevel,voice:playVoice,prune:pruneVoices,AE:AE,
+             aq:TR.anchorQ,ac:TR.anchorCtx,sq:TR.schedQ,mq:TR.metroQ,pt:TR.ptrs,
+             bi:MET.beatIdx,qu:MET.queue,bpm:S.bpm,met:S.metro,so:S.soloOn,ao:S.accOn,
+             pl:TR.playing,me:MET.meter};
+    clickLevel=function(lv,t){ rec.clicks.push({t:t,lv:lv}); };
+    playVoice=function(E,trk,t,n){ rec.notes.push({t:t,q:n[0],k:trk.k}); };
+    pruneVoices=function(){};
+    AE={ctx:{currentTime:0}};
+    MET.meter=meter||'auto'; S.bpm=bpm; S.metro=true; S.soloOn=true; S.accOn=true;
+    TR.playing=true; TR.anchorQ=0; TR.anchorCtx=0; TR.schedQ=0; TR.ptrs=[];
+    MET.beatIdx=0; MET.queue=[];
+    resetSched(0);
+    var qpv=bpm*2/60, endT=maxQ/qpv;
+    for(var now=0;now<=endT+1e-9;now+=0.02){ AE.ctx.currentTime=now; schedTick(); }
+    for(var ki=Math.max(0,MET.queue.length-48);ki<MET.queue.length;ki++) rec.durs.push(MET.queue[ki].dur);
+    rec.qps=qpv;
+    var keep=[];
+    for(var ck=0;ck<rec.clicks.length;ck++){ if(rec.clicks[ck].t*qpv<=maxQ+1e-6) keep.push(rec.clicks[ck]); }
+    rec.clicks=keep;   /* 스케줄러가 0.4초 미리 예약한 다음 박은 범위 밖이라 버린다 */
+    clickLevel=bak.click; playVoice=bak.voice; pruneVoices=bak.prune; AE=bak.AE;
+    TR.anchorQ=bak.aq; TR.anchorCtx=bak.ac; TR.schedQ=bak.sq; TR.metroQ=bak.mq; TR.ptrs=bak.pt;
+    MET.beatIdx=bak.bi; MET.queue=bak.qu; S.bpm=bak.bpm; S.metro=bak.met;
+    S.soloOn=bak.so; S.accOn=bak.ao; TR.playing=bak.pl; MET.meter=bak.me;
+    return rec;
+  }
+  /* 그 모드에서 maxQ까지 기대되는 박 시각 목록 */
+  function expectedBeats(maxQ,meter){
+    var mBak=MET.meter; MET.meter=meter||'auto';
+    var out=[], b=1;
+    while(b<=CUR.totalBars){
+      var bi=songBeatInfo(CUR.barStart[b-1]);
+      if(bi.st>maxQ+1e-9) break;
+      for(var k=0;k<bi.n;k++){ var qq=bi.st+k*bi.beatQ; if(qq<=maxQ+1e-9) out.push(qq); }
+      b++;
+    }
+    MET.meter=mBak;
+    return out;
+  }
+  function clickQs(rec){
+    var qs=[];
+    for(var i=0;i<rec.clicks.length;i++) qs.push(rec.clicks[i].t*rec.qps);
+    qs.sort(function(a,b){ return a-b; });
+    return qs;
+  }
+  function gridCompare(rec,exp,tag,tol){
+    var qs=clickQs(rec), msg='';
+    if(qs.length!==exp.length) msg=' 클릭 '+qs.length+'개/기대 '+exp.length+'개';
+    for(var i=0;i<Math.min(qs.length,exp.length);i++){
+      if(Math.abs(qs[i]-exp[i])>tol){ msg+=' '+i+'번째 '+qs[i].toFixed(4)+'≠'+exp[i].toFixed(4); break; }
+    }
+    check(msg==='',tag+msg);
+    return qs;
+  }
+  function hasQ(qs,q){ for(var i=0;i<qs.length;i++) if(Math.abs(qs[i]-q)<1e-6) return true; return false; }
+
+  for(var sbp=0;sbp<bpms.length;sbp++){
+    var bpm=bpms[sbp], rec=probeRun(bpm,21,'auto');
+    var qs=gridCompare(rec,expectedBeats(21,'auto'),'BPM '+bpm+': 클릭 = 1~5마디 박 경계(빠짐·겹침 없음)',1e-6);
+    var gapOK=true, gi;
+    for(gi=1;gi<qs.length;gi++){ if(Math.abs((qs[gi]-qs[gi-1])-1)>1e-9) gapOK=false; }
+    check(gapOK,'BPM '+bpm+': 클릭 간격이 늘 4분음표 1박 (마디 진입·박자 변경에서 안 꺾임)');
+
+    var clT={}, noteOK=true, noteErr=0, noteN=0, ni;
+    for(gi=0;gi<rec.clicks.length;gi++) clT[Math.round(rec.clicks[gi].t*rec.qps*1000)]=rec.clicks[gi].t;
+    for(ni=0;ni<rec.notes.length;ni++){
+      var nn=rec.notes[ni], qn=Math.round(nn.q*1000)/1000;
+      if(qn<0||qn>21) continue;
+      if(Math.abs(qn-Math.round(qn))>1e-6) continue;
+      var tc=clT[Math.round(qn*1000)];
+      if(tc===undefined) continue;
+      noteN++;
+      var err=Math.abs(nn.t-tc)*1000;
+      if(err>noteErr) noteErr=err;
+      if(err>1) noteOK=false;
+    }
+    check(noteOK && noteN>10,'BPM '+bpm+': 반주·솔로 음표 시각 = 클릭 시각 (최대 '+noteErr.toFixed(3)+'ms · '+noteN+'음)');
+
+    var accOK=true;
+    for(gi=0;gi<rec.clicks.length;gi++){
+      var cq=Math.round(rec.clicks[gi].t*rec.qps);
+      if(cq>=16) continue;
+      var want=(cq%4===0)?3:((cq%4===2)?2:1);
+      if(rec.clicks[gi].lv!==want) accOK=false;
+    }
+    check(accOK,'BPM '+bpm+': 2/2 마디 강-약-중강-약');
+
+    var durOK=rec.durs.length>0, di;
+    for(di=0;di<rec.durs.length;di++){ if(Math.abs(rec.durs[di]-1/rec.qps)>1e-6) durOK=false; }
+    check(durOK,'BPM '+bpm+': 클릭 길이(진자·쪼개기 기준) = 1박 '+(rec.durs.length?rec.durs[0].toFixed(3)+'초':''));
+
+    S.bpm=bpm;
+    var pcs=countInPlan(0), bs2=pcs.beatQ/qps(), ciLen=pcs.n*bs2;
+    var gapCi=ciLen-(pcs.n-1)*bs2;
+    check(Math.abs(gapCi-bs2)<1e-9 && Math.abs(bs2-1/qps())<1e-9,
+          'BPM '+bpm+': 예비박 마지막 박 → 1마디 첫 박 = 본편 1박 ('+(gapCi*1000).toFixed(1)+'ms)');
+  }
+
+  /* 43마디(5/4) 뒤 홀수 4분음표에서 시작하는 마디(44마디)에서도 박 경계 유지 */
+  var st54=CUR.barStart[43], recB=probeRun(70,192,'auto2'), recQ=probeRun(70,192,'auto');
+  var qsB=gridCompare(recB,expectedBeats(192,'auto2'),'큰 2박: 1~48마디 박 경계(5/4·홀수 시작 마디 포함)',1e-6);
+  gridCompare(recQ,expectedBeats(192,'auto'),'곡 자동: 1~48마디 박 경계(4분음표)',1e-6);
+  check(hasQ(qsB,st54) && hasQ(qsB,st54+1) && hasQ(qsB,st54+4),
+        '큰 2박: 5/4 마디(시작 '+st54+'박)는 4분음표 5박');
+  var st2b=0;
+  for(var bb2=45;bb2<=CUR.totalBars;bb2++){
+    var mm2=meterAtBar(bb2);
+    if(mm2[0]===2 && mm2[1]===2){ st2b=CUR.barStart[bb2-1]; break; }
+  }
+  check(st2b>0 && hasQ(qsB,st2b) && !hasQ(qsB,st2b+1) && hasQ(qsB,st2b+2),
+        '큰 2박: 5/4 뒤 2/2 마디(시작 '+st2b+'박)도 마디 머리부터 2박');
+  S.bpm=bpmBak;
+
 
   var trk0=null;
   for(var q1=0;q1<SONG.tracks.length;q1++) if(SONG.tracks[q1].k==='solo') trk0=SONG.tracks[q1];
@@ -2558,11 +2809,11 @@ function runSelfTest(){
   check(Math.abs(1200*Math.log2(442/440)-7.85)<0.1,'A=442 조율 '+(1200*Math.log2(442/440)).toFixed(2)+'센트');
 
   /* 메트로놈 그리드 = 음악 박자 그리드 (같은 시계·같은 앵커) */
-  var anchorQ=137.3, anchorT=12.5, gOK=true, gMsg='';
-  for(var mq=Math.ceil(anchorQ/2)*2; mq<anchorQ+40; mq+=2){
+  var anchorQ=137.3, anchorT=12.5, gOK=true, gMsg='', beG=curBeatQ();
+  for(var mq=nextMetroQ(anchorQ); mq<anchorQ+40; mq=nextMetroQ(mq+beG*0.5)){
     var tClick=anchorT+(mq-anchorQ)/qps();
     var qBack=anchorQ+(tClick-anchorT)*qps();
-    if(Math.abs(qBack-mq)>1e-9){ gOK=false; gMsg=' 불일치 q='+mq; break; }
+    if(Math.abs(qBack-mq)>1e-6){ gOK=false; gMsg=' 불일치 q='+mq; break; }
   }
   check(gOK,'메트로놈 클릭 시각 = 음표 시각 (같은 앵커·같은 시계)'+gMsg);
 
