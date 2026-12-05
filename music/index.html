@@ -222,6 +222,14 @@
     <div class="slabel"><span id="accVolLabel">🎹 피아노 반주 음량</span><span class="val" id="accVolVal">85%</span></div>
     <input type="range" id="accVol" min="0" max="100" step="1" value="85">
   </div>
+  <div class="srow" id="staffRow" style="display:none">
+    <div class="slabel"><span>한 단(system)의 보표 수</span><span class="val" id="staffVal">1</span></div>
+    <div class="chiprow" id="staffChips">
+      <button class="chip" data-staff="1">1 (독주 악보)</button>
+      <button class="chip" data-staff="2">2 (피아노)</button>
+      <button class="chip" data-staff="3">3 (총보)</button>
+    </div>
+  </div>
   <div class="srow" id="bpsRow" style="display:none">
     <div class="slabel"><span>한 단(system)에 몇 마디</span><span class="val" id="bpsVal">4</span></div>
     <input type="range" id="bps" min="1" max="12" step="1" value="4">
@@ -984,6 +992,14 @@ function updateUI(){
   document.getElementById('songTitle').textContent=CUR.title||'악보';
   document.getElementById('backBuiltin').style.display=(CUR.mode==='builtin')?'none':'block';
   document.getElementById('bpsRow').style.display=(CUR.mode==='builtin')?'none':'block';
+  var upMode=(CUR.mode==='upload' && UP.staffs && UP.staffs.length);
+  document.getElementById('staffRow').style.display=upMode?'block':'none';
+  if(upMode){
+    document.getElementById('staffVal').textContent=String(UP.k||1);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-staff]'),function(x){
+      x.classList.toggle('on', parseInt(x.getAttribute('data-staff'),10)===(UP.k||1));
+    });
+  }
   document.getElementById('viewSeg').style.display=(CUR.kinds.length>1)?'flex':'none';
   var synth=(CUR.src==='synth');
   document.getElementById('mixSolo').style.display=(synth&&hasSoloTrack())?'flex':'none';
@@ -1130,6 +1146,22 @@ document.getElementById('soloVol').addEventListener('input',function(){
 document.getElementById('accVol').addEventListener('input',function(){
   S.accVol=parseInt(this.value,10); applyVolumes(); updateUI(); savePrefs();
 });
+Array.prototype.forEach.call(document.querySelectorAll('[data-staff]'),function(b){
+  b.addEventListener('click',function(){
+    var k=parseInt(b.getAttribute('data-staff'),10);
+    if(!UP.staffs||CUR.mode!=='upload') return;
+    UP.k=k;
+    var pages=CUR.pages.up;
+    for(var i=0;i<UP.staffs.length;i++) pages[i]=groupSystems(UP.staffs[i],k);
+    if(CUR.barsFromMidi){ CUR.totalBars=Math.round(CUR.totalQ/4); }
+    else { CUR.totalBars=pagessys(); CUR.totalQ=CUR.totalBars*4; }
+    boundsCache=null; buildScore(); S.q=0; applyCursor(); flushCursor(); updateUI();
+  });
+});
+function pagessys(){
+  var n=0; (CUR.pages.up||[]).forEach(function(p){ n+=p.length; });
+  return Math.max(1,n*S.bps);
+}
 document.getElementById('bps').addEventListener('input',function(){
   S.bps=parseInt(this.value,10)||4;
   if(CUR.mode!=='builtin' && !CUR.barsFromMidi){
@@ -1579,6 +1611,7 @@ document.getElementById('ytClose').addEventListener('click',function(){
 
 /* ================= 악보 올리기 ================= */
 var upFiles={pdf:null,midi:null,audio:null};
+var UP={k:0, staffs:null};      /* k: 한 단의 보표 수, staffs: 페이지별 보표 상자 */
 var upPanel=document.getElementById('upPanel');
 document.getElementById('openUpload').addEventListener('click',function(){
   document.getElementById('settings').classList.remove('on');
@@ -1590,7 +1623,7 @@ Array.prototype.forEach.call(document.querySelectorAll('#upPanel input[type=file
   inp.addEventListener('change',function(){
     var f=inp.files&&inp.files[0];
     if(!f) return;
-    if(inp.id==='fPdf'){ upFiles.pdf=f; document.getElementById('nPdf').textContent=f.name; }
+    if(inp.id==='fPdf'){ upFiles.pdf=f; UP.k=0; UP.staffs=null; document.getElementById('nPdf').textContent=f.name; }
     if(inp.id==='fMidi'){ upFiles.midi=f; document.getElementById('nMidi').textContent=f.name; }
     if(inp.id==='fAudio'){ upFiles.audio=f; document.getElementById('nAudio').textContent=f.name; }
   });
@@ -1617,7 +1650,7 @@ function loadPdfJs(){
 }
 
 /* --- 캔버스에서 단(system) 찾기 --- */
-function detectSystems(cv){
+function staffBoxes(cv){
   var w=cv.width, h=cv.height;
   var data=cv.getContext('2d').getImageData(0,0,w,h).data;
   var xa=Math.floor(w*0.06), xb=Math.floor(w*0.94);
@@ -1631,49 +1664,22 @@ function detectSystems(cv){
   for(var y2=0;y2<h;y2++) if(row[y2]>0.34) cand.push(y2);
   var lines=[], i=0;
   while(i<cand.length){
-    var s=cand[i], p=cand[i];
-    while(i+1<cand.length && cand[i+1]-p<=2){ i++; p=cand[i]; }
-    lines.push(Math.round((s+p)/2)); i++;
+    var s0=cand[i], p=cand[i];
+    while(i+1<cand.length && cand[i+1]-p<=3){ i++; p=cand[i]; }
+    lines.push(Math.round((s0+p)/2)); i++;
   }
   var staves=[], k=0;
   while(k+4<lines.length){
     var five=lines.slice(k,k+5);
     var gaps=[five[1]-five[0],five[2]-five[1],five[3]-five[2],five[4]-five[3]];
     var mn=Math.min.apply(null,gaps), mx=Math.max.apply(null,gaps), av=(gaps[0]+gaps[1]+gaps[2]+gaps[3])/4;
-    if(mx-mn<=3 && av>=5 && av<=48){ staves.push(five); k+=5; }
-    else k++;
+    if(mx-mn<=4 && av>=5 && av<=48){ staves.push(five); k+=5; } else k++;
   }
-  if(!staves.length) return [];
-  /* 보표 사이 간격으로 단 묶기: 간격 분포에서 가장 큰 틈을 경계로 삼는다 */
-  var heights=staves.map(function(s){ return s[4]-s[0]; });
-  var medH=heights.slice().sort(function(a,b){return a-b;})[Math.floor(heights.length/2)];
-  var gaps=[];
-  for(var jj=1;jj<staves.length;jj++) gaps.push(staves[jj][0]-staves[jj-1][4]);
-  var thr=medH*4.2;
-  if(gaps.length){
-    var sg=gaps.slice().sort(function(a,b){return a-b;});
-    var bestJump=-1, bestAt=0;
-    for(var gi=0;gi<sg.length-1;gi++){
-      var jump=sg[gi+1]-sg[gi];
-      if(jump>bestJump){ bestJump=jump; bestAt=gi; }
-    }
-    var ratio=sg[bestAt+1]/Math.max(1,sg[bestAt]);
-    if(bestJump>12 && ratio>1.15) thr=(sg[bestAt]+sg[bestAt+1])/2;   /* 한 단에 보표 2~3개(피아노/총보) */
-    else thr=sg[0]*0.9;                                             /* 보표 1개짜리 단 */
-  }
-  var groups=[], cur=[staves[0]];
-  for(var j=1;j<staves.length;j++){
-    var gap=staves[j][0]-cur[cur.length-1][4];
-    if(gap > thr){ groups.push(cur); cur=[staves[j]]; }
-    else cur.push(staves[j]);
-  }
-  groups.push(cur);
   var out=[];
-  for(var g=0;g<groups.length;g++){
-    var grp=groups[g];
-    var top=grp[0][0], bot=grp[grp.length-1][4];
-    var sp=(grp[0][4]-grp[0][0])/4;
-    /* 음표가 있는 x 범위 */
+  for(var g=0;g<staves.length;g++){
+    var st=staves[g];
+    var top=st[0], bot=st[4];
+    var sp=(st[4]-st[0])/4;
     var x0=w, x1=0;
     var y0=Math.max(0,Math.floor(top-sp)), y1=Math.min(h,Math.ceil(bot+sp*1.4));
     for(var yy=y0;yy<y1;yy++){
@@ -1685,6 +1691,34 @@ function detectSystems(cv){
     if(x1<=x0){ x0=xa; x1=xb; }
     out.push([Math.max(0,Math.round(top-sp*1.1)), Math.min(h,Math.round(bot+sp*1.9)),
               Math.round(x0+sp*0.2), Math.round(x1-sp*0.2)]);
+  }
+  return out;
+}
+/* 보표 묶기: 1·2·3·4개씩 묶어 보고, 단 높이가 가장 고른 것을 고른다 */
+function autoPerSystem(staves){
+  if(!staves.length) return 1;
+  var best=null;
+  [1,2,3,4].forEach(function(k){
+    if(staves.length<k) return;
+    var groups=[];
+    for(var i=0;i+k<=staves.length;i+=k) groups.push(staves.slice(i,i+k));
+    if(!groups.length) return;
+    var hs=groups.map(function(g){ return g[g.length-1][1]-g[0][0]; });
+    var mean=hs.reduce(function(a,b){return a+b;},0)/hs.length;
+    var sd=Math.sqrt(hs.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/hs.length);
+    var cv=sd/mean;
+    if(!best || cv<best.cv-0.02) best={k:k,cv:cv};
+  });
+  return best?best.k:1;
+}
+function groupSystems(staves,k){
+  var out=[];
+  for(var i=0;i<staves.length;i+=k){
+    var grp=staves.slice(i,i+k);
+    var top=grp[0][0], bot=grp[grp.length-1][1];
+    var x0=1e9, x1=0;
+    for(var j=0;j<grp.length;j++){ x0=Math.min(x0,grp[j][2]); x1=Math.max(x1,grp[j][3]); }
+    out.push([top,bot,x0,x1]);
   }
   return out;
 }
@@ -1718,9 +1752,9 @@ function handleUpload(){
             var c2=cv.getContext('2d');
             c2.fillStyle='#fff'; c2.fillRect(0,0,cv.width,cv.height);
             return page.render({canvasContext:c2,viewport:vp}).promise.then(function(){
-              var sys=detectSystems(cv);
+              var boxes=staffBoxes(cv);
               pdfPages.push(cv.toDataURL('image/jpeg',0.86));
-              pdfSizes.push([cv.width,cv.height,sys]);
+              pdfSizes.push([cv.width,cv.height,boxes]);
             });
           });
         });
@@ -1747,11 +1781,21 @@ function handleUpload(){
     var midi=res[1], abuf=res[2];
     var pages=[], pw=0, ph=0, sysTotal=0;
     pages.img=[];
+    UP.staffs=pdfSizes.map(function(sz){ return sz[2]; });
+    if(!UP.k){
+      /* 자동: 페이지마다 고른 보표 수의 최빈값 */
+      var votes={};
+      pdfSizes.forEach(function(sz){ var kk=autoPerSystem(sz[2]); votes[kk]=(votes[kk]||0)+1; });
+      var bk=1, bn=-1;
+      for(var vk in votes) if(votes[vk]>bn){ bn=votes[vk]; bk=parseInt(vk,10); }
+      UP.k=bk;
+    }
     for(var i=0;i<pdfPages.length;i++){
-      pages.push(pdfSizes[i][2]);
+      var sys=groupSystems(pdfSizes[i][2],UP.k);
+      pages.push(sys);
       pages.img.push(pdfPages[i]);
       pw=Math.max(pw,pdfSizes[i][0]); ph=Math.max(ph,pdfSizes[i][1]);
-      sysTotal+=pdfSizes[i][2].length;
+      sysTotal+=sys.length;
     }
     if(!sysTotal){ upStatus('악보에서 오선(단)을 찾지 못했어요. 다른 PDF로 시도해 주세요.'); return; }
     var ytUrl=(document.getElementById('ytUrl').value||'').trim();
