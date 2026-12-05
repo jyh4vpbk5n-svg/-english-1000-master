@@ -27,6 +27,16 @@
   .title{font-size:13px;font-weight:700;color:#3b3f47;text-align:center;letter-spacing:-.2px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .hrow{display:flex;align-items:center;gap:8px;margin-top:6px;}
+  .songrow{display:flex;gap:6px;margin-top:5px;}
+  .songchip{flex:1 1 0;min-width:0;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 4px;
+    font-family:inherit;font-size:12.5px;font-weight:800;color:#7b8087;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;}
+  .songchip.on{background:rgba(18,176,96,.12);border-color:rgba(18,176,96,.55);color:#0d7a44;}
+  .noscore{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    background:#fff;color:#8a8f96;font-size:13px;line-height:1.6;text-align:center;padding:24px;}
+  .noscore .big{font-size:44px;font-weight:800;color:#1f232a;font-variant-numeric:tabular-nums;letter-spacing:-1px;}
+  .noscore .sub{font-size:14px;font-weight:800;color:#0d7a44;}
+  .noscore .gridchip{border:1px solid var(--line);border-radius:9px;padding:5px 10px;font-size:12px;color:#3b3f47;background:#faf8f4;}
   .seg{display:flex;background:#f1ede6;border-radius:11px;padding:3px;flex:1 1 auto;}
   .seg button{flex:1;border:0;background:transparent;font-size:15px;font-weight:700;color:#71767e;
     padding:7px 2px;border-radius:8px;font-family:inherit;}
@@ -200,6 +210,10 @@
 
 <header>
   <div class="title"><span class="brand">슈퍼프랙티스</span><span id="songTitle">쇼스타코비치 첼로 협주곡 1번 · 1악장</span></div>
+  <div class="songrow" id="songRow">
+    <button class="songchip on" id="songShost1">🎻 쇼스타코비치 1악장</button>
+    <button class="songchip" id="songBach3">🎼 바흐 3번 프렐류드</button>
+  </div>
   <div class="hrow">
     <div class="seg" id="viewSeg">
       <button id="viewCello" class="on">첼로 악보</button>
@@ -300,9 +314,10 @@
     </div>
   </div>
   <div class="note">
-    반주(피아노)와 첼로 가이드가 들어 있는 실제 1악장 음원이에요. 초록 세로줄이 지금 연주 중인 마디를
+    지금 고른 곡의 악보와 음원이 함께 들어 있어요. 초록 세로줄이 지금 연주 중인 마디를
     단(system)마다 왼쪽에서 오른쪽으로 따라갑니다. 악보를 탭하면 그 자리로 음악도 함께 이동해요.
     BPM을 바꾸면 음악·메트로놈·초록 줄이 모두 같은 비율로 느려지거나 빨라지고, 음높이는 A=442 기준 그대로예요.
+    (<b>바흐 3번 프렐류드</b>는 반주 없는 무반주 곡이라 첼로 솔로 음만 나고, 메트로놈은 3/4 쿵짝짝으로 따라갑니다)
   </div>
 </section>
 
@@ -369,15 +384,15 @@
 
 <div id="upPanel">
   <div class="upsheet">
-    <div class="upTitle">📄 새 악보(PDF) 올리기</div>
+    <div class="upTitle">📄 새 악보 올리기</div>
     <div class="upsub">PDF 악보를 올리면 단(system)을 자동으로 찾아 초록 세로줄로 따라가며 연습할 수 있어요.
-      MIDI나 반주 음원을 함께 올리면 소리까지 나옵니다.</div>
-    <label class="filebox">1) 악보 PDF (필수)
+      MIDI·MusicXML(.xml/.mxl)을 함께 올리면 그 음표로 첼로 소리가 나고, 반주 음원을 올리면 그 음원을 그대로 틀어요.</div>
+    <label class="filebox">1) 악보 PDF — 선택 (있으면 초록 줄이 악보를 따라가요)
       <input type="file" id="fPdf" accept="application/pdf,.pdf">
       <span class="fname" id="nPdf"></span>
     </label>
-    <label class="filebox">2) MIDI 파일 (.mid) — 선택, 올리면 피아노·첼로 소리로 연주해요
-      <input type="file" id="fMidi" accept=".mid,.midi,audio/midi">
+    <label class="filebox">2) 음원 파일 — MIDI(.mid) 또는 MusicXML(.xml / .mxl)
+      <input type="file" id="fMidi" accept=".mid,.midi,.xml,.mxl,audio/midi,application/xml,text/xml,application/vnd.recordare.musicxml">
       <span class="fname" id="nMidi"></span>
     </label>
     <label class="filebox">3) 반주 음원 (.mp3/.m4a) — 선택, 있으면 이 음원을 그대로 재생해요
@@ -397,8 +412,9 @@
         style="display:block;margin-top:7px;width:100%;border:1px solid #e0dbd2;border-radius:8px;padding:9px;font-size:13px">
       <span class="fname" id="nYt"></span>
     </label>
-    <div class="note">PDF만 올리면 앱이 음표를 읽지는 않아요. 그때는 <b>메트로놈 + 초록 줄 + 442Hz 튜너</b>로
-      박자와 음정을 잡는 연습 모드가 됩니다. (MIDI를 함께 올리면 박자 채점까지 동작해요)</div>
+    <div class="note">PDF만 올리면 앱이 그 악보의 음표를 읽지는 않아요. 그때는 <b>메트로놈 + 초록 줄 + 442Hz 튜너</b>로
+      박자와 음정을 잡는 연습 모드가 됩니다. <b>MusicXML(.xml/.mxl)</b>이나 MIDI를 함께 올리면 그 음으로 소리가 나고 박자 채점까지 동작해요.
+      (MusicXML만 올려도 소리나는 연습 모드로 바로 쓸 수 있어요)</div>
     <div class="upbar">
       <button id="upClose">닫기</button>
       <button id="upGo">악보 열기</button>
@@ -409,6 +425,8 @@
 
 <script src="shost1_score.js"></script>
 <script src="shost1_sync.js"></script>
+<script src="bach3_score.js"></script>
+<script src="bach3_sync.js"></script>
 <script>
 "use strict";
 /* ================= 오류 표시 ================= */
@@ -426,9 +444,26 @@ window.addEventListener('unhandledrejection',function(ev){
 var SONG=window.SHOST1||{tracks:[],totalQ:1,bars:334};
 var SYS=window.SCORE_SYS||{cello:[],piano:[]};
 var SYNC=window.SHOST1_SYNC||null;   /* 악보 단(system) ↔ 마디/박자 동기화 표 (shost1.mid 시간축) */
-var SCORES={
-  cello:{label:'첼로 파트', prefix:'score/cello-', n:9,  w:1654, h:2339},
-  piano:{label:'피아노 반주', prefix:'score/piano-', n:21, w:1625, h:2225}
+/* 내장 곡 목록 — 곡마다 악보·음원·동기화 표·기본 BPM이 따로 있다 */
+var SONGS={
+  shost1:{
+    id:'shost1', title:'쇼스타코비치 첼로 협주곡 1번 · 1악장', short:'쇼스타코비치 1악장', chip:'🎻 쇼스타코비치 1악장',
+    data:window.SHOST1, sync:window.SHOST1_SYNC, kinds:['cello','piano'], bpm:116, qPerBeat:2,
+    scores:{
+      cello:{label:'첼로 파트', prefix:'score/cello-', n:9,  w:1654, h:2339, pages:(window.SCORE_SYS||{}).cello||[]},
+      piano:{label:'피아노 반주', prefix:'score/piano-', n:21, w:1625, h:2225, pages:(window.SCORE_SYS||{}).piano||[]}
+    }
+  },
+  bach3:{
+    id:'bach3', title:'바흐 무반주 첼로 모음곡 3번 · 프렐류드', short:'바흐 3번 프렐류드', chip:'🎼 바흐 3번 프렐류드',
+    data:window.BACH3, sync:window.BACH3_SYNC, kinds:['cello'], bpm:69, qPerBeat:1,
+    scores:{
+      cello:{label:'첼로 독주', prefix:'score-bach3/p', n:2, w:1500, h:2020, pages:window.BACH3_SCORE||[]}
+    }
+  }
+};
+var SCORES={   /* 예전 이름 호환용 (악보 파일 목록) */
+  cello:SONGS.shost1.scores.cello, piano:SONGS.shost1.scores.piano
 };
 
 /* ================= 상태 ================= */
@@ -439,7 +474,7 @@ var S={
   metro:false, tuner:false, countIn:true,
   vol:90, soloVol:85, accVol:85,
   adj:{cello:{},piano:{},up:{}},
-  bps:4
+  bps:4, songId:'shost1', bpmSong:{}
 };
 function loadPrefs(){
   try{
@@ -456,7 +491,12 @@ function loadPrefs(){
       if(typeof o.metSub==='number') window.__metSub=o.metSub;
       if(o.metAcc && typeof o.metAcc==='object') window.__metAcc=o.metAcc;
       if(o.metTouched && typeof o.metTouched==='object') window.__metTouched=o.metTouched;
-      if(o.adj){ S.adj.cello=o.adj.cello||{}; S.adj.piano=o.adj.piano||{}; }
+      if(o.adj){
+        S.adj.cello=o.adj.cello||{}; S.adj.piano=o.adj.piano||{}; S.adj.up=o.adj.up||{};
+        Object.keys(o.adj).forEach(function(k){ if(k.indexOf('@')>=0) S.adj[k]=o.adj[k]||{}; });
+      }
+      if(typeof o.songId==='string') S.songId=o.songId;
+      if(o.bpmSong && typeof o.bpmSong==='object') S.bpmSong=o.bpmSong;
     }
   }catch(e){}
 }
@@ -464,8 +504,8 @@ function savePrefs(){
   try{
     localStorage.setItem('cello_helper_v2',JSON.stringify({
       bpm:S.bpm,a4:S.a4,vol:S.vol,soloVol:S.soloVol,accVol:S.accVol,
-      kind:S.kind,accOn:S.accOn,soloOn:S.soloOn,adj:{cello:S.adj.cello,piano:S.adj.piano},bps:S.bps,inst:S.inst,
-      countIn:S.countIn,
+      kind:S.kind,accOn:S.accOn,soloOn:S.soloOn,adj:S.adj,bps:S.bps,inst:S.inst,
+      countIn:S.countIn, songId:(CUR&&CUR.songId)||S.songId, bpmSong:S.bpmSong,
       metMeter:(typeof MET!=='undefined'?MET.meter:undefined),
       metSub:(typeof MET!=='undefined'?MET.sub:undefined),
       metAcc:(typeof MET!=='undefined'?MET.acc:undefined),
@@ -523,27 +563,68 @@ function snapUniformLate(tracks){
   }
   return tracks;
 }
-function useBuiltin(){
-  var lead=SYNC?SYNC.lead:0;
+function useBuiltin(id){
+  var d=SONGS[id]||SONGS.shost1;
+  var sn=d.sync||null, sd=d.data||{tracks:[],totalQ:1,bars:1};
+  var lead=sn?sn.lead:0;
+  var pages={}, pw={}, ph={};
+  (d.kinds||['cello']).forEach(function(k){
+    var sc=(d.scores||{})[k]||{};
+    pages[k]=sc.pages||[]; pw[k]=sc.w||1; ph[k]=sc.h||1;
+  });
   CUR={
-    mode:'builtin', title:'쇼스타코비치 첼로 협주곡 1번 · 1악장',
-    totalQ:SYNC?SYNC.totalQ:SONG.totalQ,
-    totalBars:SYNC?SYNC.totalBars:334,
-    tracks:snapUniformLate(shiftTracks(SONG.tracks,lead)),
-    pages:{cello:SYS.cello,piano:SYS.piano},
-    pw:{cello:1654,piano:1625}, ph:{cello:2339,piano:2225},
-    kinds:['cello','piano'], src:'synth', audio:null, audioQps:0,
-    barsFromMidi:true,
-    barStart:SYNC?SYNC.barStart:null, barMeter:SYNC?SYNC.barMeter:null,
-    meterRuns:SYNC?SYNC.meterRuns:null, sysBar:SYNC?SYNC.sysBar:null
+    mode:'builtin', songId:d.id, title:d.title,
+    totalQ:sn?sn.totalQ:sd.totalQ,
+    totalBars:sn?sn.totalBars:(sd.bars||1),
+    tracks:snapUniformLate(shiftTracks(sd.tracks,lead)),
+    pages:pages, pw:pw, ph:ph,
+    kinds:(d.kinds||['cello']).slice(), src:'synth', audio:null, audioQps:0,
+    barsFromMidi:true, qPerBeat:(d.qPerBeat||2), scoreDef:d.scores||{},
+    barStart:sn?sn.barStart:null, barMeter:sn?sn.barMeter:null,
+    meterRuns:sn?sn.meterRuns:null, sysBar:sn?sn.sysBar:null
   };
-  S.kind=(S.kind==='piano')?'piano':'cello';
+  if(CUR.kinds.indexOf(S.kind)<0) S.kind=CUR.kinds[0];
 }
-useBuiltin();
+/* 곡 바꾸기 (내장 곡) — 재생 중이면 멈추고 첫 마디로 */
+function loadSong(id,opts){
+  var d=SONGS[id]||SONGS.shost1;
+  if(TR.playing) stopPlay(false);
+  if(typeof stopMetro==='function' && MET.on) stopMetro(true);
+  useBuiltin(d.id);
+  S.songId=d.id;
+  S.kind=CUR.kinds[0];
+  S.q=0; S.page=0; boundsCache=null; S.adj.up={};
+  S.bpm=Math.max(40,Math.min(240,S.bpmSong[d.id]||d.bpm));
+  var bp=document.getElementById('bpm'); if(bp) bp.value=String(S.bpm);
+  buildRhythmData();
+  buildScore();
+  applyCursor(); flushCursor(); updateUI();
+  syncSongChips();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-bpm]'),function(x){
+    x.classList.toggle('on', parseInt(x.getAttribute('data-bpm'),10)===S.bpm);
+  });
+  document.getElementById('bpmVal').textContent=String(S.bpm);
+  if(!opts||!opts.silent) savePrefs();
+}
+function syncSongChips(){
+  var a=document.getElementById('songShost1'), b=document.getElementById('songBach3');
+  if(a) a.classList.toggle('on',!!(CUR&&CUR.songId==='shost1'));
+  if(b) b.classList.toggle('on',!!(CUR&&CUR.songId==='bach3'));
+  var vals=(CUR&&CUR.songId==='bach3')?[46,58,69,80]:[80,100,116,132];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-bpm]'),function(x,i){
+    if(vals[i]===undefined) return;
+    x.setAttribute('data-bpm',String(vals[i]));
+    x.textContent=String(vals[i]);
+    x.classList.toggle('on', vals[i]===S.bpm);
+  });
+}
+if(!SONGS[S.songId]) S.songId='shost1';
+useBuiltin(S.songId);
+S.bpm=Math.max(40,Math.min(240,S.bpmSong[S.songId]||SONGS[S.songId].bpm));
 
 function qps(){
   if((CUR.src==='audio'||CUR.src==='youtube') && CUR.audioQps>0) return CUR.audioQps;
-  return S.bpm*2/60;
+  return S.bpm*(CUR.qPerBeat||2)/60;   /* qPerBeat: BPM이 가리키는 박의 길이(4분음표 수) */
 }
 function barOfQ(q){ return q/CUR.totalQ*CUR.totalBars; }
 function qOfBar(b){ return Math.max(0,Math.min(CUR.totalQ, b/CUR.totalBars*CUR.totalQ)); }
@@ -594,6 +675,7 @@ var sysList=[];
 var boundsCache=null;
 
 function pagesOfKind(){ return CUR.pages[S.kind]||[]; }
+function adjKey(){ return (CUR&&CUR.songId)?(S.kind+'@'+CUR.songId):S.kind; }
 function pageW(){ return CUR.pw[S.kind]||1; }
 function pageH(){ return CUR.ph[S.kind]||1; }
 
@@ -601,7 +683,7 @@ function pageBounds(){
   if(boundsCache) return boundsCache;
   var Pn=pagesOfKind().length||1;
   var base=CUR.totalBars/Pn;
-  var adj=S.adj[S.kind]||{};
+  var adj=S.adj[adjKey()]||{};
   var cum=0, out=[];
   for(var p=0;p<Pn;p++){
     var a=adj[p]||0;
@@ -621,6 +703,7 @@ function rebuildSystems(){
       var arr=pages[p];
       for(var i=0;i<arr.length;i++){
         sysList.push({page:p, top:arr[i][0], bot:arr[i][1], x0:arr[i][2], x1:arr[i][3],
+                      xs:(arr[i][4]&&arr[i][4].length>1)?arr[i][4]:null,
                       b0:CUR.sysBar[k], b1:CUR.sysBar[k+1]});
         k++;
       }
@@ -652,6 +735,21 @@ function buildScore(){
   while(content.firstChild) content.removeChild(content.firstChild);
   pageEls=[];
   var pages=pagesOfKind();
+  if(!pages.length){
+    /* 악보 그림 없이(MusicXML만 올린 경우) — 소리·박자만 따라가는 화면 */
+    var ph0=document.createElement('div');
+    ph0.className='page noscore';
+    ph0.style.aspectRatio=pageW()+' / '+pageH();
+    ph0.style.width='100%';
+    ph0.innerHTML='<div>🎼 악보 그림 없이 <b>연주(소리)만</b> 나오는 모드예요</div>'+
+      '<div class="big" id="noScoreBar">1</div>'+
+      '<div class="sub" id="noScoreBeat">마디</div>'+
+      '<div>악보를 같이 보려면 악보 PDF도 함께 올려 주세요.<br>지금은 음원·메트로놈·박자 표시만 따라갑니다.</div>';
+    content.appendChild(ph0);
+    pageEls=[ph0];
+    boundsCache=null; rebuildSystems(); lastCursorKey='';
+    return;
+  }
   var frag=document.createDocumentFragment();
   for(var i=0;i<pages.length;i++){
     var d=document.createElement('div');
@@ -662,9 +760,10 @@ function buildScore(){
     im.alt='악보 '+(i+1)+'쪽';
     im.decoding='async';
     im.loading=(i<2?'eager':'lazy');
-    im.src=(CUR.mode==='builtin')
-      ? (SCORES[S.kind].prefix+('0'+(i+1)).slice(-2)+'.webp')
-      : pages.img[i];
+    var sd=(CUR.scoreDef&&CUR.scoreDef[S.kind])||null;
+    im.src=(CUR.mode==='builtin' && sd)
+      ? (sd.prefix+('0'+(i+1)).slice(-2)+'.webp')
+      : ((pages.img&&pages.img[i])||'');
     var tag=document.createElement('div');
     tag.className='pgno'; tag.textContent=(i+1)+' / '+pages.length;
     var cur=document.createElement('div');
@@ -685,12 +784,35 @@ var lastCursorKey='';
    첫 마디는 음자리표·조표·박자표가 들어가 다른 마디보다 넓다
    (실제 악보 세로줄을 재어 보니 단 폭의 약 5%만큼 더 넓었다: 1마디 284→661, 나머지 306/267/305). */
 function barXInSystem(s,k){
+  /* 단 안에서 k번째 마디 경계의 x (k는 소수 가능: 마디 안 진행률).
+     마디 경계를 실제로 잰 단(s.xs)은 그 좌표를 쓰고, 아니면 고르게 나눈다. */
+  if(s.xs && s.xs.length>1){
+    var n=s.xs.length-1;
+    k=Math.max(0,Math.min(n,k));
+    var i0=Math.floor(k), fr0=k-i0;
+    if(i0>=n) return s.xs[n];
+    return s.xs[i0]+(s.xs[i0+1]-s.xs[i0])*fr0;
+  }
   var nb=Math.max(1,s.b1-s.b0), W=s.x1-s.x0;
   var d=Math.max(0,Math.min(W*0.09,W*0.05));
   var r=(W-d)/nb;
   k=Math.max(0,Math.min(nb,k));
   if(k<=1) return s.x0+k*(d+r);
   return s.x0+(d+r)+(k-1)*r;
+}
+/* x 좌표 → 단 안 마디 위치(k = 0..마디수) */
+function sysBarAtX(s,xi){
+  var nb=Math.max(1,s.b1-s.b0);
+  if(s.xs && s.xs.length>1){
+    var n=s.xs.length-1;
+    for(var i=0;i<n;i++){
+      if(xi<=s.xs[i+1] || i===n-1){
+        var f=Math.max(0,Math.min(1,(xi-s.xs[i])/Math.max(1,(s.xs[i+1]-s.xs[i]))));
+        return i+f;
+      }
+    }
+  }
+  return Math.max(0,Math.min(1,(xi-s.x0)/Math.max(1,(s.x1-s.x0))))*nb;
 }
 /* 소리는 스피커로 나가기까지(출력 지연) 조금 늦게 들린다 → 화면은 '지금 들리는 위치'를 가리킨다 */
 function latencySec(){
@@ -710,11 +832,12 @@ function applyCursor(qShow){
   if(!pageEls.length||!sysList.length) return;
   var qq=(typeof qShow==='number')?qShow:S.q;
   var bar, fracInSys, si=-1;
-  if(hasBarMap()){
+  if(hasBarMap() && CUR.sysBar){
     var ps=barAtQ(qq);
     bar=ps.bar;
     si=sysIndexOfBar(bar);
     var sm=sysList[si];
+    if(!sm) return;
     fracInSys=Math.max(0,Math.min(Math.max(1,sm.b1-sm.b0),((bar-sm.b0)+ps.frac)));
   }else{
     var r0=sysForBar(barOfQ(qq));
@@ -726,7 +849,7 @@ function applyCursor(qShow){
   var s=sysList[si], pg=pageEls[s.page];
   if(!pg) return;
   var scale=(pg.clientWidth/(pageW()||1))||1;
-  var x=(hasBarMap()?barXInSystem(s,fracInSys):(s.x0+(s.x1-s.x0)*fracInSys))*scale;
+  var x=(hasBarMap()&&CUR.sysBar?barXInSystem(s,fracInSys):(s.x0+(s.x1-s.x0)*fracInSys))*scale;
   var top=s.top*scale, h=(s.bot-s.top)*scale;
   S.page=s.page; S.frac=(fracInSys/Math.max(1,s.b1-s.b0)); S.sysIdx=si;
   var key=s.page+'|'+Math.round(x)+'|'+Math.round(top)+'|'+Math.round(h);
@@ -1299,7 +1422,7 @@ function tick(){
 var lastMeta='';
 function updateUI(qShow){
   var qNowShow=(typeof qShow==='number')?qShow:S.q;
-  var n=pagesOfKind().length;
+  var n=Math.max(1,pagesOfKind().length);
   pgNum.textContent=(S.page+1)+' / '+n;
   var bar, pct;
   if(hasBarMap()){
@@ -1311,6 +1434,12 @@ function updateUI(qShow){
   var txt='마디 '+bar+' · '+pct+'% · '+fmtTime(qNowShow/qps());
   if(S.playing) txt+=' / '+fmtTime(CUR.totalQ/qps());
   if(txt!==lastMeta){ metaEl.textContent=txt; lastMeta=txt; }
+  var nbEl=document.getElementById('noScoreBar');
+  if(nbEl){
+    nbEl.textContent=String(bar);
+    var nbSub=document.getElementById('noScoreBeat');
+    if(nbSub) nbSub.textContent='마디 · '+pct+'% · '+fmtTime(qNowShow/qps());
+  }
   var bd=pageBounds()[S.page];
   var len=0;
   if(hasBarMap() && CUR.sysBar){
@@ -1330,7 +1459,12 @@ function updateUI(qShow){
   document.getElementById('accVolVal').textContent=S.accVol+'%';
   document.getElementById('bpsVal').textContent=String(S.bps);
   document.getElementById('songTitle').textContent=CUR.title||'악보';
-  document.getElementById('backBuiltin').style.display=(CUR.mode==='builtin')?'none':'block';
+  var bBt=document.getElementById('backBuiltin');
+  bBt.style.display=(CUR.mode==='builtin')?'none':'block';
+  if(CUR.mode!=='builtin'){
+    var bs0=SONGS[S.songId]||SONGS.shost1;
+    bBt.textContent='🎼 '+(bs0.short||'내장 곡')+'으로 돌아가기';
+  }
   document.getElementById('bpsRow').style.display=(CUR.mode==='builtin')?'none':'block';
   var upMode=(CUR.mode==='upload' && UP.staffs && UP.staffs.length);
   document.getElementById('staffRow').style.display=upMode?'block':'none';
@@ -1386,11 +1520,11 @@ wrap.addEventListener('click',function(e){
       if(best){
         var f=Math.max(0,Math.min(1,(xi-best.x0)/Math.max(1,(best.x1-best.x0))));
         if(hasBarMap()){
-          var nb=Math.max(1,best.b1-best.b0);
-          var bp=best.b0+f*nb;
+          var bp=best.b0+(best.xs?sysBarAtX(best,xi):f*Math.max(1,best.b1-best.b0));
           var b=Math.floor(bp), fr=bp-b;
-          if(b>=CUR.totalBars){ b=CUR.totalBars; fr=0; }
-          seek(qOfBarF(Math.max(1,b),fr));
+          if(b>=(CUR.totalBars+1)){ b=CUR.totalBars; fr=0; }
+          if(b<1) b=1;
+          seek(qOfBarF(b,fr));
         }else{
           seek(qOfBar(best.b0+(best.b1-best.b0)*f));
         }
@@ -1425,8 +1559,11 @@ document.getElementById('prevPg').addEventListener('click',function(){ goPage(S.
 document.getElementById('nextPg').addEventListener('click',function(){ goPage(S.page+1); });
 document.getElementById('viewCello').addEventListener('click',function(){ setKind('cello'); });
 document.getElementById('viewPiano').addEventListener('click',function(){ setKind('piano'); });
+document.getElementById('songShost1').addEventListener('click',function(){ loadSong('shost1'); });
+document.getElementById('songBach3').addEventListener('click',function(){ loadSong('bach3'); });
 function setKind(k){
   if(S.kind===k) return;
+  if(CUR.kinds && CUR.kinds.indexOf(k)<0) return;
   var wasPlaying=S.playing, q=S.q;
   if(wasPlaying) stopPlay(false);
   S.kind=k; boundsCache=null;
@@ -1468,6 +1605,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-bpm]'),function(b)
 });
 function setBpm(v){
   v=Math.max(40,Math.min(240,v));
+  if(CUR&&CUR.songId) S.bpmSong[CUR.songId]=v;
   if(CUR.src==='audio'){ return; }
   if(CUR.src==='youtube'){
     S.bpm=v;
@@ -1532,18 +1670,18 @@ document.getElementById('bps').addEventListener('input',function(){
 Array.prototype.forEach.call(document.querySelectorAll('[data-adj]'),function(b){
   b.addEventListener('click',function(){
     var adj=parseInt(b.getAttribute('data-adj'),10);
-    var o=S.adj[S.kind]||(S.adj[S.kind]={});
+    var o=S.adj[adjKey()]||(S.adj[adjKey()]={});
     o[S.page]=(o[S.page]||0)+adj;
     boundsCache=null; rebuildSystems();
     applyCursor(); flushCursor(); updateUI(); savePrefs();
   });
 });
 document.getElementById('pgReset').addEventListener('click',function(){
-  (S.adj[S.kind]||(S.adj[S.kind]={}))[S.page]=0; boundsCache=null; rebuildSystems();
+  (S.adj[adjKey()]||(S.adj[adjKey()]={}))[S.page]=0; boundsCache=null; rebuildSystems();
   applyCursor(); flushCursor(); updateUI(); savePrefs();
 });
 document.getElementById('allReset').addEventListener('click',function(){
-  S.adj[S.kind]={}; boundsCache=null; rebuildSystems();
+  S.adj[adjKey()]={}; boundsCache=null; rebuildSystems();
   applyCursor(); flushCursor(); updateUI(); savePrefs();
 });
 Array.prototype.forEach.call(document.querySelectorAll('[data-a4]'),function(b){
@@ -2326,47 +2464,61 @@ function groupSystems(staves,k){
 }
 
 function handleUpload(){
-  if(!upFiles.pdf){ upStatus('먼저 악보 PDF를 골라 주세요.'); return; }
-  upStatus('PDF를 여는 중…');
+  var mf=upFiles.midi, mname=mf?String(mf.name||'').toLowerCase():'';
+  var isXml=/\.(xml|mxl)$/.test(mname);
+  var isMidi=/\.(mid|midi)$/.test(mname);
+  if(!upFiles.pdf && !(isXml||isMidi)){
+    upStatus('악보 PDF나 음원 파일(MIDI .mid / MusicXML .xml·.mxl) 중 하나는 골라 주세요.'); return;
+  }
+  upStatus(upFiles.pdf?'PDF를 여는 중…':'음원 파일을 읽는 중…');
   var pdfPages=[], pdfSizes=[];
-  var pr=loadPdfJs().then(function(){
-    return new Promise(function(res,rej){
-      var fr=new FileReader();
-      fr.onload=function(){
-        window.pdfjsLib.getDocument({data:new Uint8Array(fr.result)}).promise.then(res,rej);
-      };
-      fr.onerror=function(){ rej(new Error('파일을 읽지 못했어요.')); };
-      fr.readAsArrayBuffer(upFiles.pdf);
-    });
-  }).then(function(pdf){
-    var total=Math.min(pdf.numPages,40);
-    var chain=Promise.resolve();
-    for(var i=1;i<=total;i++){
-      (function(idx){
-        chain=chain.then(function(){
-          upStatus('악보를 그리는 중… '+idx+' / '+total+'쪽');
-          return pdf.getPage(idx).then(function(page){
-            var v1=page.getViewport({scale:1});
-            var scale=Math.min(2.0, 1100/v1.width);
-            var vp=page.getViewport({scale:scale});
-            var cv=document.createElement('canvas');
-            cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
-            var c2=cv.getContext('2d');
-            c2.fillStyle='#fff'; c2.fillRect(0,0,cv.width,cv.height);
-            return page.render({canvasContext:c2,viewport:vp}).promise.then(function(){
-              var boxes=staffBoxes(cv);
-              pdfPages.push(cv.toDataURL('image/jpeg',0.86));
-              pdfSizes.push([cv.width,cv.height,boxes]);
+  var pr=Promise.resolve(null);
+  if(upFiles.pdf){
+    pr=loadPdfJs().then(function(){
+      return new Promise(function(res,rej){
+        var fr=new FileReader();
+        fr.onload=function(){
+          window.pdfjsLib.getDocument({data:new Uint8Array(fr.result)}).promise.then(res,rej);
+        };
+        fr.onerror=function(){ rej(new Error('파일을 읽지 못했어요.')); };
+        fr.readAsArrayBuffer(upFiles.pdf);
+      });
+    }).then(function(pdf){
+      var total=Math.min(pdf.numPages,40);
+      var chain=Promise.resolve();
+      for(var i=1;i<=total;i++){
+        (function(idx){
+          chain=chain.then(function(){
+            upStatus('악보를 그리는 중… '+idx+' / '+total+'쪽');
+            return pdf.getPage(idx).then(function(page){
+              var v1=page.getViewport({scale:1});
+              var scale=Math.min(2.0, 1100/v1.width);
+              var vp=page.getViewport({scale:scale});
+              var cv=document.createElement('canvas');
+              cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
+              var c2=cv.getContext('2d');
+              c2.fillStyle='#fff'; c2.fillRect(0,0,cv.width,cv.height);
+              return page.render({canvasContext:c2,viewport:vp}).promise.then(function(){
+                var boxes=staffBoxes(cv);
+                pdfPages.push(cv.toDataURL('image/jpeg',0.86));
+                pdfSizes.push([cv.width,cv.height,boxes]);
+              });
             });
           });
-        });
-      })(i);
-    }
-    return chain;
-  });
+        })(i);
+      }
+      return chain;
+    });
+  }
 
   var midiP=Promise.resolve(null);
-  if(upFiles.midi){ midiP=readAsArrayBuffer(upFiles.midi).then(function(buf){ return parseMidi(new Uint8Array(buf)); }); }
+  if(mf){
+    midiP=readAsArrayBuffer(mf).then(function(buf){
+      var u8=new Uint8Array(buf);
+      if(isXml) return parseMusicXmlFile(u8, mf.name);
+      return parseMidi(u8);
+    });
+  }
   var audioP=Promise.resolve(null);
   if(upFiles.audio){
     audioP=new Promise(function(res){
@@ -2380,44 +2532,53 @@ function handleUpload(){
     });
   }
   Promise.all([pr,midiP,audioP]).then(function(res){
-    var midi=res[1], abuf=res[2];
+    var mus=res[1], abuf=res[2];
+    if(mus && mus.error) throw new Error(mus.error);
     var pages=[], pw=0, ph=0, sysTotal=0;
     pages.img=[];
     UP.staffs=pdfSizes.map(function(sz){ return sz[2]; });
-    if(!UP.k){
-      /* 자동: 페이지마다 고른 보표 수의 최빈값 */
-      var votes={};
-      pdfSizes.forEach(function(sz){ var kk=autoPerSystem(sz[2]); votes[kk]=(votes[kk]||0)+1; });
-      var bk=1, bn=-1;
-      for(var vk in votes) if(votes[vk]>bn){ bn=votes[vk]; bk=parseInt(vk,10); }
-      UP.k=bk;
+    if(pdfSizes.length){
+      if(!UP.k){
+        /* 자동: 페이지마다 고른 보표 수의 최빈값 */
+        var votes={};
+        pdfSizes.forEach(function(sz){ var kk=autoPerSystem(sz[2]); votes[kk]=(votes[kk]||0)+1; });
+        var bk=1, bn=-1;
+        for(var vk in votes) if(votes[vk]>bn){ bn=votes[vk]; bk=parseInt(vk,10); }
+        UP.k=bk;
+      }
+      for(var i=0;i<pdfPages.length;i++){
+        var sys=groupSystems(pdfSizes[i][2],UP.k);
+        pages.push(sys);
+        pages.img.push(pdfPages[i]);
+        pw=Math.max(pw,pdfSizes[i][0]); ph=Math.max(ph,pdfSizes[i][1]);
+        sysTotal+=sys.length;
+      }
+      if(!sysTotal){ upStatus('악보에서 오선(단)을 찾지 못했어요. 다른 PDF로 시도해 주세요.'); return; }
     }
-    for(var i=0;i<pdfPages.length;i++){
-      var sys=groupSystems(pdfSizes[i][2],UP.k);
-      pages.push(sys);
-      pages.img.push(pdfPages[i]);
-      pw=Math.max(pw,pdfSizes[i][0]); ph=Math.max(ph,pdfSizes[i][1]);
-      sysTotal+=sys.length;
-    }
-    if(!sysTotal){ upStatus('악보에서 오선(단)을 찾지 못했어요. 다른 PDF로 시도해 주세요.'); return; }
     var ytUrl=(document.getElementById('ytUrl').value||'').trim();
     var ytId=ytUrl?ytIdFromUrl(ytUrl):null;
     if(ytUrl&&!ytId){ upStatus('유튜브 주소를 알아보지 못했어요. https://youtu.be/... 형태로 넣어 주세요.'); return; }
-    var tracks=[], totalQ=0, fromMidi=false;
-    if(midi && midi.tracks.length){
-      tracks=midi.tracks; totalQ=midi.totalQ; fromMidi=true;
-      if(midi.tempoUS){ S.bpm=Math.max(40,Math.min(240,Math.round(1e6/midi.tempoUS*30))); }
-    }else{
+    var tracks=[], totalQ=0, fromMidi=false, bars=0, barStart=null, barMeter=null, meterRuns=null;
+    if(mus && mus.tracks && mus.tracks.length){
+      tracks=mus.tracks; totalQ=mus.totalQ; fromMidi=true;
+      if(mus.tempoUS){ S.bpm=Math.max(40,Math.min(240,Math.round(1e6/mus.tempoUS*30))); }
+      if(mus.barStart && mus.barStart.length>1){
+        barStart=mus.barStart; barMeter=mus.barMeter; meterRuns=mus.meterRuns; bars=mus.bars;
+      }
+    }else if(pdfSizes.length){
       totalQ=(sysTotal*S.bps)*4;
     }
-    if(abuf){ totalQ=(sysTotal*S.bps)*4; }
+    if(abuf && pdfSizes.length){ totalQ=(sysTotal*S.bps)*4; }
+    if(!(totalQ>0)){ upStatus('악보나 음원을 읽지 못했어요. 다른 파일로 시도해 주세요.'); return; }
     var src=abuf?'audio':(tracks.length?'synth':(ytId?'youtube':'synth'));
-    var name=(upFiles.pdf.name||'내 악보').replace(/\.pdf$/i,'');
+    var titleFrom=(upFiles.pdf?upFiles.pdf.name:(mf?mf.name:'내 악보'))||'내 악보';
+    var name=titleFrom.replace(/\.(pdf|mid|midi|xml|mxl)$/i,'');
     CUR={
-      mode:'upload', title:name,
-      totalQ:totalQ, totalBars:fromMidi?Math.round(totalQ/4):(sysTotal*S.bps),
-      tracks:tracks, pages:{up:pages}, pw:{up:pw}, ph:{up:ph},
+      mode:'upload', title:name, songId:null, qPerBeat:2,
+      totalQ:totalQ, totalBars:bars||(fromMidi?Math.round(totalQ/4):(sysTotal*S.bps)),
+      tracks:tracks, pages:{up:pages}, pw:{up:pw||3}, ph:{up:ph||4},
       kinds:['up'], src:src, audio:abuf, audioQps:0, barsFromMidi:fromMidi,
+      barStart:barStart, barMeter:barMeter, meterRuns:meterRuns, sysBar:null, scoreDef:null,
       ytId:ytId||null, duration:0
     };
     if(abuf){
@@ -2428,12 +2589,14 @@ function handleUpload(){
     S.q=0;
     buildRhythmData();
     buildScore(); applyCursor(); flushCursor(); updateUI(); savePrefs();
-    var tail=(tracks.length?(' · MIDI '+tracks.length+'트랙'):' · MIDI 없음(연습 모드)')+
+    var tail=(tracks.length?(' · '+(isXml?'MusicXML':'MIDI')+' '+tracks.length+'트랙 '+tracks.reduce(function(a,t){return a+t.notes.length;},0)+'음'):' · 음원 없음(연습 모드)')+
              (abuf?(' · 음원 '+Math.round(abuf.duration)+'초'):'')+
+             (barStart?(' · '+bars+'마디'):'')+
              (src==='youtube'?' · 유튜브 반주':'');
-    upStatus('완료! '+pdfPages.length+'쪽, 단 '+sysTotal+'개'+tail);
+    upStatus('완료! '+(pdfPages.length?pdfPages.length+'쪽, 단 '+sysTotal+'개':'악보 없이 소리 모드')+tail);
     upPanel.classList.remove('on');
     document.getElementById('bpm').value=String(S.bpm);
+    syncSongChips();
     if(src==='youtube'){
       ytCreate(ytId).then(function(){
         try{
@@ -2460,9 +2623,9 @@ function readAsArrayBuffer(file){
 }
 document.getElementById('upGo').addEventListener('click',handleUpload);
 document.getElementById('backBuiltin').addEventListener('click',function(){
-  if(TR.playing) stopPlay(false);
-  useBuiltin(); S.kind='cello'; S.q=0; boundsCache=null; S.adj.up={};
-  buildRhythmData(); buildScore(); applyCursor(); flushCursor(); updateUI();
+  var id=(typeof S.songId==='string'&&SONGS[S.songId])?S.songId:'shost1';
+  S.adj.up={};
+  loadSong(id);
   document.getElementById('settings').classList.remove('on');
   document.getElementById('setBtn').classList.remove('on');
 });
@@ -2548,6 +2711,206 @@ function parseMidi(bytes){
   }
 }
 
+/* ================= MusicXML(.xml / .mxl) ================= */
+/* .mxl = zip 압축파일: META-INF/container.xml이 가리키는 악보(.xml)를 꺼낸다 */
+function zipRead(u8){
+  var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  function u16(o){ return dv.getUint16(o,true); }
+  function u32(o){ return dv.getUint32(o,true); }
+  var eocd=-1;
+  var lo=Math.max(0,u8.length-70000);
+  for(var i=u8.length-22;i>=lo;i--){ if(u32(i)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('압축(.mxl) 파일 구조를 읽지 못했어요');
+  var n=u16(eocd+10), p=u32(eocd+16), out=[];
+  for(var k=0;k<n;k++){
+    if(p+46>u8.length || u32(p)!==0x02014b50) break;
+    var method=u16(p+10), csize=u32(p+20), nlen=u16(p+28), elen=u16(p+30), clen=u16(p+32),
+        lho=u32(p+42);
+    var nm='';
+    for(var j=0;j<nlen;j++) nm+=String.fromCharCode(u8[p+46+j]);
+    out.push({name:nm,method:method,csize:csize,lho:lho});
+    p+=46+nlen+elen+clen;
+  }
+  return out;
+}
+function zipExtract(u8, ent){
+  var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  var nlen=dv.getUint16(ent.lho+26,true), elen=dv.getUint16(ent.lho+28,true);
+  var start=ent.lho+30+nlen+elen;
+  var data=u8.subarray(start, start+ent.csize);
+  if(ent.method===0) return Promise.resolve(data);
+  if(typeof DecompressionStream==='undefined'){
+    return Promise.reject(new Error('이 브라우저에서는 .mxl(압축)을 풀 수 없어요. MusicXML(.xml) 파일로 올려 주세요.'));
+  }
+  var ds=new DecompressionStream('deflate-raw');
+  return new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer()
+    .then(function(b){ return new Uint8Array(b); });
+}
+function parseMusicXmlFile(u8, name){
+  var isZip=(u8[0]===0x50 && u8[1]===0x4b);
+  if(!isZip){
+    return Promise.resolve(parseMusicXml(new TextDecoder('utf-8').decode(u8)));
+  }
+  try{
+    var ents=zipRead(u8);
+    var cont=null, i;
+    for(i=0;i<ents.length;i++) if(/META-INF\/container\.xml$/i.test(ents[i].name)) cont=ents[i];
+    if(!cont) throw new Error('.mxl 안에서 container.xml을 찾지 못했어요');
+    return zipExtract(u8,cont).then(function(cb){
+      var txt=new TextDecoder('utf-8').decode(cb);
+      var m=/full-path\s*=\s*"([^"]+)"/i.exec(txt);
+      var path=m?m[1]:null;
+      var target=null;
+      if(path){ for(var j=0;j<ents.length;j++) if(ents[j].name===path) target=ents[j]; }
+      if(!target){ for(var k2=0;k2<ents.length;k2++) if(/\.(xml|musicxml)$/i.test(ents[k2].name) && !/META-INF/i.test(ents[k2].name)) target=ents[k2]; }
+      if(!target) throw new Error('.mxl 안에 악보(MusicXML) 파일이 없어요');
+      return zipExtract(u8,target).then(function(bb){
+        return parseMusicXml(new TextDecoder('utf-8').decode(bb));
+      });
+    });
+  }catch(e){ return Promise.reject(e); }
+}
+function xmlStepMidi(step,alter,oct){
+  var base={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[String(step||'C').toUpperCase()];
+  if(base===undefined) base=0;
+  return Math.round((parseInt(oct,10)+1)*12 + base + (alter||0));
+}
+function xmlText(el,tag){
+  var x=el.getElementsByTagName(tag)[0];
+  return x?(x.textContent||''):'';
+}
+function parseMusicXml(text){
+  try{
+    var doc=new DOMParser().parseFromString(text,'application/xml');
+    if(doc.getElementsByTagName('parsererror').length) throw new Error('MusicXML 내용을 읽지 못했어요');
+    var partEls=doc.getElementsByTagName('part');
+    if(!partEls.length) throw new Error('MusicXML에 파트(part)가 없어요');
+    /* 파트 이름·악기 */
+    var info={};
+    var sp=doc.getElementsByTagName('score-part');
+    for(var s=0;s<sp.length;s++){
+      var id=sp[s].getAttribute('id');
+      var nm=xmlText(sp[s],'part-name')||'';
+      var snd=xmlText(sp[s],'instrument-sound')||'';
+      info[id]={name:nm,sound:snd};
+    }
+    var parts=[], tempoUS=0, maxBars=0;
+    for(var pi=0;pi<partEls.length;pi++){
+      var part=partEls[pi], pid=part.getAttribute('id')||'';
+      var pinfo=info[pid]||{name:'',sound:''};
+      var div=1, t=0, curMeter=[4,4], notes=[], barStarts=[], meters=[], tempos=[];
+      var pending={}, chordStart=0;
+      var kids=part.children;
+      for(var mi=0;mi<kids.length;mi++){
+        var meas=kids[mi];
+        if(meas.nodeName!=='measure') continue;
+        barStarts.push(t);
+        var meterForBar=curMeter, mc=meas.children;
+        for(var ci=0;ci<mc.length;ci++){
+          var el=mc[ci], tag=el.nodeName;
+          if(tag==='attributes'){
+            var dEl=el.getElementsByTagName('divisions')[0];
+            if(dEl){ var dv2=parseFloat(dEl.textContent); if(dv2>0) div=dv2; }
+            var tsEl=el.getElementsByTagName('time')[0];
+            if(tsEl){
+              var bEl=tsEl.getElementsByTagName('beats')[0], btEl=tsEl.getElementsByTagName('beat-type')[0];
+              if(bEl&&btEl){ curMeter=[parseInt(bEl.textContent,10)||4, parseInt(btEl.textContent,10)||4]; meterForBar=curMeter; }
+            }
+          }else if(tag==='direction'||tag==='sound'){
+            var sEl=(tag==='sound')?el:el.getElementsByTagName('sound')[0];
+            if(sEl && sEl.getAttribute('tempo')){
+              var tp=parseFloat(sEl.getAttribute('tempo'));
+              if(tp>0) tempos.push(Math.round(6e7/tp));
+            }
+          }else if(tag==='backup'||tag==='forward'){
+            var du=parseFloat(xmlText(el,'duration'))||0;
+            t += (tag==='backup'? -du : du)/div;
+          }else if(tag==='note'){
+            var isChord=el.getElementsByTagName('chord').length>0;
+            var isRest=el.getElementsByTagName('rest').length>0;
+            var isGrace=el.getElementsByTagName('grace').length>0;
+            var durQ=(parseFloat(xmlText(el,'duration'))||0)/div;
+            var voice=(xmlText(el,'voice')||'1').trim();
+            var stQ=isChord?chordStart:t;
+            if(!isChord) chordStart=t;
+            if(!isRest && !isGrace){
+              var pEl=el.getElementsByTagName('pitch')[0];
+              if(pEl){
+                var step=xmlText(pEl,'step')||'C';
+                var altEl=pEl.getElementsByTagName('alter')[0];
+                var alter=altEl?parseFloat(altEl.textContent)||0:0;
+                var oct=parseInt(xmlText(pEl,'octave'),10);
+                if(!isFinite(oct)) oct=4;
+                var midi=xmlStepMidi(step,alter,oct);
+                var velEl=el.getElementsByTagName('velocity')[0];
+                var vel=velEl?(parseInt(velEl.textContent,10)||80):80;
+                var ties=[], tieEls=el.getElementsByTagName('tie');
+                for(var ti=0;ti<tieEls.length;ti++) ties.push(tieEls[ti].getAttribute('type'));
+                var key=voice+':'+midi;
+                if(ties.indexOf('stop')>=0 && pending[key]!==undefined){
+                  notes[pending[key]][1]+=durQ;
+                  if(ties.indexOf('start')<0) delete pending[key];
+                }else{
+                  notes.push([stQ,durQ,midi,Math.max(1,Math.min(127,vel))]);
+                  if(ties.indexOf('start')>=0) pending[key]=notes.length-1;
+                  else delete pending[key];
+                }
+              }
+            }
+            if(!isChord) t+=durQ;
+          }
+        }
+        meters.push(meterForBar.slice());
+      }
+      var endQ=t;
+      if(tempos.length && !tempoUS) tempoUS=tempos[0];
+      notes.sort(function(a,b){ return a[0]-b[0] || a[2]-b[2]; });
+      maxBars=Math.max(maxBars,barStarts.length);
+      parts.push({name:pinfo.name||('파트 '+(pi+1)), sound:pinfo.sound||'',
+                  notes:notes, barStarts:barStarts, meters:meters, endQ:endQ});
+    }
+    /* 파트 → 솔로/반주 */
+    var withNotes=parts.filter(function(p){ return p.notes.length>0; });
+    if(!withNotes.length) throw new Error('MusicXML에 음표가 없어요');
+    var soloIdx=-1;
+    for(var q=0;q<withNotes.length;q++){
+      var nm2=(withNotes[q].name+' '+withNotes[q].sound).toLowerCase();
+      if(/cello|violoncello|violin|viola|contrabass|double bass|bassoon|horn|flute|oboe|trumpet|sax/.test(nm2)){ soloIdx=q; break; }
+    }
+    if(soloIdx<0){
+      soloIdx=0;
+      for(var q2=1;q2<withNotes.length;q2++) if(withNotes[q2].notes.length>withNotes[soloIdx].notes.length) soloIdx=q2;
+    }
+    var others=withNotes.length-1;
+    var tracks=withNotes.map(function(p,i){
+      var k=(i===soloIdx)?'solo':'piano';
+      var w=(k==='solo')?1.0:Math.min(2.2, 1.1/Math.sqrt(Math.max(1,others)));
+      return {k:k, n:p.name||(k==='solo'?'솔로':'반주'), w:w, notes:p.notes};
+    });
+    /* 마디 지도 — 가장 많은 파트 기준 */
+    var main=withNotes[soloIdx];
+    var totalQ=0;
+    for(var z=0;z<withNotes.length;z++) totalQ=Math.max(totalQ, withNotes[z].endQ);
+    if(!(totalQ>0)) totalQ=main.endQ||1;
+    var barStart=main.barStarts.slice();
+    if(!barStart.length) barStart=[0];
+    if(barStart[0]>0) barStart.unshift(0);
+    if(barStart[barStart.length-1]<totalQ-1e-6) barStart.push(totalQ);
+    var bars=barStart.length-1;
+    var barMeter=[], meterRuns=[];
+    for(var bi=0;bi<bars;bi++){
+      var mm=main.meters[bi]||[4,4];
+      barMeter.push([mm[0],mm[1]]);
+      var last=meterRuns[meterRuns.length-1];
+      if(!last || last[1]!==mm[0] || last[2]!==mm[1]) meterRuns.push([bi+1,mm[0],mm[1]]);
+    }
+    return {tracks:tracks, totalQ:totalQ, tempoUS:tempoUS, bars:bars,
+            barStart:barStart, barMeter:barMeter, meterRuns:meterRuns};
+  }catch(e){
+    return {tracks:[],totalQ:0,tempoUS:0,error:e.message};
+  }
+}
+
 /* ================= 악기 선택 ================= */
 function setInst(inst){
   if(!INSTR[inst]) return;
@@ -2582,6 +2945,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-a4]'),function(x){
   x.classList.toggle('on', parseInt(x.getAttribute('data-a4'),10)===S.a4);
 });
 setInst(S.inst);
+syncSongChips();
 buildRhythmData();
 buildScore();
 applyCursor();
@@ -2595,9 +2959,58 @@ function sine(freq,sr,n,amp,noise){
   }
   return b;
 }
+function bachSelfTest(check){
+  var data=window.BACH3, s=window.BACH3_SYNC;
+  check(!!data && !!data.tracks && data.tracks.length===1,'바흐: 음원 데이터 있음 (솔로 트랙 1개)');
+  var tr=null;
+  for(var i=0;i<CUR.tracks.length;i++) if(CUR.tracks[i].k==='solo') tr=CUR.tracks[i];
+  check(!!tr,'바흐: 첼로 솔로 트랙');
+  if(!tr) return;
+  check(tr.notes.length>950 && tr.notes.length<1100,'바흐: 음표 수 '+tr.notes.length);
+  var first=[];
+  for(var j=0;j<8;j++) first.push(tr.notes[j][2]);
+  check(first.join(',')==='60,59,57,55,53,52,50,48','바흐 1마디 하행 스케일 C4-B3-A3-G3-F3-E3-D3-C3 ('+first.join(',')+')');
+  var bar1=[];
+  for(var k=0;k<tr.notes.length && tr.notes[k][0]<3-1e-9;k++) bar1.push(tr.notes[k][2]);
+  check(bar1.join(',')==='60,59,57,55,53,52,50,48,43,40,43','바흐 1마디 전체 C4…C3-G2-E2-G2 ('+bar1.join(',')+')');
+  check(Math.abs(tr.notes[0][0])<1e-9,'바흐: 1마디 1박(q=0)에서 바로 시작');
+  check(s.totalBars===88 && Math.abs(s.totalQ-264)<1e-9,'바흐: 3/4박자 88마디 = 264 4분음표');
+  var mOK=true, b;
+  for(b=1;b<=88;b++){ var m=meterAtBar(b); if(m[0]!==3||m[1]!==4) mOK=false; }
+  check(mOK,'바흐: 모든 마디 3/4');
+  var bsOK=true;
+  for(b=1;b<=88;b++){ if(Math.abs(CUR.barStart[b-1]-3*(b-1))>1e-9) bsOK=false; }
+  check(bsOK,'바흐: 마디 시작 시각 = 3·(마디−1) 4분음표');
+  check(CUR.pages.cello.length===2 && sysList.length===23,'바흐: 악보 2쪽 · 단 23개 (11+12)');
+  var sb=CUR.sysBar||[];
+  check(sb.length===24 && sb[0]===1 && sb[sb.length-1]===89 && sysList.length===23,'바흐: 단–마디 지도 23단 · 마디 1~88');
+  var lastTr=tr.notes[tr.notes.length-1];
+  check(Math.abs(lastTr[0]-261)<1e-9,'바흐: 마지막 화음이 88마디(261박)에 있음');
+  var rt=[1,8,16,32,40,52,60,75,84,88], rtOK=true, rtMsg='';
+  for(var r=0;r<rt.length;r++){
+    var back=barAtQ(qOfBarF(rt[r],0));
+    if(back.bar!==rt[r]||back.frac>0.001){ rtOK=false; rtMsg=' 마디 '+rt[r]+'→'+back.bar; }
+  }
+  check(rtOK,'바흐: 마디→시각→마디 왕복'+rtMsg);
+  var si=sysIndexOfBar(1), si2=sysIndexOfBar(44), si3=sysIndexOfBar(84);
+  check(si===0 && si2===12 && si3===22,'바흐: 1마디=1단째 · 44마디=13단째 · 84마디=23단째');
+  var mBak=MET.meter; MET.meter='auto';
+  var bi=songBeatInfo(qOfBarF(1,0));
+  check(bi.n===3 && Math.abs(bi.beatQ-1)<1e-9,'바흐 곡 자동 메트로놈: 1마디 3박(쿵짝짝)');
+  var ci=countInPlan(0);
+  check(ci.n===6 && ci.bpb===3,'바흐 예비박 2마디 = 6박 (1 2 3 / 1 2 3)');
+  var acc=defaultAcc('3/4',3,true);
+  check(acc.join(',')==='3,1,2','바흐 강약 패턴 3/4 = 강·약·약 ('+acc.join(',')+')');
+  MET.meter=mBak;
+  var at69=264/(69/60);
+  check(Math.abs(at69-229)<6,'바흐 BPM 69(4분음표) 전체 길이 '+at69.toFixed(0)+'초');
+}
 function runSelfTest(){
   var out=[], pass=0, fail=0;
   function check(cond,line){ out.push((cond?'PASS ':'FAIL ')+line); if(cond) pass++; else fail++; }
+  var prevSong=(CUR&&CUR.songId&&SONGS[CUR.songId])?CUR.songId:'shost1';
+  var prevBpm=S.bpm, prevQ=S.q, prevKind=S.kind;
+  if(!(CUR&&CUR.mode==='builtin'&&CUR.songId==='shost1')) loadSong('shost1',{silent:true});
 
   var sr=44100, n=8192, A=442;
   var cases=[
@@ -2882,14 +3295,60 @@ function runSelfTest(){
         testMidi.tracks[0].notes[0][2]===60 && Math.abs(testMidi.totalQ-0.2)<0.01,
         'MIDI 파서: 음 1개(60번), 길이 '+(testMidi.totalQ||0).toFixed(2)+'4분음표, 템포 '+(testMidi.tempoUS||0)+'us');
 
+  /* ── 바흐 3번 프렐류드 ── */
+  try{
+    loadSong('bach3',{silent:true});
+    bachSelfTest(check);
+  }catch(e){ check(false,'바흐: 점검 중 오류 '+(e&&e.message)); }
+
+  /* MusicXML 파서 단위 점검 (3/4·2마디·음 3개) */
+  var xmlTest='<score-partwise version="3.1"><part-list><score-part id="P1">'+
+    '<part-name>Cello</part-name></score-part></part-list><part id="P1">'+
+    '<measure number="1"><attributes><divisions>2</divisions>'+
+    '<time><beats>3</beats><beat-type>4</beat-type></time>'+
+    '<clef><sign>F</sign><line>4</line></clef></attributes>'+
+    '<note><pitch><step>C</step><octave>3</octave></pitch><duration>2</duration><voice>1</voice></note>'+
+    '<note><pitch><step>D</step><octave>3</octave></pitch><duration>2</duration><voice>1</voice></note>'+
+    '<note><rest/><duration>2</duration><voice>1</voice></note>'+
+    '</measure>'+
+    '<measure number="2"><note><pitch><step>E</step><octave>3</octave></pitch><duration>6</duration><voice>1</voice></note></measure>'+
+    '</part></score-partwise>';
+  try{
+    var mx=parseMusicXml(xmlTest);
+    check(mx.tracks.length===1 && mx.tracks[0].k==='solo','MusicXML: 파트 1개 → 솔로 트랙');
+    check(mx.tracks[0].notes.map(function(n){return n[2];}).join(',')==='48,50,52','MusicXML: 음높이 C3-D3-E3 ('+mx.tracks[0].notes.map(function(n){return n[2];}).join(',')+')');
+    check(Math.abs(mx.totalQ-6)<1e-9 && mx.bars===2,'MusicXML: 2마디 6 4분음표 ('+mx.totalQ+' · '+mx.bars+'마디)');
+    check(mx.barMeter.length===2 && mx.barMeter[0][0]===3 && mx.barMeter[1][1]===4,'MusicXML: 마디 박자 3/4');
+    check(Math.abs(mx.barStart[1]-3)<1e-9 && Math.abs(mx.barStart[2]-6)<1e-9,'MusicXML: 마디 시작 0·3·6박');
+    var mx2=parseMusicXml(xmlTest.replace('<part-name>Cello</part-name>','<part-name>Piano</part-name>'));
+    check(mx2.tracks[0].k==='solo','MusicXML: 파트 1개면 악기명 관계없이 솔로');
+    var bad=parseMusicXml('<notxml');
+    check(!!bad.error,'MusicXML: 깨진 파일은 오류로 안내');
+  }catch(e2){
+    check(false,'MusicXML 점검 중 오류 '+(e2&&e2.message));
+  }
+  /* 프로필: 원래 곡으로 복귀 */
+  try{
+    loadSong(prevSong,{silent:true});
+    if(CUR&&CUR.kinds&&CUR.kinds.indexOf(prevKind)>=0) S.kind=prevKind;
+    S.bpm=prevBpm; S.q=Math.min(prevQ,CUR.totalQ);
+    boundsCache=null; rebuildSystems(); buildScore(); applyCursor(); flushCursor(); updateUI();
+  }catch(e3){}
+
   out.unshift('결과: PASS '+pass+' / FAIL '+fail);
   var el=document.getElementById('selftest');
   el.classList.add('on');
   el.textContent=out.join('\n');
 
   var paths=[];
-  for(var p=0;p<SCORES.cello.n;p++) paths.push(SCORES.cello.prefix+('0'+(p+1)).slice(-2)+'.webp');
-  for(var p2=0;p2<SCORES.piano.n;p2++) paths.push(SCORES.piano.prefix+('0'+(p2+1)).slice(-2)+'.webp');
+  Object.keys(SONGS).forEach(function(id){
+    var sc=SONGS[id].scores||{};
+    Object.keys(sc).forEach(function(kind){
+      var def=sc[kind];
+      if(!def||!def.n) return;
+      for(var p=0;p<def.n;p++) paths.push(def.prefix+('0'+(p+1)).slice(-2)+'.webp');
+    });
+  });
   var okCount=0, bad=[], done=0;
   paths.forEach(function(src){
     var im=new Image();
