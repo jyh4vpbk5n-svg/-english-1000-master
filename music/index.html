@@ -422,7 +422,7 @@ function makeNoise(ctx,dur){
 function makeEngine(ctx){
   var E={ctx:ctx,waves:{}};
   E.comp=ctx.createDynamicsCompressor();
-  E.comp.threshold.value=-20; E.comp.knee.value=22; E.comp.ratio.value=3.2;
+  E.comp.threshold.value=-8; E.comp.knee.value=8; E.comp.ratio.value=2.2;
   E.comp.attack.value=0.004; E.comp.release.value=0.28;
   E.master=ctx.createGain(); E.master.gain.value=0.9;
   E.comp.connect(E.master); E.master.connect(ctx.destination);
@@ -430,8 +430,8 @@ function makeEngine(ctx){
   E.hp=ctx.createBiquadFilter(); E.hp.type='highpass'; E.hp.frequency.value=36; E.hp.Q.value=0.5;
   E.hp.connect(E.comp);
 
-  E.pBus=ctx.createGain(); E.pBus.gain.value=0.85; E.pBus.connect(E.hp);
-  E.sBus=ctx.createGain(); E.sBus.gain.value=0.95; E.sBus.connect(E.hp);
+  E.pBus=ctx.createGain(); E.pBus.gain.value=1.7; E.pBus.connect(E.hp);
+  E.sBus=ctx.createGain(); E.sBus.gain.value=1.0; E.sBus.connect(E.hp);
 
   E.rev=ctx.createConvolver(); E.rev.buffer=makeIR(ctx,1.7,2.6);
   E.wet=ctx.createGain(); E.wet.gain.value=0.45;
@@ -460,9 +460,9 @@ function audio(){
 function applyVolumes(){
   if(!AE) return;
   var t=AE.ctx.currentTime;
-  AE.master.gain.setTargetAtTime(Math.max(0.0001,S.vol/100*0.95), t, 0.05);
-  AE.sBus.gain.setTargetAtTime(Math.max(0.0001,Math.pow(S.soloVol/100,1.3)*1.2), t, 0.05);
-  AE.pBus.gain.setTargetAtTime(Math.max(0.0001,Math.pow(S.accVol/100,1.3)*1.05), t, 0.05);
+  AE.master.gain.setTargetAtTime(Math.max(0.0001,S.vol/100*1.55), t, 0.05);
+  AE.sBus.gain.setTargetAtTime(Math.max(0.0001,Math.pow(S.soloVol/100,1.3)*1.15), t, 0.05);
+  AE.pBus.gain.setTargetAtTime(Math.max(0.0001,Math.pow(S.accVol/100,1.3)*1.95), t, 0.05);
   AE.tune.offset.setTargetAtTime(1200*Math.log2(S.a4/440), t, 0.02);
 }
 function trackVoice(E,kind,startT,endT,oscs,gains){
