@@ -334,7 +334,8 @@ function tick(t){
 }
 function startPlay(){
   var y=barY();
-  if(y < wrap.scrollTop+16 || y > wrap.scrollTop+wrap.clientHeight-70){ anchorFromView(); }
+  if(y < wrap.scrollTop-2 || y > wrap.scrollTop+wrap.clientHeight-50){ anchorFromView(); }
+  placeBar();
   keepBarAtAnchor();
   S.playing=true; lastT=0;
   document.getElementById('play').classList.remove('paused');
@@ -470,10 +471,10 @@ function setKind(k){
 document.getElementById('setBtn').addEventListener('click',function(){
   var s=document.getElementById('settings');
   var on=!s.classList.contains('on');
-  if(on) document.getElementById('tuner').classList.remove('on');
+  if(on){ document.getElementById('tuner').classList.remove('on'); document.getElementById('tunerBtn').classList.remove('on'); }
   s.classList.toggle('on',on);
   this.classList.toggle('on',on);
-  setTimeout(function(){ if(!S.playing){ anchorFromView(); keepBarAtAnchor(); } },60);
+  setTimeout(function(){ if(!S.playing){ anchorFromView(); placeBar(); keepBarAtAnchor(); } else { placeBar(); keepBarAtAnchor(); } },60);
 });
 document.getElementById('bpm').addEventListener('input',function(){
   var v=parseInt(this.value,10);
@@ -641,6 +642,8 @@ function startTuner(){
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     tVerdict.textContent='마이크를 쓸 수 없는 브라우저예요'; return;
   }
+  document.getElementById('settings').classList.remove('on');
+  document.getElementById('setBtn').classList.remove('on');
   tVerdict.className='tverdict idle';
   tVerdict.textContent='마이크를 준비하는 중…';
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
@@ -663,17 +666,20 @@ function startTuner(){
   })
   .catch(function(err){
     S.tuner=false;
+    document.getElementById('settings').classList.remove('on');
+    document.getElementById('setBtn').classList.remove('on');
     document.getElementById('tuner').classList.add('on');
     document.getElementById('tunerBtn').classList.add('on');
     tVerdict.className='tverdict idle';
     if(err && (err.name==='NotAllowedError'||err.name==='SecurityError')){
-      tVerdict.textContent='마이크 권한이 꺼져 있어요. 아이폰 설정 → Safari → 마이크를 켜 주세요.';
+      tVerdict.textContent='마이크 사용이 허락되지 않았어요. 주소창의 마이크 허용을 켜거나, 아이폰 설정 → Safari → 마이크를 확인해 주세요.';
     }else if(err && err.name==='NotFoundError'){
-      tVerdict.textContent='마이크를 찾지 못했어요.';
+      tVerdict.textContent='마이크를 찾지 못했어요. 이어폰 마이크가 있으면 연결해 보세요.';
     }else{
-      tVerdict.textContent='마이크를 열지 못했어요. 악보는 그대로 쓸 수 있어요.';
+      tVerdict.textContent='마이크를 열지 못했어요. 악보와 재생은 그대로 쓸 수 있어요.';
     }
     document.getElementById('micBtn').textContent='다시 시도';
+    setTimeout(function(){ placeBar(); keepBarAtAnchor(); },80);
   });
 }
 function stopTuner(){
@@ -751,7 +757,7 @@ document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible' && (S.playing||S.tuner)) requestWake();
 });
 window.addEventListener('resize',function(){
-  setTimeout(function(){ placeBar(); if(!S.playing){ anchorFromView(); keepBarAtAnchor(); } },80);
+  setTimeout(function(){ if(!S.playing){ anchorFromView(); } placeBar(); keepBarAtAnchor(); },80);
 });
 
 /* ================= 시작 ================= */
