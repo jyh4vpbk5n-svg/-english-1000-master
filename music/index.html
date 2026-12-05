@@ -1764,7 +1764,7 @@ function handleUpload(){
   });
 
   var midiP=Promise.resolve(null);
-  if(upFiles.midi){ midiP=readAsArrayBuffer(upFiles.midi).then(parseMidi); }
+  if(upFiles.midi){ midiP=readAsArrayBuffer(upFiles.midi).then(function(buf){ return parseMidi(new Uint8Array(buf)); }); }
   var audioP=Promise.resolve(null);
   if(upFiles.audio){
     audioP=new Promise(function(res){
