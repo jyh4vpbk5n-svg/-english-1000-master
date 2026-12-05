@@ -251,7 +251,8 @@ function playKey(key, rate=1, onDone){
   if(!a){ a = new Audio("audio/"+file); a.preload="auto"; players[file]=a; }
   stopAllAudio();
   const my = playToken;
-  const endAt = start + dur + 0.04;
+  const seekStart = Math.max(0, start - 0.08);
+  const endAt = start + dur + 0.07;
   const finish = () => {
     clearTimeout(a._stop);
     a.ontimeupdate = null;
@@ -272,13 +273,13 @@ function playKey(key, rate=1, onDone){
         const p = a.play();
         if(p && p.then) p.then(()=>{ try{ a.playbackRate = rate; }catch(e){} }).catch(()=>{});
         clearTimeout(a._stop);
-        a._stop = setTimeout(finish, (dur*1000)/rate + 700);
+        a._stop = setTimeout(finish, ((endAt - seekStart)*1000)/rate + 700);
       };
-      if (Math.abs(a.currentTime - start) > 0.05) {
+      if (Math.abs(a.currentTime - seekStart) > 0.04) {
         a.addEventListener("seeked", startPlay, {once:true});
-        a.currentTime = start;
+        a.currentTime = seekStart;
       } else {
-        a.currentTime = start;
+        a.currentTime = seekStart;
         startPlay();
       }
     }catch(e){}
