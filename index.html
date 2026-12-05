@@ -192,12 +192,67 @@
   .item .dot{width:18px;height:18px;border-radius:6px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;flex:0 0 auto}
   .item.on .dot{background:var(--accent);border-color:var(--accent);color:#fff}
   .item.on b{color:var(--accent)}
+  /* ---- 코인 저금통 & 꾸미기 상점 ---- */
+  .coin{margin-left:auto;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);
+    border-radius:999px;padding:7px 11px;cursor:pointer;box-shadow:var(--shadow);color:var(--ink);font-size:13px;font-weight:800}
+  .coin .pg{font-size:9.5px;color:var(--muted);font-weight:700;font-family:'JetBrains Mono',monospace}
+  .coin.bump{animation:coinbump .45s ease}
+  @keyframes coinbump{0%,100%{transform:scale(1)}40%{transform:scale(1.14)}}
+  .pigpop{position:fixed;inset:0;z-index:86;display:flex;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;transition:opacity .2s;background:rgba(14,18,28,.28)}
+  .pigpop.on{opacity:1}
+  .pp-stage{position:relative;width:min(260px,78vw);height:232px;border-radius:28px;background:rgba(255,255,255,.96);
+    box-shadow:0 18px 50px rgba(20,26,40,.35);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    padding:16px;overflow:hidden}
+  @media (prefers-color-scheme: dark){ .pp-stage{background:#232838} }
+  .pigpop.on .pp-stage{animation:ppin .32s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes ppin{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  .pp-pig{font-size:64px;line-height:1;animation:pigwig .42s ease-in-out 3;filter:drop-shadow(0 6px 10px rgba(240,90,120,.35))}
+  @keyframes pigwig{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) translateY(-4px)}}
+  .pp-amt{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-family:Jua;font-size:26px;color:#F59F00;
+    animation:amtup 2s ease-out forwards}
+  @keyframes amtup{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
+  .pp-coin{position:absolute;top:-10px;font-size:19px;animation:coinf 1.1s ease-in forwards}
+  @keyframes coinf{0%{opacity:0;transform:translateY(-12px) scale(.6)}20%{opacity:1}100%{opacity:1;transform:translateY(150px) scale(1)}}
+  .pp-txt{margin-top:8px;font-size:11.5px;font-weight:800;color:var(--muted)}
+  .coincard{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:12px;padding:11px 12px;
+    border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+  .coinbig{font-family:Jua;font-size:19px}
+  .wornlist{display:grid;gap:6px;margin-top:8px}
+  .wornrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);
+    border-radius:12px;padding:8px 11px;font-size:12.5px;color:var(--muted);cursor:pointer}
+  .wornrow b{margin-left:auto;color:var(--ink);font-size:12.5px}
+  .wornrow .go{color:var(--accent);font-size:15px}
+  .cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;margin-top:10px;-webkit-overflow-scrolling:touch}
+  .cats::-webkit-scrollbar{display:none}
+  .cat{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;
+    padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer}
+  .cat.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .shopgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .sitem{border:1.5px solid var(--line);background:var(--card);border-radius:18px;padding:9px 9px 11px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;align-items:center;text-align:center}
+  .sitem.on{border-color:var(--accent);background:var(--accent-soft)}
+  .sprev{height:104px;display:flex;align-items:flex-end;justify-content:center}
+  .sname{font-size:12px;font-weight:800;margin-top:4px;line-height:1.3}
+  .sprice{font-size:11px;color:var(--muted);font-weight:700;margin-top:2px}
+  .xmas{font-size:12px}
+  .ibtn{margin-top:7px;width:100%;border:0;border-radius:10px;padding:7px 6px;font-size:11.5px;font-weight:800;cursor:pointer;
+    background:var(--paper);color:var(--ink)}
+  .ibtn.on{background:var(--accent);color:#fff}
+  .ibtn.own{background:var(--accent-soft);color:var(--accent)}
+  .ibtn.buy{background:var(--green);color:#fff}
+  .ibtn.no{background:var(--line);color:var(--muted)}
+  .coinline{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:6px}
+  .cdots{display:flex;gap:3px}
+  .cdots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block}
+  .cdots i.on{background:var(--amber)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <div class="logo">슈퍼<b>보카</b><small>하루 30단어 · 3단계 미션</small></div>
+    <button class="coin" id="coinChip" onclick="go('shop')" aria-label="코인 저금통과 상점">🐷 <b id="coinBal">0</b><span class="pg" id="coinProg">0/3</span></button>
     <button class="me" id="meBtn">
       <span id="meAvatar"></span>
       <span><span class="nm" id="meName">내 캐릭터</span><span class="lv" id="meLv">Lv.1 새싹</span></span>
@@ -215,6 +270,13 @@
   <div class="sub" id="praiseSub"></div>
   <div class="btnrow" style="margin-top:20px;max-width:320px;width:100%">
     <button class="btn primary" onclick="closePraise()">확인</button>
+  </div>
+</div>
+<div class="pigpop" id="pigpop" aria-hidden="true">
+  <div class="pp-stage" id="ppStage">
+    <div class="pp-amt">+30</div>
+    <div class="pp-pig">🐷</div>
+    <div class="pp-txt">저금통에 동전이 쨍그랑!</div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -272,7 +334,8 @@ const state = {
   listening: false,
   listenKind: null,
   afterPraise: null,
-  pendingLevel: null
+  pendingLevel: null,
+  shopCat: "outfit"
 };
 
 /* ================= 음성 ================= */
@@ -410,12 +473,15 @@ function setGender(g){
 }
 function setName(v){ ls.set("sb_name", (v||"").trim()); render(); }
 
-function avatarSvg(g, lv, size){
+function avatarSvg(g, lv, size, lookOverride){
   const w = size || 120, h = Math.round(w*1.25);
   const girl = g === "girl";
   const skin = "#FFD9B8", skinD = "#E8B08A", hair = girl ? "#4A3B32" : "#2F2A26";
   const shirt = ["#79A7E8","#6C8BE0","#4C6FD6","#3A53B8","#26398F"][Math.max(0,Math.min(4,lv-1))];
   const pants = "#3B4252";
+  const look = lookOverride || equippedLook();
+  const itemOf = (cat) => (look[cat] && ITEMS[look[cat]] && ITEMS[look[cat]].cat === cat) ? ITEMS[look[cat]] : null;
+  const art = (cat) => { const it = itemOf(cat); return it ? it.art : ""; };
   const spark = lv>=5 ? `
     <g opacity=".9">
       <circle cx="60" cy="70" r="52" fill="#FFE9A8" opacity=".18"/>
@@ -470,12 +536,269 @@ function avatarSvg(g, lv, size){
   const trophy = lv>=5 ? `<g><rect x="92" y="86" width="14" height="12" rx="3" fill="#FFD43B" stroke="#B08900" stroke-width="1.2"/>
       <path d="M92 88 q-8 4 0 8 M106 88 q8 4 0 8" stroke="#B08900" stroke-width="2" fill="none"/>
       <rect x="96" y="98" width="6" height="6" fill="#B08900"/><rect x="92" y="104" width="14" height="4" rx="2" fill="#B08900"/></g>` : "";
+  const outfitArt = art("outfit") || (hoodie + blazer + tie);
+  const hatArt = art("hat") || (cap + crown);
+  const swordArt = art("sword");
   return `<svg width="${w}" height="${h}" viewBox="0 0 120 150" aria-label="캐릭터">
-    ${spark}${cape}${legs}${body}${hoodie}${blazer}${tie}${bag}${arms}${head}
-    ${girl?hairGirl:hairBoy}${face}${glasses}${headset}${cap}${crown}${trophy}
+    ${spark}${art("cape") || cape}${legs}${art("shoes")}${body}${outfitArt}${art("belt")}${bag}${arms}${swordArt}
+    ${head}${girl?hairGirl:hairBoy}${face}${art("earring")}${art("glasses")}${art("necklace")}${headset}${hatArt}
+    ${swordArt ? "" : trophy}
   </svg>`;
 }
 function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
+
+/* ================= 코인 저금통 ================= */
+const COIN_STEP = 3;        // 해결한 문제 3개마다
+const COIN_EACH = 10;       // 문제 1개 = 10코인 (3개 = 30코인)
+function coinBal(){ return Math.max(0, Math.floor(+(ls.get("coin") || 0))); }
+function coinProg(){ return Math.max(0, Math.min(COIN_STEP - 1, Math.floor(+(ls.get("coin_prog") || 0)))); }
+function coinSeen(){
+  const v = ls.getJSON("coin_seen", null);
+  if (!v || v.d !== today() || !v.k) return {d: today(), k:{}};
+  return v;
+}
+function renderCoinChip(){
+  const b = document.getElementById("coinBal");
+  if (b) b.textContent = String(coinBal());
+  const p = document.getElementById("coinProg");
+  if (p) p.textContent = coinProg() + "/" + COIN_STEP;
+}
+function bumpChip(){
+  const chip = document.getElementById("coinChip");
+  if (!chip) return;
+  chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump");
+}
+let coinAC = null;
+function coinSound(){
+  if (muted()) return;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC){ playKey("sfx_ding"); return; }
+    if (!coinAC) coinAC = new AC();
+    if (coinAC.state === "suspended" && coinAC.resume){ try{ coinAC.resume(); }catch(e){} }
+    const t0 = coinAC.currentTime + 0.02;
+    const seq = [[1318.5, 0, "triangle", 0.14], [1760, 0.07, "sine", 0.12], [2637, 0.14, "sine", 0.09]];
+    seq.forEach(function(n){
+      const o = coinAC.createOscillator(), g = coinAC.createGain();
+      o.type = n[2];
+      o.frequency.setValueAtTime(n[0], t0 + n[1]);
+      g.gain.setValueAtTime(0.0001, t0 + n[1]);
+      g.gain.exponentialRampToValueAtTime(n[3], t0 + n[1] + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + 0.34);
+      o.connect(g); g.connect(coinAC.destination);
+      o.start(t0 + n[1]); o.stop(t0 + n[1] + 0.4);
+    });
+  }catch(e){ try{ playKey("sfx_ding"); }catch(e2){} }
+}
+function piggyDrop(amount){
+  const el = document.getElementById("pigpop");
+  if (el){
+    const amt = el.querySelector(".pp-amt");
+    if (amt) amt.textContent = "+" + amount;
+    const stage = document.getElementById("ppStage");
+    if (stage){
+      stage.querySelectorAll(".pp-coin").forEach(function(n){ n.remove(); });
+      for (let i=0;i<7;i++){
+        const c = document.createElement("span");
+        c.className = "pp-coin";
+        c.textContent = "🪙";
+        c.style.left = (16 + Math.random()*66) + "%";
+        c.style.animationDelay = (Math.random()*0.5).toFixed(2) + "s";
+        stage.appendChild(c);
+      }
+    }
+    el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
+    clearTimeout(window._ppt);
+    window._ppt = setTimeout(function(){ el.classList.remove("on"); }, 2200);
+  }
+  coinSound();
+  bumpChip();
+}
+/* 문제 하나를 해결했다고 알린다. 3개째면 코인을 넣고 저금통을 띄운다. */
+function coinSolve(key){
+  const s = coinSeen();
+  if (s.k[key]) return false;
+  s.k[key] = 1;
+  ls.setJSON("coin_seen", s);
+  const p = coinProg() + 1;
+  if (p >= COIN_STEP){
+    ls.set("coin_prog", "0");
+    ls.set("coin", String(coinBal() + COIN_STEP * COIN_EACH));
+    renderCoinChip();
+    piggyDrop(COIN_STEP * COIN_EACH);
+    return true;
+  }
+  ls.set("coin_prog", String(p));
+  renderCoinChip();
+  return false;
+}
+
+/* ================= 꾸미기 아이템 ================= */
+const SHOP_CATS = [
+  {k:"outfit",   n:"옷",     i:"👕"},
+  {k:"shoes",    n:"신발",   i:"👟"},
+  {k:"glasses",  n:"안경",   i:"👓"},
+  {k:"hat",      n:"모자",   i:"🎩"},
+  {k:"necklace", n:"목걸이", i:"📿"},
+  {k:"earring",  n:"귀걸이", i:"💎"},
+  {k:"sword",    n:"검·소품", i:"⚔️"},
+  {k:"belt",     n:"벨트",   i:"🎗️"},
+  {k:"cape",     n:"망토",   i:"🦸"}
+];
+const SHOP = {
+  outfit: [
+    {id:"outfit_base", n:"레벨 기본 옷", p:0, art:""},
+    {id:"outfit_tee", n:"기본 티셔츠", p:0, art:'<rect x="40" y="70" width="40" height="42" rx="13" fill="#6C8BE0"/><path d="M60 84 l2 4 4.4 .6 -3.2 3.1 .8 4.4 -4 -2.1 -4 2.1 .8 -4.4 -3.2 -3.1 4.4 -.6z" fill="#FFFFFF" opacity=".9"/>'},
+    {id:"outfit_hoodie", n:"기본 후드", p:0, art:'<path d="M40 70 q20 -12 40 0 q3 9 -6 10 q-14 -6 -28 0 q-9 -1 -6 -10z" fill="#5C7CFA"/><path d="M56 80 v10 M64 80 v10" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><rect x="50" y="97" width="20" height="10" rx="4" fill="#4C6EF5" opacity=".5"/>'},
+    {id:"outfit_suit", n:"정장", p:80, art:'<rect x="40" y="70" width="40" height="42" rx="13" fill="#2F3A56"/><path d="M60 70 l-10 13 10 9 10 -9z" fill="#FFFFFF"/><path d="M54 78 l-7 32 M66 78 l7 32" stroke="#1E2637" stroke-width="1.6"/><path d="M60 84 l4 5 -4 13 -4 -13z" fill="#E03131"/><circle cx="70" cy="86" r="2" fill="#FFD43B"/>'},
+    {id:"outfit_robe", n:"마법사 로브", p:120, art:'<rect x="40" y="70" width="40" height="42" rx="13" fill="#5F3DC4"/><path d="M40 100 h40 v12 h-40z" fill="#4C2FA8"/><path d="M60 70 l-8 10 8 7 8 -7z" fill="#FFD43B" opacity=".9"/><g fill="#FFD43B"><path d="M48 88 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z"/><circle cx="72" cy="96" r="1.8"/></g>'},
+    {id:"outfit_xmas", n:"크리스마스 니트", p:120, x:1, art:'<rect x="40" y="70" width="40" height="42" rx="13" fill="#C92A2A"/><path d="M40 74 q20 8 40 0" stroke="#FFFFFF" stroke-width="3" fill="none"/><g stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"><path d="M60 86 v10 M55 91 h10 M56.5 87.5 l7 7 M63.5 87.5 l-7 7"/></g><rect x="44" y="104" width="32" height="3" rx="1.5" fill="#2F9E44"/>'},
+    {id:"outfit_santa", n:"산타복", p:200, x:1, art:'<rect x="40" y="70" width="40" height="42" rx="13" fill="#C92A2A"/><path d="M40 101 h40 v11 h-40z" fill="#B02525"/><ellipse cx="60" cy="71" rx="20" ry="6" fill="#FFFFFF"/><path d="M58 74 v36" stroke="#FFFFFF" stroke-width="3"/><circle cx="60" cy="84" r="2" fill="#FFD43B"/><circle cx="60" cy="92" r="2" fill="#FFD43B"/>'}
+  ],
+  shoes: [
+    {id:"shoes_basic", n:"기본 운동화", p:0, art:""},
+    {id:"shoes_boots", n:"가죽 부츠", p:70, art:'<rect x="44" y="112" width="18" height="20" rx="5" fill="#7C4A21"/><rect x="58" y="112" width="18" height="20" rx="5" fill="#7C4A21"/><rect x="44" y="128" width="18" height="5" rx="2.5" fill="#4A2C12"/><rect x="58" y="128" width="18" height="5" rx="2.5" fill="#4A2C12"/><path d="M44 116 h18 M58 116 h18" stroke="#A97142" stroke-width="2"/>'},
+    {id:"shoes_neon", n:"빛나는 스니커즈", p:110, art:'<circle cx="52" cy="130" r="14" fill="#15E0D0" opacity=".25"/><circle cx="68" cy="130" r="14" fill="#15E0D0" opacity=".25"/><rect x="45" y="124" width="17" height="11" rx="5.5" fill="#0CE6D2"/><rect x="58" y="124" width="17" height="11" rx="5.5" fill="#0CE6D2"/><path d="M46 130 h15 M60 130 h15" stroke="#FFFFFF" stroke-width="1.6" opacity=".85"/>'},
+    {id:"shoes_santa", n:"산타 부츠", p:150, x:1, art:'<rect x="44" y="111" width="18" height="22" rx="5" fill="#C92A2A"/><rect x="58" y="111" width="18" height="22" rx="5" fill="#C92A2A"/><rect x="43" y="108" width="20" height="7" rx="3.5" fill="#FFFFFF"/><rect x="57" y="108" width="20" height="7" rx="3.5" fill="#FFFFFF"/><rect x="44" y="129" width="18" height="4" rx="2" fill="#7A1C1C"/><rect x="58" y="129" width="18" height="4" rx="2" fill="#7A1C1C"/>'},
+    {id:"shoes_elf", n:"엘프 신발", p:150, x:1, art:'<path d="M45 125 h17 q6 0 6 5.5 q0 5.5 -6 5.5 h-17 q-5 0 -5 -5.5 q0 -5 5 -5.5z" fill="#2F9E44"/><path d="M63 127 q9 -3 12 -10 q0 10 -7 14z" fill="#37B24D"/><circle cx="76" cy="116" r="2.8" fill="#FFD43B" stroke="#B08900" stroke-width=".6"/><path d="M57 125 h17 q6 0 6 5.5 q0 5.5 -6 5.5 h-17 q-5 0 -5 -5.5 q0 -5 5 -5.5z" fill="#2F9E44"/><path d="M74 127 q9 -3 12 -10 q0 10 -7 14z" fill="#37B24D"/><circle cx="87" cy="116" r="2.8" fill="#FFD43B" stroke="#B08900" stroke-width=".6"/>'}
+  ],
+  glasses: [
+    {id:"glasses_none", n:"없음", p:0, art:""},
+    {id:"glasses_round", n:"동글 안경", p:0, art:'<g stroke="#2B2118" stroke-width="1.8" fill="rgba(255,255,255,.4)"><circle cx="52" cy="47" r="7"/><circle cx="68" cy="47" r="7"/><path d="M59 47 h2"/></g>'},
+    {id:"glasses_sun", n:"선글라스", p:70, art:'<g><rect x="43" y="41" width="16" height="12" rx="5" fill="#1A1C22"/><rect x="61" y="41" width="16" height="12" rx="5" fill="#1A1C22"/><path d="M59 45 h2" stroke="#1A1C22" stroke-width="2"/><path d="M46 44 l5 -2" stroke="#8B96A5" stroke-width="1.6" opacity=".8"/></g>'},
+    {id:"glasses_star", n:"별안경", p:100, art:'<g fill="#FFD43B" stroke="#B08900" stroke-width=".8"><path d="M52 39 l2.2 4.6 5 .7 -3.6 3.5 .9 5 -4.5 -2.4 -4.5 2.4 .9 -5 -3.6 -3.5 5 -.7z"/><path d="M68 39 l2.2 4.6 5 .7 -3.6 3.5 .9 5 -4.5 -2.4 -4.5 2.4 .9 -5 -3.6 -3.5 5 -.7z"/></g>'},
+    {id:"glasses_gold", n:"금테 안경", p:90, art:'<g stroke="#D4A017" stroke-width="2.2" fill="rgba(255,255,255,.35)"><rect x="43" y="41" width="16" height="12" rx="4"/><rect x="61" y="41" width="16" height="12" rx="4"/><path d="M59 46 h2"/></g>'},
+    {id:"glasses_snow", n:"눈꽃 안경", p:130, x:1, art:'<g stroke="#4DABF7" stroke-width="2" fill="rgba(208,235,255,.6)"><rect x="43" y="41" width="16" height="12" rx="4"/><rect x="61" y="41" width="16" height="12" rx="4"/><path d="M59 46 h2"/></g><g stroke="#FFFFFF" stroke-width="1.1"><path d="M50 48 v-6 M47 45 l6 6 M53 45 l-6 6"/></g>'}
+  ],
+  hat: [
+    {id:"hat_base", n:"기본 (레벨 모자)", p:0, art:""},
+    {id:"hat_cap", n:"야구모자", p:0, art:'<path d="M36 27 q0 -19 24 -19 q24 0 24 19z" fill="#3B5BDB"/><path d="M60 24 h28 q5 0 5 3.5 q0 3.5 -5 3.5 h-28z" fill="#2F4BB8"/><circle cx="60" cy="8" r="2.4" fill="#FFD43B"/>'},
+    {id:"hat_crown", n:"왕관", p:120, art:'<path d="M42 27 l6 -14 6 9 6 -12 6 12 6 -9 6 14z" fill="#FFD43B" stroke="#B08900" stroke-width="1.2"/><circle cx="60" cy="22" r="2.4" fill="#E03131"/>'},
+    {id:"hat_wizard", n:"마법사 모자", p:130, art:'<path d="M60 0 L88 27 H32z" fill="#5F3DC4"/><ellipse cx="60" cy="27" rx="31" ry="6" fill="#4C2FA8"/><path d="M56 8 h8 M60 4 v8" stroke="#FFD43B" stroke-width="1.6"/><circle cx="70" cy="18" r="2" fill="#FFD43B"/>'},
+    {id:"hat_santa", n:"산타 모자", p:160, x:1, art:'<path d="M32 27 q4 -28 30 -28 q20 0 26 12 q-14 -2 -20 16z" fill="#E03131"/><rect x="31" y="22" width="58" height="8" rx="4" fill="#FFFFFF"/><circle cx="90" cy="12" r="6" fill="#FFFFFF"/>'},
+    {id:"hat_rudolph", n:"루돌프 뿔 머리띠", p:140, x:1, art:'<g stroke="#7C4A21" stroke-width="3" fill="none" stroke-linecap="round"><path d="M44 20 q-8 -8 -6 -16 M38 12 l-7 -3 M38 12 l-2 -7"/><path d="M76 20 q8 -8 6 -16 M82 12 l7 -3 M82 12 l2 -7"/></g><circle cx="60" cy="52" r="4" fill="#E03131"/>'},
+    {id:"hat_beanie", n:"눈꽃 비니", p:120, x:1, art:'<path d="M35 27 q0 -22 25 -22 q25 0 25 22z" fill="#E03131"/><rect x="34" y="24" width="52" height="7" rx="3.5" fill="#FFFFFF"/><g stroke="#FFFFFF" stroke-width="1.2"><path d="M60 8 v8 M56 12 h8 M57 9 l6 6 M63 9 l-6 6"/></g><circle cx="60" cy="1" r="4" fill="#FFFFFF"/>'}
+  ],
+  necklace: [
+    {id:"neck_none", n:"없음", p:0, art:""},
+    {id:"neck_ribbon", n:"리본", p:60, art:'<path d="M60 74 l-10 -5 q-5 5 0 9 l10 -1z" fill="#FF8FB1"/><path d="M60 74 l10 -5 q5 5 0 9 l-10 -1z" fill="#FF8FB1"/><circle cx="60" cy="74" r="2.6" fill="#F06595"/>'},
+    {id:"neck_medal", n:"금메달", p:90, art:'<path d="M55 71 l5 13 5 -13" stroke="#3B5BDB" stroke-width="3" fill="none"/><circle cx="60" cy="88" r="6" fill="#FFD43B" stroke="#B08900" stroke-width="1.2"/><path d="M60 85 l1 2 2 .3 -1.5 1.5 .4 2 -1.9 -1 -1.9 1 .4 -2 -1.5 -1.5 2 -.3z" fill="#B08900"/>'},
+    {id:"neck_snow", n:"눈꽃 목걸이", p:130, x:1, art:'<path d="M50 72 q10 12 20 0" stroke="#A5D8FF" stroke-width="1.6" fill="none"/><g stroke="#4DABF7" stroke-width="1.4"><path d="M60 80 v10 M55 85 h10 M56.5 81.5 l7 7 M63.5 81.5 l-7 7"/></g>'},
+    {id:"neck_jingle", n:"크리스마스 방울", p:140, x:1, art:'<path d="M50 72 q10 12 20 0" stroke="#198038" stroke-width="2" fill="none"/><circle cx="54" cy="86" r="4.5" fill="#FFD43B" stroke="#B08900" stroke-width="1"/><circle cx="66" cy="86" r="4.5" fill="#FFD43B" stroke="#B08900" stroke-width="1"/><path d="M54 85 v2 M66 85 v2" stroke="#B08900" stroke-width="1.2"/>'}
+  ],
+  earring: [
+    {id:"ear_none", n:"없음", p:0, art:""},
+    {id:"ear_star", n:"별 귀걸이", p:60, art:'<g fill="#FFD43B" stroke="#B08900" stroke-width=".7"><path d="M35 52 l1.6 3.4 3.6 .5 -2.6 2.6 .6 3.6 -3.2 -1.7 -3.2 1.7 .6 -3.6 -2.6 -2.6 3.6 -.5z"/><path d="M85 52 l1.6 3.4 3.6 .5 -2.6 2.6 .6 3.6 -3.2 -1.7 -3.2 1.7 .6 -3.6 -2.6 -2.6 3.6 -.5z"/></g>'},
+    {id:"ear_pearl", n:"진주 귀걸이", p:80, art:'<circle cx="35" cy="54" r="3.4" fill="#FFFFFF" stroke="#D0D5DD"/><circle cx="85" cy="54" r="3.4" fill="#FFFFFF" stroke="#D0D5DD"/>'},
+    {id:"ear_tree", n:"트리 귀걸이", p:120, x:1, art:'<g><path d="M35 50 l4 7 h-8z" fill="#2F9E44"/><path d="M35 54 l5 8 h-10z" fill="#37B24D"/><rect x="34" y="61" width="2" height="2.6" fill="#7C4A21"/><path d="M85 50 l4 7 h-8z" fill="#2F9E44"/><path d="M85 54 l5 8 h-10z" fill="#37B24D"/><rect x="84" y="61" width="2" height="2.6" fill="#7C4A21"/></g>'},
+    {id:"ear_bell", n:"종 귀걸이", p:120, x:1, art:'<g fill="#FFD43B" stroke="#B08900" stroke-width="1"><path d="M31 52 q4 -6 8 0 q2 5 -4 5 q-6 0 -4 -5z"/><path d="M81 52 q4 -6 8 0 q2 5 -4 5 q-6 0 -4 -5z"/><circle cx="35" cy="58" r="1.2" fill="#B08900"/><circle cx="85" cy="58" r="1.2" fill="#B08900"/></g>'}
+  ],
+  sword: [
+    {id:"sword_none", n:"없음", p:0, art:""},
+    {id:"sword_wood", n:"나무검", p:60, art:'<g stroke-linecap="round"><path d="M87 103 L105 61" stroke="#A97142" stroke-width="6"/><path d="M83 97 L94 104" stroke="#7C4A21" stroke-width="4"/><path d="M87 105 L92 111" stroke="#7C4A21" stroke-width="4"/></g>'},
+    {id:"sword_knight", n:"기사검", p:120, art:'<g><path d="M87 104 L107 58 l4 2 -18 46z" fill="#C9D1DB" stroke="#8B96A5" stroke-width="1"/><path d="M84 96 l12 6" stroke="#B08900" stroke-width="4" stroke-linecap="round"/><path d="M86 104 l6 3" stroke="#7C4A21" stroke-width="5" stroke-linecap="round"/><circle cx="104" cy="60" r="2" fill="#FFFFFF"/></g>'},
+    {id:"sword_candy", n:"캔디케인 검", p:160, x:1, art:'<circle cx="97" cy="82" r="20" fill="#FF8787" opacity=".22"/><path d="M87 104 q6 -14 10 -24 q6 -14 12 -14 q6 0 6 6 q0 8 -10 14" stroke="#E03131" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M89 98 q4 -8 7 -16 M95 76 q3 -6 8 -8" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="84" y="101" width="10" height="5" rx="2.5" fill="#FFD43B" transform="rotate(-20 89 103)"/>'},
+    {id:"sword_star", n:"별지팡이", p:140, x:1, art:'<path d="M87 105 L103 74" stroke="#B08900" stroke-width="4" stroke-linecap="round"/><path d="M103 60 l3.4 7.4 8 1 -5.8 5.8 1.4 8 -7 -3.8 -7 3.8 1.4 -8 -5.8 -5.8 8 -1z" fill="#FFD43B" stroke="#B08900" stroke-width="1"/><circle cx="112" cy="57" r="1.6" fill="#FFEC99"/>'}
+  ],
+  belt: [
+    {id:"belt_none", n:"없음", p:0, art:""},
+    {id:"belt_leather", n:"가죽 벨트", p:0, art:'<rect x="40" y="99" width="40" height="7" fill="#6B4A2F"/><rect x="55" y="97" width="10" height="11" rx="2.5" fill="#C9A227" stroke="#8A6D12" stroke-width="1"/>'},
+    {id:"belt_gold", n:"황금 버클 벨트", p:80, art:'<rect x="40" y="99" width="40" height="7" fill="#4A2C12"/><rect x="54" y="96" width="12" height="13" rx="3" fill="#FFD43B" stroke="#B08900" stroke-width="1.2"/><rect x="58" y="100" width="4" height="5" rx="1" fill="#B08900"/>'},
+    {id:"belt_santa", n:"산타 검은 벨트", p:130, x:1, art:'<rect x="40" y="99" width="40" height="8" fill="#1A1C22"/><rect x="54" y="96" width="12" height="14" rx="2" fill="#FFD43B" stroke="#B08900" stroke-width="1.2"/><rect x="58" y="100" width="4" height="6" rx="1" fill="#1A1C22"/>'},
+    {id:"belt_snow", n:"눈꽃 벨트", p:130, x:1, art:'<rect x="40" y="99" width="40" height="7" fill="#D0EBFF"/><rect x="53" y="96" width="14" height="13" rx="3" fill="#FFFFFF" stroke="#4DABF7" stroke-width="1.2"/><g stroke="#4DABF7" stroke-width="1.2"><path d="M60 99 v7 M56.5 102.5 h7 M57.8 100.3 l4.4 4.4 M62.2 100.3 l-4.4 4.4"/></g>'}
+  ],
+  cape: [
+    {id:"cape_base", n:"기본 (레벨 망토)", p:0, art:""},
+    {id:"cape_hero", n:"히어로 망토", p:110, art:'<path d="M41 70 h38 q17 32 7 60 q-26 6 -52 0 q-10 -28 7 -60z" fill="#E03131" stroke="#B02525" stroke-width="1.2"/><path d="M43 72 q17 8 34 0" stroke="#FFD43B" stroke-width="2" fill="none"/>'},
+    {id:"cape_star", n:"별빛 망토", p:140, art:'<path d="M41 70 h38 q17 32 7 60 q-26 6 -52 0 q-10 -28 7 -60z" fill="#2B2F72" stroke="#1B1E52" stroke-width="1.2"/><path d="M26 90 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill="#FFD43B"/><path d="M96 104 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z" fill="#FFD43B"/><circle cx="30" cy="118" r="1.6" fill="#A5D8FF"/><circle cx="92" cy="86" r="1.6" fill="#A5D8FF"/>'},
+    {id:"cape_santa", n:"산타 털 망토", p:180, x:1, art:'<path d="M41 70 h38 q17 32 7 60 q-26 6 -52 0 q-10 -28 7 -60z" fill="#C92A2A" stroke="#9E2020" stroke-width="1.2"/><path d="M23 122 q37 10 74 0 q2 5 1 8 q-38 10 -76 0 q-1 -3 1 -8z" fill="#FFFFFF"/><ellipse cx="60" cy="71" rx="21" ry="7" fill="#FFFFFF"/>'},
+    {id:"cape_snow", n:"눈꽃 망토", p:170, x:1, art:'<path d="M41 70 h38 q17 32 7 60 q-26 6 -52 0 q-10 -28 7 -60z" fill="#D0EBFF" stroke="#A5D8FF" stroke-width="1.4"/><g stroke="#4DABF7" stroke-width="1.4" stroke-linecap="round"><path d="M30 96 v10 M25 101 h10 M26.5 97.5 l7 7 M33.5 97.5 l-7 7"/><path d="M90 108 v8 M86 112 h8"/></g>'}
+  ]
+};
+const ITEMS = {};
+SHOP_CATS.forEach(function(c){ SHOP[c.k].forEach(function(it){ it.cat = c.k; ITEMS[it.id] = it; }); });
+function defaultItemId(cat){ const list = SHOP[cat] || []; return list.length ? list[0].id : ""; }
+function ownedMap(){
+  const o = ls.getJSON("owned", {}) || {};
+  SHOP_CATS.forEach(function(c){ SHOP[c.k].forEach(function(it){ if (it.p === 0) o[it.id] = 1; }); });
+  return o;
+}
+function equippedLook(){ const v = ls.getJSON("look", {}); return (v && typeof v === "object") ? v : {}; }
+function wornId(cat){ const l = equippedLook(); return (l[cat] && ITEMS[l[cat]]) ? l[cat] : defaultItemId(cat); }
+function backTo(view, label){ return `<button class="back" onclick="go('${view}')">${label}</button>`; }
+function shopXmasCount(){ let n = 0; SHOP_CATS.forEach(function(c){ SHOP[c.k].forEach(function(it){ if (it.x) n++; }); }); return n; }
+function pickItem(id){
+  const it = ITEMS[id]; if (!it) return;
+  const cat = it.cat, look = equippedLook(), owned = ownedMap();
+  if (wornId(cat) === String(id)){
+    if (id !== defaultItemId(cat)){
+      look[cat] = defaultItemId(cat);
+      ls.setJSON("look", look);
+      toast(it.n + " 벗었어요");
+      renderMe(); renderShop();
+    } else {
+      toast("기본으로 입고 있어요");
+    }
+    return;
+  }
+  if (!owned[id]){
+    const bal = coinBal();
+    if (bal < it.p){ toast("코인이 " + (it.p - bal) + "개 부족해요"); return; }
+    ls.set("coin", String(bal - it.p));
+    owned[id] = 1;
+    ls.setJSON("owned", owned);
+    look[cat] = id;
+    ls.setJSON("look", look);
+    coinSound();
+    toast(it.n + " 구매 완료! 바로 입었어요");
+    renderCoinChip(); renderMe(); renderShop();
+    return;
+  }
+  look[cat] = id;
+  ls.setJSON("look", look);
+  toast(it.n + " 입었어요");
+  renderMe(); renderShop();
+}
+function renderShop(){
+  const cat = state.shopCat || "outfit";
+  const look = equippedLook(), owned = ownedMap(), bal = coinBal();
+  const ci = charInfo(state.level);
+  const list = SHOP[cat] || [];
+  const worn = wornId(cat);
+  const xmas = list.filter(function(x){ return x.x; }).length;
+  const prevLook = Object.assign({}, look);
+  const html = backTo("char", "← 내 캐릭터") + `
+    <div class="panel" style="padding:14px">
+      <div class="row">
+        <b style="font-family:Jua;font-size:18px">🛍️ 꾸미기 상점</b>
+        <span class="badge">🐷 ${bal} 코인</span>
+      </div>
+      <div class="coinline">
+        <span class="mini">문제 ${COIN_STEP}개마다 <b>${COIN_STEP*COIN_EACH}코인</b> · 다음 코인까지 <b>${COIN_STEP - coinProg()}문제</b></span>
+        <span class="cdots">${[0,1,2].map(function(i){ return '<i class="' + (i<coinProg()?'on':'') + '"></i>'; }).join("")}</span>
+      </div>
+      <div class="cats">${SHOP_CATS.map(function(c){ return `<button class="cat ${c.k===cat?"on":""}" onclick="state.shopCat='${c.k}';renderShop()">${c.i} ${c.n}</button>`; }).join("")}</div>
+    </div>
+    <div class="shopgrid">
+      ${list.map(function(it){
+        const on = worn === it.id;
+        const own = !!owned[it.id];
+        const pl = Object.assign({}, prevLook); pl[cat] = it.id;
+        const prev = avatarSvg(gender(), ci.li+1, 92, pl);
+        const label = on ? "착용중" : (own ? "입어보기" : (it.p<=bal ? it.p+"코인 구매" : it.p+"코인"));
+        const cls = on ? "on" : (own ? "own" : (it.p<=bal ? "buy" : "no"));
+        return `<div class="sitem ${on?"on":""}">
+          <div class="sprev">${prev}</div>
+          <div class="sname">${it.n}${it.x?' <span class="xmas">🎄</span>':""}</div>
+          <div class="sprice">${it.p===0?"무료":(own?"보유":it.p+" 코인")}</div>
+          <button class="ibtn ${cls}" onclick="pickItem('${it.id}')">${label}</button>
+        </div>`;
+      }).join("")}
+    </div>
+    <div class="gnote">🎄 크리스마스 아이템 ${xmas}개 · 카드를 눌러 입고 벗어요. 무료 아이템은 그냥 입으면 돼요.</div>`;
+  document.getElementById("view").innerHTML = html;
+}
+
 
 /* ================= 칭찬/레벨업 ================= */
 function showPraise(score, opts={}){
@@ -611,9 +934,11 @@ function listenDone(ok, said, kind){
   const M = state.mission;
   const key = kind === "sentence" ? "sentReads" : "wordReads";
   if (ok) {
+    const was = (M[key] || 0);
     M[key] = Math.min(3, (M[key] || 0) + 1);
     sfx(true);
     if (M[key] >= 3) { playKey("sfx_fanfare"); }
+    if (was < 3 && M[key] >= 3) { const it = currentWord(); if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
   } else {
     sfx(false);
     if (said) toast(`"${said}"로 들렸어요. 다시 한 번 읽어 볼까요?`);
@@ -857,9 +1182,11 @@ function startListen(kind){
 function fallbackRead(kind){
   const M = state.mission; if (!M) return;
   const key = kind === "sentence" ? "sentReads" : "wordReads";
+  const was = (M[key] || 0);
   M[key] = Math.min(3, (M[key] || 0) + 1);
   sfx(true);
   if (M[key] >= 3) playKey("sfx_fanfare");
+  if (was < 3 && M[key] >= 3) { const it = currentWord(); if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
   saveMission();
   renderWords();
 }
@@ -969,7 +1296,7 @@ function homeHtml(){
         <div class="chips">${LEVELS.map((x,i)=>`<span class="chip ${i<=ci.li?"":"off"}">${x.i} ${x.n}</span>`).join("")}</div>
       </div>
     </div>
-    <div class="gnote">레벨이 오를 때마다 옷과 악세사리가 한 단계씩 추가돼요. 지금 입은 것: <b>${L.gift}</b></div>
+    <div class="gnote">레벨이 오를 때마다 옷과 악세사리가 한 단계씩 추가돼요. 지금 입은 것: <b>${L.gift}</b> · 🐷 코인으로 상점에서 더 꾸며요</div>
   </div>
 
   <div class="panel">
@@ -990,6 +1317,8 @@ function homeHtml(){
       <span class="emo">📘</span><span><b>오늘의 문법 ${Math.min(gIdx+1,17)}강</b><span class="s">${G[lvl][Math.min(gIdx,16)].title}</span></span><span class="go">›</span></button>
     <button class="task" onclick="go('reading')">
       <span class="emo">📖</span><span><b>오늘의 리딩</b><span class="s">${RD[lvl][blockIdx].passages.length}지문 · 주제/제목/일치/이어질 문장</span></span><span class="go">›</span></button>
+    <button class="task" onclick="go('shop')">
+      <span class="emo">🛍️</span><span><b>꾸미기 상점</b><span class="s">🐷 ${coinBal()}코인 · ${coinProg()}/${COIN_STEP} · 크리스마스 아이템 ${shopXmasCount()}개</span></span><span class="go">›</span></button>
   </div>`;
 }
 
@@ -1190,6 +1519,8 @@ function tapTile(kind, i){
       saveMission();
       sfx(true); charReact("좋아요!", true);
       if (M.wordDone && M.sentDone) playKey("sfx_fanfare");
+      const cw = currentWord();
+      if (cw) coinSolve("pit_" + kind + "_" + cw.id);
     } else {
       sfx(false); charReact("다시!", false);
       if (kind==="w"){ M.wBad = true; setTimeout(()=>{ M.wAnswer=[]; M.wBad=false; renderWords(); }, 520); }
@@ -1219,6 +1550,7 @@ function markWord(id){
   const st = Math.min(4,(rv.stage||0)+1);
   setRv(id, st, addDays([0,1,3,7,14][st]));
   markSetWordDone(id);
+  coinSolve("m_" + id);
   clearMission(id);
   if (masteredIds(state.level).size > before){ playKey("sfx_ding"); toast("+0.5% 성취도"); maybeLevelUp(beforeLi); }
   nextWord();
@@ -1336,7 +1668,7 @@ function answerTest(choice){
     ok = choice === q.ans;
   }
   T.answered = true;
-  if (ok){ T.correct++; playKey("sfx_ding"); markSetWordDone(q.id); charReact("정답!", true); }
+  if (ok){ T.correct++; playKey("sfx_ding"); markSetWordDone(q.id); charReact("정답!", true); coinSolve("t_" + q.id); }
   else { T.wrong.push(q); playKey("sfx_tyong"); charReact("아쉬워요", false); }
   if (q.kind === "meaning" || (q.kind === "blank" && q.opts)){
     document.querySelectorAll(".opt").forEach((b,i)=>{
@@ -1444,7 +1776,7 @@ function answerGrammar(choice){
   const q = S.qs[S.i];
   S.answered = true;
   const ok = choice === q.ans;
-  if (ok) { S.correct++; playKey("sfx_ding"); } else { S.wrong++; playKey("sfx_tyong"); }
+  if (ok) { S.correct++; playKey("sfx_ding"); coinSolve("g_" + S.lesson.id + "_" + String(q.q||"").slice(0,14)); } else { S.wrong++; playKey("sfx_tyong"); }
   const lvl = state.level;
   const rev = ls.getJSON("greview_"+lvl, {});
   if (!ok) rev[q.tag] = (rev[q.tag]||0)+2;
@@ -1549,7 +1881,7 @@ function answerReading(choice){
   const q = p.qs[S.i];
   S.answered = true;
   const ok = choice === q.ans;
-  if (ok){ S.correct++; playKey("sfx_ding"); } else { playKey("sfx_tyong"); S.wrongTypes.push(q.type); }
+  if (ok){ S.correct++; playKey("sfx_ding"); coinSolve("r_" + p.id + "_" + S.i); } else { playKey("sfx_tyong"); S.wrongTypes.push(q.type); }
   const rw = ls.getJSON("rwrong_"+lvl, {});
   if(!ok) rw[q.type] = (rw[q.type]||0)+1;
   ls.setJSON("rwrong_"+lvl, rw);
@@ -1597,6 +1929,18 @@ function renderChar(){
         <div class="lvname" style="font-family:Jua;font-size:19px">${charName()}</div>
         <div class="mini">Lv.${ci.li+1} ${LEVELS[ci.li].i} ${LEVELS[ci.li].n} · ${ci.pct}%</div>
       </div>
+      <div class="coincard">
+        <div>
+          <b class="coinbig">🐷 ${coinBal()} 코인</b>
+          <div class="mini">해결 ${coinProg()}/${COIN_STEP} · 문제 3개마다 30코인</div>
+        </div>
+        <button class="btn primary" style="flex:0 0 auto;padding:11px 15px" onclick="go('shop')">🛍️ 상점</button>
+      </div>
+      <div class="divider"></div>
+      <b style="font-size:13.5px">지금 꾸민 것</b>
+      <div class="wornlist">
+        ${SHOP_CATS.map(function(c){ const it = ITEMS[wornId(c.k)]; return `<button class="wornrow" onclick="state.shopCat='${c.k}';go('shop')"><span>${c.i} ${c.n}</span><b>${it?it.n:"기본"}</b><span class="go">›</span></button>`; }).join("")}
+      </div>
       <div class="divider"></div>
       <b style="font-size:13.5px">캐릭터 고르기</b>
       <div class="pick">
@@ -1630,6 +1974,7 @@ function go(view){
 }
 function render(){
   renderMe();
+  renderCoinChip();
   renderTracks();
   const v = document.getElementById("view");
   if (state.view === "home") v.innerHTML = homeHtml();
@@ -1638,6 +1983,7 @@ function render(){
   else if (state.view === "grammar") renderGrammar();
   else if (state.view === "reading") renderReading();
   else if (state.view === "char") renderChar();
+  else if (state.view === "shop") renderShop();
   window.scrollTo(0,0);
 }
 document.getElementById("meBtn").onclick = () => go("char");
