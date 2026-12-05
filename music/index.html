@@ -715,7 +715,7 @@ function applyCursor(qShow){
     bar=ps.bar;
     si=sysIndexOfBar(bar);
     var sm=sysList[si];
-    fracInSys=Math.max(0,Math.min(1,((bar-sm.b0)+ps.frac)));
+    fracInSys=Math.max(0,Math.min(Math.max(1,sm.b1-sm.b0),((bar-sm.b0)+ps.frac)));
   }else{
     var r0=sysForBar(barOfQ(qq));
     if(!r0) return;
