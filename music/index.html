@@ -1873,7 +1873,7 @@ function parseMidi(bytes){
     function u32(){ var v=((bytes[p]<<24)|(bytes[p+1]<<16)|(bytes[p+2]<<8)|bytes[p+3])>>>0; p+=4; return v; }
     function vlq(){ var v=0,b; do{ b=bytes[p++]; v=(v<<7)|(b&0x7f); }while(b&0x80); return v; }
     if(String.fromCharCode(bytes[0],bytes[1],bytes[2],bytes[3])!=='MThd') throw new Error('MIDI 파일이 아니에요');
-    p=4; var hlen=u32(); var ntrk=u16(); u16(); var div=u16();
+    p=4; var hlen=u32(); var fmtm=u16(), ntrk=u16(), div=u16();
     p=8+hlen;
     var tempoUS=0, tracks=[], endTick=0;
     for(var t=0;t<ntrk && p<bytes.length;t++){
