@@ -132,8 +132,35 @@
   .fb.no{background:var(--red-soft);color:var(--red)}
   .concept{font-size:14.5px;line-height:1.75;white-space:pre-wrap}
   .concept b{color:var(--accent)}
-  .passage p{font-size:17px;line-height:1.7;margin:0 0 7px;cursor:pointer;border-radius:10px;padding:3px 6px}
+  .passage p{font-size:17px;line-height:1.7;margin:0 0 7px;border-radius:10px;padding:3px 6px;
+    display:flex;gap:7px;align-items:flex-start}
+  .passage p .ptext{flex:1;min-width:0}
   .passage p.playing{background:var(--amber-soft)}
+  .splay{flex:0 0 auto;border:1px solid var(--line);background:var(--paper);border-radius:9px;
+    font-size:12px;line-height:1;padding:6px 8px;cursor:pointer;color:var(--accent);margin-top:3px}
+  .splay:active{background:var(--accent-soft)}
+  /* 단어 뜻 팝업 */
+  .tapw{cursor:pointer;border-radius:5px;padding:0 .5px}
+  .tapw:active{background:var(--accent-soft)}
+  .wpop{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(14,18,28,.28);opacity:0;pointer-events:none;transition:.16s}
+  .wpop.on{opacity:1;pointer-events:auto}
+  .wpop-card{width:100%;max-width:600px;background:var(--card);border:1px solid var(--line);
+    border-radius:22px 22px 0 0;padding:15px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -12px 42px rgba(20,26,40,.24);transform:translateY(14px);transition:.18s}
+  .wpop.on .wpop-card{transform:translateY(0)}
+  .wpop-top{display:flex;align-items:baseline;gap:8px}
+  .wpop-word{font-family:Jua;font-size:25px;letter-spacing:-.01em;word-break:break-all}
+  .wpop-pos{font-size:11.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);
+    border-radius:999px;padding:2px 9px}
+  .wpop-x{margin-left:auto;border:0;background:var(--paper);color:var(--muted);width:31px;height:31px;
+    border-radius:50%;font-size:15px;font-weight:800;cursor:pointer;flex:0 0 auto}
+  .wpop-mean{font-size:17.5px;font-weight:800;margin-top:7px;line-height:1.5}
+  .wpop-note{font-size:12px;color:var(--muted);margin-top:4px;min-height:14px}
+  .wpop-actions{margin-top:11px;display:flex;gap:8px}
+  .dotrow{font-size:13px;letter-spacing:3px;color:var(--accent);margin-top:3px}
+  .dotrow.off{color:var(--line)}
+  .sent .tapw.hl{color:var(--accent);font-weight:900;border-bottom:2px solid var(--accent)}
   .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:rgba(14,18,28,.72);color:#fff;z-index:80;text-align:center;padding:24px;opacity:0;pointer-events:none;transition:.25s}
   .overlay.on{opacity:1;pointer-events:auto}
@@ -192,7 +219,21 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<div class="wpop" id="wpop" onclick="if(event.target===this)closePop()">
+  <div class="wpop-card" role="dialog" aria-modal="true" aria-labelledby="wpopWord">
+    <div class="wpop-top">
+      <span class="wpop-word" id="wpopWord"></span>
+      <span class="wpop-pos" id="wpopPos"></span>
+      <button class="wpop-x" onclick="closePop()" aria-label="닫기">✕</button>
+    </div>
+    <div class="wpop-mean" id="wpopMean"></div>
+    <div class="wpop-note" id="wpopNote"></div>
+    <div class="wpop-actions"><button class="sbtn" id="wpopSpeak" onclick="speakPop()">🔊 발음 듣기</button></div>
+  </div>
+</div>
+
 <script src="data.js"></script>
+<script src="dict.js"></script>
 <script src="grammar.js"></script>
 <script src="reading.js"></script>
 <script src="audio_sprites.js"></script>
@@ -229,6 +270,7 @@ const state = {
   srSupported: null,
   srBlocked: false,
   listening: false,
+  listenKind: null,
   afterPraise: null,
   pendingLevel: null
 };
@@ -561,18 +603,22 @@ function pickAudioMime(){
   }
   return "";
 }
-function listenDone(ok, said){
+function listenDone(ok, said, kind){
   state.listening = false;
+  state.listenKind = null;
   state.heard = said || "";
   if (!state.mission){ renderWords(); return; }
+  const M = state.mission;
+  const key = kind === "sentence" ? "sentReads" : "wordReads";
   if (ok) {
-    state.mission.reads = Math.min(3, state.mission.reads + 1);
+    M[key] = Math.min(3, (M[key] || 0) + 1);
     sfx(true);
-    if (state.mission.reads >= 3) { playKey("sfx_fanfare"); }
+    if (M[key] >= 3) { playKey("sfx_fanfare"); }
   } else {
     sfx(false);
     if (said) toast(`"${said}"로 들렸어요. 다시 한 번 읽어 볼까요?`);
   }
+  saveMission();
   renderWords();
 }
 
@@ -619,6 +665,7 @@ async function groqListen(kind){
   const tok = ++listenTok;
   stopAllAudio();
   state.listening = true;
+  state.listenKind = kind;
   state.srBlocked = false;
   renderWords();
 
@@ -684,7 +731,7 @@ async function groqListen(kind){
     }
     if (!it || !state.mission){ state.listening = false; renderWords(); return; }
     const ok = kind === "word" ? wordMatch(it.word, said) : sentenceMatch(it.sentence, said);
-    listenDone(ok, said);
+    listenDone(ok, said, kind);
   };
   const doStop = () => {
     if (finished) return;
@@ -764,6 +811,7 @@ function startListen(kind){
   rec.maxAlternatives = 3;
   rec.continuous = false;
   state.listening = true;
+  state.listenKind = kind;
   state.srBlocked = false;
   renderWords();
   const toGroq = () => {
@@ -788,7 +836,7 @@ function startListen(kind){
       }
       if (ok) break;
     }
-    listenDone(ok, best);
+    listenDone(ok, best, kind);
   };
   rec.onerror = (e) => {
     if (tok !== listenTok) return;
@@ -806,13 +854,77 @@ function startListen(kind){
   try{ rec.start(); }
   catch(e){ toGroq(); }
 }
-function fallbackRead(){
-  if (!state.mission) return;
-  state.mission.reads = Math.min(3, state.mission.reads + 1);
+function fallbackRead(kind){
+  const M = state.mission; if (!M) return;
+  const key = kind === "sentence" ? "sentReads" : "wordReads";
+  M[key] = Math.min(3, (M[key] || 0) + 1);
   sfx(true);
-  if (state.mission.reads >= 3) playKey("sfx_fanfare");
+  if (M[key] >= 3) playKey("sfx_fanfare");
+  saveMission();
   renderWords();
 }
+
+/* ================= 단어 뜻 팝업 ================= */
+function escHtml(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function escAttr(s){ return escHtml(s).replace(/"/g,"&quot;"); }
+/* 문장을 단어별로 누를 수 있게 감싸고, 필요하면 목표 단어를 강조한다 */
+function tapWords(text, target){
+  const s = String(text==null?"":text);
+  let hlStart = -1, hlEnd = -1;
+  if (target){
+    const m = s.match(wordRe(target));
+    if (m && m.index != null){ hlStart = m.index; hlEnd = m.index + m[0].length; }
+  }
+  const re = /[A-Za-z][A-Za-z']*/g;
+  let out = "", last = 0, mm;
+  while ((mm = re.exec(s))){
+    if (mm.index > last) out += escHtml(s.slice(last, mm.index));
+    const w = mm[0];
+    const hitHl = hlStart >= 0 && mm.index < hlEnd && mm.index + w.length > hlStart;
+    out += '<span class="tapw' + (hitHl ? " hl" : "") + '" data-w="' + escAttr(w) + '">' + escHtml(w) + "</span>";
+    last = mm.index + w.length;
+  }
+  if (last < s.length) out += escHtml(s.slice(last));
+  return out;
+}
+let popInfo = null;
+function openPop(raw){
+  const r = (window.LOOKUP_WORD ? window.LOOKUP_WORD(raw) : null);
+  popInfo = r ? { surface: raw, head: r.head, pos: r.pos, mean: r.mean, id: r.id || null, word: raw || r.surface } : { surface: raw, word: raw, head: raw, mean: "", pos: "", id: null };
+  document.getElementById("wpopWord").textContent = raw || (r ? r.surface : "");
+  const posEl = document.getElementById("wpopPos");
+  posEl.textContent = r && r.pos ? r.pos : "";
+  posEl.style.display = (r && r.pos) ? "" : "none";
+  document.getElementById("wpopMean").textContent = r ? r.mean : "뜻을 찾지 못했어요";
+  const bits = [];
+  if (r && r.src === "vocab") bits.push("1,000단어");
+  if (r && r.note && r.note !== r.surface) bits.push(`'${r.surface}' → ${r.note}`);
+  document.getElementById("wpopNote").textContent = bits.join(" · ");
+  document.getElementById("wpopSpeak").style.display = "";
+  document.getElementById("wpop").classList.add("on");
+}
+function closePop(){
+  document.getElementById("wpop").classList.remove("on");
+  popInfo = null;
+}
+function speakPop(){
+  if (!popInfo) return;
+  if (popInfo.id){ playKey("w_" + popInfo.id); return; }
+  try{
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance){ toast("발음을 들려줄 수 없어요"); return; }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(popInfo.surface);
+    u.lang = "en-US"; u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  }catch(e){ toast("발음을 들려줄 수 없어요"); }
+}
+document.addEventListener("click", function(e){
+  const t = e.target && e.target.closest ? e.target.closest(".tapw") : null;
+  if (!t) return;
+  e.preventDefault();
+  openPop(t.getAttribute("data-w") || t.textContent);
+});
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") closePop(); });
 
 /* ================= 홈 ================= */
 function renderTracks(){
@@ -869,7 +981,7 @@ function homeHtml(){
 
   <div class="cards">
     <button class="task ${doneToday>=totalSet&&totalSet>0?"done":""}" onclick="go('words')">
-      <span class="emo">🃏</span><span><b>오늘 단어 외우기</b><span class="s">${totalSet}개 · 읽기 3번 + 조립 미션</span></span><span class="go">›</span></button>
+      <span class="emo">🃏</span><span><b>오늘 단어 외우기</b><span class="s">${totalSet}개 · 단어·예문 읽기 + 조립 미션</span></span><span class="go">›</span></button>
     <button class="task ${testRes?"done":""}" onclick="go('test')">
       <span class="emo">📝</span><span><b>오늘 단어 시험</b><span class="s">${testRes?`오늘 ${testRes.score}점 · ${testRes.correct}/${testRes.total}`:"빈칸 · 첫 글자 힌트 · 뜻 고르기"}</span></span><span class="go">›</span></button>
     <button class="task ${gDone?"done":""}" onclick="go('grammar')">
@@ -892,17 +1004,58 @@ function escRe(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function wordRe(w){ return new RegExp("\\b(" + escRe(w) + "(?:s|es|ed|d|ing|ies|ied)?)\\b", "i"); }
 function hlWord(sent, w){ return sent.replace(wordRe(w), m=>`<span class="hl">${m}</span>`); }
 
-function missionState(){ return state.mission || {reads:0, wordDone:false, sentDone:false, wordTries:0, sentTries:0}; }
+/* ---- 중간 진도 저장 (단어 읽기 / 예문 읽기 / 조립 완료) ---- */
+function missionKey(id){ return "mission_" + state.level + "_" + id; }
+function loadMission(id){
+  const v = ls.getJSON(missionKey(id), null);
+  if (!v) return null;
+  if (v.d !== today()){ try{ localStorage.removeItem(KEY_PREFIX + missionKey(id)); }catch(e){} return null; }
+  return v;
+}
+function saveMission(){
+  const it = currentWord(); const M = state.mission;
+  if (!it || !M) return;
+  ls.setJSON(missionKey(it.id), {
+    d: today(),
+    w: Math.max(0, Math.min(3, M.wordReads || 0)),
+    s: Math.max(0, Math.min(3, M.sentReads || 0)),
+    wd: !!M.wordDone, sd: !!M.sentDone
+  });
+}
+function clearMission(id){ try{ localStorage.removeItem(KEY_PREFIX + missionKey(id)); }catch(e){} }
+function posKey(lvl){ return "wpos_" + lvl + "_" + today(); }
+function savedPos(lvl){ return Math.max(0, +(ls.get(posKey(lvl)) || 0)); }
+function savePos(){ ls.set(posKey(state.level), String(Math.max(0, state.pos))); }
+
+function missionState(){ return state.mission || {wordReads:0, sentReads:0, wordDone:false, sentDone:false}; }
+function restoreOrder(tiles, pieces){
+  const used = [], ans = [];
+  pieces.forEach(p=>{
+    for (let i=0;i<tiles.length;i++){
+      if (used[i]) continue;
+      if (String(tiles[i]).toLowerCase() === String(p).toLowerCase()){ used[i]=1; ans.push(i); return; }
+    }
+  });
+  return ans;
+}
 function newMission(){
   const it = currentWord();
   if (!it) return;
-  const wTiles = it.word.includes(" ") ? shuffle(it.word.split(" ")) : shuffle(it.word.replace(/[^a-zA-Z']/g,"").split(""));
-  const sTiles = shuffle(it.sentence.replace(/[.!?]$/,"").split(" "));
-  state.mission = {
-    reads:0, wordDone:false, sentDone:false,
+  const wPieces = it.word.includes(" ") ? it.word.split(" ") : it.word.replace(/[^a-zA-Z']/g,"").split("");
+  const sPieces = it.sentence.replace(/[.!?]$/,"").split(" ");
+  const wTiles = shuffle(wPieces);
+  const sTiles = shuffle(sPieces);
+  const saved = loadMission(it.id) || {};
+  const M = {
+    wordReads: Math.max(0, Math.min(3, +saved.w || 0)),
+    sentReads: Math.max(0, Math.min(3, +saved.s || 0)),
+    wordDone: !!saved.wd, sentDone: !!saved.sd,
     wTiles, wAnswer:[], sTiles, sAnswer:[],
     hint:false
   };
+  if (M.wordDone) M.wAnswer = restoreOrder(wTiles, wPieces);
+  if (M.sentDone) M.sAnswer = restoreOrder(sTiles, sPieces);
+  state.mission = M;
   state.heard = "";
 }
 function charReact(msg, good){
@@ -921,25 +1074,44 @@ function renderWords(){
   if(!pool.length){ document.getElementById("view").innerHTML = backBtn()+`<div class="panel">오늘 세트가 비었어요. 내일 다시 만나요!</div>`; return; }
   if(state.pos >= pool.length) state.pos = 0;
   if(!state.mission) newMission();
+  savePos();
   const it = pool[state.pos], M = state.mission;
   const mastered = ls.get("w_"+it.id)==="done" || ls.get("q_"+it.id)==="ok";
   const rv = getRv(it.id);
-  const allDone = M.reads>=3 && M.wordDone && M.sentDone;
+  const allDone = M.wordReads>=3 && M.sentReads>=3 && M.wordDone && M.sentDone;
   const srOK = state.srSupported !== false && !state.srBlocked;
+  const listeningWord = state.listening && state.listenKind !== "sentence";
+  const listeningSent = state.listening && state.listenKind === "sentence";
+  const dots = (n) => "●".repeat(Math.max(0,Math.min(3,n))) + "○".repeat(Math.max(0,3-Math.max(0,Math.min(3,n))));
 
-  const stepRead = `
-    <div class="mstep ${M.reads>=3?"done":""}">
-      <div class="mhead"><span class="n">${M.reads>=3?"✓":"1"}</span> 3번 읽기 <span class="tag">${M.reads}/3</span></div>
+  const wordStep = `
+    <div class="mstep ${M.wordReads>=3?"done":""}">
+      <div class="mhead"><span class="n">${M.wordReads>=3?"✓":"1"}</span> 단어 읽기 <span class="tag">${M.wordReads}/3</span></div>
+      <div class="dotrow ${M.wordReads>=3?"":"off"}">${dots(M.wordReads)}</div>
       ${srOK ? `
-        <button class="mic ${state.listening?"rec":""}" onclick="startListen('word')">
-          ${state.listening ? "듣고 있어요…" : (M.reads>=3 ? "🎤 한 번 더 읽기" : "🎤 단어/구동사 읽기")}
+        <button class="mic ${listeningWord?"rec":""}" onclick="startListen('word')">
+          ${listeningWord ? "듣고 있어요…" : (M.wordReads>=3 ? "🎤 한 번 더 읽기" : "🎤 단어 읽기")}
         </button>
-        <div class="heard">${state.heard?`인식: <b>${state.heard}</b>`:(srOK?"마이크를 누르고 또박또박 읽어 보세요":"")}</div>
-        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="sbtn" onclick="startListen('sentence')">🎤 예문으로 읽기</button><button class="sbtn" onclick="fallbackRead()">마이크 안 될 때 확인 (${M.reads}/3)</button></div>
+        <div class="heard">${listeningWord&&state.heard?`인식: <b>${state.heard}</b>`:"마이크를 누르고 단어만 또박또박 읽어 보세요"}</div>
       ` : `
-        <div class="fallback">이 창에서는 마이크를 쓸 수 없어요${state.srErr?` (${state.srErr})`:""}. <b>아이폰·아이패드는 Safari, 안드로이드·PC는 Chrome</b>에서 주소창 옆 <b>마이크 허용</b>을 켜 주세요.<br>지금은 소리를 3번 듣고 따라 읽은 뒤 아래 버튼을 눌러 주세요.</div>
-        <div class="listen"><button class="sbtn" onclick="playKey('w_${it.id}')">🔊 단어 듣기</button><button class="sbtn" onclick="playKey('s_${it.id}')">🔊 예문 듣기</button><button class="sbtn" onclick="state.srBlocked=false;state.srErr='';startListen('word')">🎤 마이크 다시 시도</button></div>
-        <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead()">따라 읽었어요 (${M.reads}/3)</button>
+        <div class="fallback">이 창에서는 마이크를 쓸 수 없어요${state.srErr?` (${state.srErr})`:""}. <b>아이폰·아이패드는 Safari, 안드로이드·PC는 Chrome</b>에서 주소창 옆 <b>마이크 허용</b>을 켜 주세요.<br>지금은 소리를 들고 따라 읽은 뒤 아래 버튼을 눌러 주세요.</div>
+        <div class="listen"><button class="sbtn" onclick="playKey('w_${it.id}')">🔊 단어 듣기</button><button class="sbtn" onclick="state.srBlocked=false;state.srErr='';startListen('word')">🎤 마이크 다시 시도</button></div>
+        <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead('word')">단어 따라 읽었어요 (${M.wordReads}/3)</button>
+      `}
+    </div>`;
+
+  const sentStep = `
+    <div class="mstep ${M.sentReads>=3?"done":""}">
+      <div class="mhead"><span class="n">${M.sentReads>=3?"✓":"2"}</span> 예문 읽기 <span class="tag">${M.sentReads}/3</span></div>
+      <div class="dotrow ${M.sentReads>=3?"":"off"}">${dots(M.sentReads)}</div>
+      ${srOK ? `
+        <button class="mic ${listeningSent?"rec":""}" onclick="startListen('sentence')">
+          ${listeningSent ? "듣고 있어요…" : (M.sentReads>=3 ? "🎤 한 번 더 읽기" : "🎤 예문 전체 읽기")}
+        </button>
+        <div class="heard">${listeningSent&&state.heard?`인식: <b>${state.heard}</b>`:"예문을 처음부터 끝까지 읽어 보세요"}</div>
+      ` : `
+        <div class="listen"><button class="sbtn" onclick="playKey('s_${it.id}')">🔊 예문 듣기</button><button class="sbtn" onclick="playKey('s_${it.id}',0.75)">🐢 천천히</button></div>
+        <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead('sentence')">예문 따라 읽었어요 (${M.sentReads}/3)</button>
       `}
     </div>`;
 
@@ -964,7 +1136,7 @@ function renderWords(){
         </div>
         <div class="avatarBox" style="padding-top:2px">${avatarInline(charInfo(state.level).li+1, 54)}</div>
       </div>
-      <div class="sent">${hlWord(it.sentence, it.word)}</div>
+      <div class="sent">${tapWords(it.sentence, it.word)}</div>
       <div class="ko">${it.ko}</div>
       <div class="listen">
         <button class="sbtn" onclick="playKey('w_${it.id}')">🔊 단어</button>
@@ -974,14 +1146,15 @@ function renderWords(){
       <div class="tip"><b>뉘앙스 포인트</b><br>${it.tip}</div>
 
       <div class="mission">
-        ${stepRead}
+        ${wordStep}
+        ${sentStep}
         <div class="mstep ${M.wordDone?"done":""}">
-          <div class="mhead"><span class="n">${M.wordDone?"✓":"2"}</span> 단어 조립 <span class="tag">${M.wordDone?"완료":"탭해서 순서대로"}</span></div>
+          <div class="mhead"><span class="n">${M.wordDone?"✓":"3"}</span> 단어 조립 <span class="tag">${M.wordDone?"완료":"탭해서 순서대로"}</span></div>
           <div class="answer ${M.wBad?"shake":""}">${wAns||'<span class="mini" style="padding:6px">아래 조각을 순서대로 눌러 보세요</span>'}</div>
           <div class="tiles">${M.wordDone?"":wordTiles}</div>
         </div>
         <div class="mstep ${M.sentDone?"done":""}">
-          <div class="mhead"><span class="n">${M.sentDone?"✓":"3"}</span> 문장 조립 <span class="tag">${M.sentDone?"완료":"탭해서 순서대로"}</span></div>
+          <div class="mhead"><span class="n">${M.sentDone?"✓":"4"}</span> 문장 조립 <span class="tag">${M.sentDone?"완료":"탭해서 순서대로"}</span></div>
           <div class="answer ${M.sBad?"shake":""}">${sAns||'<span class="mini" style="padding:6px">예문을 단어 순서대로 완성해 보세요</span>'}</div>
           <div class="tiles">${M.sentDone?"":sentTiles}</div>
         </div>
@@ -994,7 +1167,7 @@ function renderWords(){
         <button class="btn ghost" ${allDone?"":"disabled"} onclick="nextWord()">다음 →</button>
         <button class="btn ghost" onclick="state.showMean=!state.showMean;renderWords()">뜻 ${state.showMean?"가리기":"보기"}</button>
       </div>
-      <div class="gnote">${allDone?"3단계 미션 완료! 이제 외웠어요를 눌러 주세요.":"3단계를 모두 끝내야 다음 단어로 넘어갈 수 있어요."}</div>
+      <div class="gnote">${allDone?"4단계 미션 완료! 이제 외웠어요를 눌러 주세요.":"단어 읽기·예문 읽기 각 3번과 조립까지 끝내야 다음 단어로 넘어갈 수 있어요."}</div>
     </div>`;
 }
 function tapTile(kind, i){
@@ -1012,6 +1185,7 @@ function tapTile(kind, i){
     const ok = built.replace(/\s+/g," ").trim().toLowerCase() === target.replace(/\s+/g," ").trim().toLowerCase();
     if (ok){
       if (kind==="w") M.wordDone = true; else M.sentDone = true;
+      saveMission();
       sfx(true); charReact("좋아요!", true);
       if (M.wordDone && M.sentDone) playKey("sfx_fanfare");
     } else {
@@ -1032,6 +1206,7 @@ function nextWord(){
   state.pos++;
   if(state.pos>=wordPool(state.level).length) state.pos=0;
   state.mission = null; state.heard = "";
+  savePos();
   renderWords();
 }
 function markWord(id){
@@ -1042,6 +1217,7 @@ function markWord(id){
   const st = Math.min(4,(rv.stage||0)+1);
   setRv(id, st, addDays([0,1,3,7,14][st]));
   markSetWordDone(id);
+  clearMission(id);
   if (masteredIds(state.level).size > before){ playKey("sfx_ding"); toast("+0.5% 성취도"); maybeLevelUp(beforeLi); }
   nextWord();
 }
@@ -1345,8 +1521,9 @@ function renderReading(){
         <button class="sbtn" onclick="state.revealKo=!state.revealKo;renderReading()">${state.revealKo?"해석 숨기기":"해석 보기"}</button></div>
       <h2 style="font-size:19px;margin:8px 0 6px">${p.title}</h2>
       <div class="passage" id="passage">
-        ${p.sents.map((s,i)=>`<p onclick="playKey('rs_${p.id}_${i}')">${s}</p>`).join("")}
+        ${p.sents.map((s,i)=>`<p class="sentline"><button class="splay" aria-label="이 문장 듣기" onclick="playKey('rs_${p.id}_${i}')">🔊</button><span class="ptext">${tapWords(s)}</span></p>`).join("")}
       </div>
+      <div class="mini" style="margin-top:2px">단어를 누르면 뜻이 보여요 · 왼쪽 🔊는 문장 듣기</div>
       ${state.revealKo?`<div class="ko" style="margin-top:8px">${p.ko}</div>`:""}
       <div class="listen">
         <button class="sbtn" onclick="playAll('${p.id}',${p.sents.length})">🔊 전체 듣기</button>
@@ -1442,7 +1619,8 @@ function renderChar(){
 /* ================= 라우터 ================= */
 function go(view){
   state.view = view;
-  state.pos = 0; state.showMean = true;
+  state.pos = view === "words" ? savedPos(state.level) : 0;
+  state.showMean = true;
   state.test = null; state.grammar = null; state.reading = null;
   state.passageIdx = 0; state.revealKo = false;
   state.mission = null; state.heard = "";
