@@ -911,9 +911,16 @@
   }
 
   function kwText(term, gloss) {
-    var t = '<b class="ip-kw">' + esc(term) + '</b>';
+    var t = '<b class="ip-kw">' + esc(dispTerm(term)) + '</b>';
     if (gloss) t += '(' + esc(gloss) + ')';
     return '‘' + t + '’';
+  }
+
+  /* 하나님·예수님 호칭은 대문자로 보여 준다 */
+  var PROPER_TERMS = { god: 'God', lord: 'Lord', jesus: 'Jesus', christ: 'Christ', spirit: 'Spirit', satan: 'Satan' };
+  function dispTerm(w) {
+    var s = String(w || '');
+    return PROPER_TERMS[s.toLowerCase()] || s;
   }
 
   /* 절 안에서 반복되는 3~5단어 표현 찾기 (예: according to their kinds) */
@@ -931,7 +938,7 @@
         .replace(/[\u2019']s\b/g, '')
         .replace(/[^a-z'\- ]+/g, ' ')
         .split(/\s+/).filter(Boolean);
-      for (var n = 5; n >= 3; n--) {
+      for (var n = 6; n >= 3; n--) {
         for (var i = 0; i + n <= ws.length; i++) {
           var ph = ws.slice(i, i + n);
           if (!content(ph[n - 1])) continue;   // 표현은 핵심어로 끝나야 함
@@ -982,7 +989,8 @@
       var last = pw[pw.length - 1];
       var second = reps.filter(function (r) { return r.label !== last; })[0];
       var tail = second ? ' ' + kwText(second.label, koGloss(second.label)) + ' ' + second.count + '회도 함께 눈여겨보세요.' : '';
-      out.push(kwText(phrase.text, koGloss(last)) + ' ' + phrase.count + '회가 반복됩니다.' + tail +
+      var pg = phrase.words <= 4 ? koGloss(last) : '';
+      out.push(kwText(phrase.text, pg) + ' ' + phrase.count + '회가 반복됩니다.' + tail +
         ' 이 표현이 되풀이될 때마다 무엇이 강조되는지 적어 보세요.');
     } else if (reps.length) {
       var named = reps.slice(0, 2).map(function (r) {
@@ -1344,6 +1352,11 @@
       if (my !== narr.token || !narr.playing) return;
       var err = e && e.error;
       if (err === 'interrupted' || err === 'canceled') return;
+      if (err === 'not-allowed' || err === 'NotAllowedError') {
+        narrStop(true);
+        toast('낭독을 시작하려면 ▶ 말씀 듣기를 눌러 주세요');
+        return;
+      }
       narrSay(i + 1);
     };
     try { speechSynthesis.speak(u); }
