@@ -3551,7 +3551,7 @@ function renderWelcome(){
         <div class="tags"><i>A1~B2</i><i>상황 대화</i><i>따라 말하기</i></div>
       </div>
     </button>
-    <div class="gnote" style="margin-top:6px">고르면 10문항 레벨테스트로 딱 맞는 리그를 찾아 드려요 · 건너뛰어도 괜찮아요</div>
+    <div class="gnote" style="margin-top:6px">고르면 20문항 레벨테스트로 딱 맞는 리그를 찾아 드려요 · 건너뛰어도 괜찮아요</div>
   </div>`;
 }
 function welcomePick(t){
@@ -3560,28 +3560,71 @@ function welcomePick(t){
   go("place");
 }
 
-/* ---------------- 입문 레벨테스트 (10문항) ---------------- */
-const PLACE_Q = [
-  {q:"'사과'를 영어로 하면?", opts:["apple","banana","orange"], a:0},
-  {q:"빈칸에 알맞은 말은?  I ___ to school by bus.", opts:["go","goes","going"], a:0},
-  {q:"'그는 어제 영화를 봤다'를 영어로 알맞게 고르세요.", opts:["He watches a movie yesterday.","He watched a movie yesterday.","He is watching a movie yesterday."], a:1},
-  {q:"'How are you?'에 가장 알맞은 대답은?", opts:["I'm fine, thanks.","It's ten dollars.","Yes, I do."], a:0},
-  {q:"빈칸에 알맞은 말은?  She has lived here ___ 2010.", opts:["for","since","during"], a:1},
-  {q:"'It's up to you.'의 뜻으로 알맞은 것은?", opts:["너무 비싸요","네가 정해","지금 가야 해"], a:1},
-  {q:"빈칸에 알맞은 말은?  If I ___ you, I'd take the job.", opts:["am","was","were"], a:2},
-  {q:"빈칸에 알맞은 말은?  She is used to ___ up early.", opts:["get","getting","got"], a:1},
-  {q:"가장 자연스러운 부탁 표현은?", opts:["Give me a hand now.","Could you give me a hand?","You give me a hand."], a:1},
-  {q:"'That's beside the point.'의 뜻으로 알맞은 것은?", opts:["핵심에서 벗어난 말이야","바로 그거야","지나간 일이야"], a:0}
+/* ---------------- 입문 레벨테스트 (20문항 · 기초/중학/고등/심화 각 5문항) ---------------- */
+const PLACE_BANDS = [
+  {k:"기초", c:"#0F9D74", soft:"#E1F7EF"},
+  {k:"중학", c:"#3B82F6", soft:"#E4EEFF"},
+  {k:"고등", c:"#C79A16", soft:"#FFF6DA"},
+  {k:"심화", c:"#8B5CF6", soft:"#EFE8FF"}
 ];
+const PLACE_Q = [
+  /* 1~5 · 기초 (초등~중1 필수) */
+  {lv:"기초", q:"빈칸에 알맞은 말은?  My brother ___ soccer, but my sisters ___ tennis.", opts:["plays / play","play / plays","plays / plays","play / play"], a:0},
+  {lv:"기초", q:"빈칸에 알맞은 말은?  We ___ to the beach last summer.", opts:["go","went","gone","going"], a:1},
+  {lv:"기초", q:"빈칸에 알맞은 말은?  The movie starts ___ 7 o'clock.", opts:["in","on","at","to"], a:2},
+  {lv:"기초", q:"빈칸에 알맞은 말은?  ___ do you usually get up? — At seven.", opts:["What","When","Where","Who"], a:1},
+  {lv:"기초", q:"빈칸에 알맞은 말은?  I need to buy some bread at the ___.", opts:["bakery","hospital","library","station"], a:0},
+  /* 6~10 · 중학 (A2) */
+  {lv:"중학", q:"빈칸에 알맞은 말은?  She has lived in Seoul ___ 2018.", opts:["since","for","during","from"], a:0},
+  {lv:"중학", q:"빈칸에 알맞은 말은?  This is the book ___ changed my life.", opts:["who","which","what","whose"], a:1},
+  {lv:"중학", q:"빈칸에 알맞은 말은?  The test was ___ harder than I expected.", opts:["very","much","more","most"], a:1},
+  {lv:"중학", q:"빈칸에 알맞은 말은?  The meeting was ___ until next Monday because of the storm.", opts:["put off","turned down","figured out","taken off"], a:0},
+  {lv:"중학", q:"대화가 자연스럽게 이어지도록 빈칸에 알맞은 말은?  A: Could you open the window? It's hot in here.  B: ___", opts:["Sure, no problem.","Yes, I could.","No, thank you.","That's too bad."], a:0},
+  /* 11~15 · 고등 (B1) */
+  {lv:"고등", q:"빈칸에 알맞은 말은?  If I had studied harder back then, I ___ a doctor now.", opts:["would be","would have been","will be","am"], a:0},
+  {lv:"고등", q:"빈칸에 알맞은 말은?  ___ tired after the long trip, she went to bed early.", opts:["Feeling","Felt","To feel","Feel"], a:0},
+  {lv:"고등", q:"빈칸에 알맞은 말은?  My grandmother ___ in the countryside, but now she lives in the city.", opts:["used to live","is used to living","used to living","is used to live"], a:0},
+  {lv:"고등", q:"빈칸에 알맞은 말은?  The students were made ___ the classroom after school.", opts:["to clean","clean","cleaning","cleaned"], a:0},
+  {lv:"고등", q:"빈칸에 알맞은 말은?  We need to ___ a better solution before Friday.", opts:["come up with","come down with","come across","come up to"], a:0},
+  /* 16~20 · 심화 (B2) */
+  {lv:"심화", q:"빈칸에 알맞은 말은?  ___ how hard the task would be.", opts:["Little did he know","Little he knew","Little knew he","Little he did know"], a:0},
+  {lv:"심화", q:"빈칸에 알맞은 말은?  ___ it not been for your advice, I would have given up.", opts:["Had","Have","Did","Were"], a:0},
+  {lv:"심화", q:"빈칸에 알맞은 말은?  This is the house ___ I was born.", opts:["in which","which","that","whose"], a:0},
+  {lv:"심화", q:"빈칸에 알맞은 말은?  Everyone gave her a warm ___ on her presentation.", opts:["compliment","complement","complaint","completion"], a:0},
+  {lv:"심화", q:"\"Her remarks were a little tongue-in-cheek.\"의 의미로 가장 알맞은 것은?", opts:["농담조로 한 말이었다","아주 진지한 충고였다","무례하게 들렸다","정확한 사실이었다"], a:0}
+];
+function placeBandIndex(k){
+  for (var i = 0; i < PLACE_BANDS.length; i++) if (PLACE_BANDS[i].k === k) return i;
+  return 0;
+}
+function placeBandHits(P){
+  var out = PLACE_BANDS.map(function(){ return 0; });
+  var hit = (P && P.hit) || [];
+  PLACE_Q.forEach(function(q, i){
+    if (hit[i]) out[placeBandIndex(q.lv)]++;
+  });
+  return out;
+}
+/* 점수(0~20) → 리그 레벨: 0~5 브론즈(Lv.1~3), 6~10 실버(Lv.4~6), 11~15 골드(Lv.7~9), 16~20 에메랄드(Lv.10~12) */
+function placeLevelOf(score){
+  var s = Math.max(0, Math.min(PLACE_Q.length, Math.round(+score || 0)));
+  var band, lo, hi;
+  if (s <= 5){ band = 0; lo = 0; hi = 5; }
+  else if (s <= 10){ band = 1; lo = 6; hi = 10; }
+  else if (s <= 15){ band = 2; lo = 11; hi = 15; }
+  else { band = 3; lo = 16; hi = 20; }
+  var step = hi === lo ? 1 : (s - lo) / (hi - lo);
+  return Math.min(12, band * 3 + 1 + Math.min(2, Math.floor(step * 3)));
+}
 function renderPlace(){
   state.place = state.place || {step:"intro", i:0, score:0, ans:null, hit:[]};
   const P = state.place;
   if (P.step === "intro"){
     document.getElementById("view").innerHTML = `
     <div class="panel">
-      <div class="row"><b style="font-family:Jua;font-size:19px">🎯 입문 레벨테스트</b><span class="badge b">10문항</span></div>
+      <div class="row"><b style="font-family:Jua;font-size:19px">🎯 입문 레벨테스트</b><span class="badge b">20문항</span></div>
       <div class="mini" style="margin-top:6px">쉬운 문제부터 어려운 문제까지 나와요. 실력에 맞는 리그를 찾아 드리니 편하게 풀어 보세요.</div>
-      <div class="tip" style="margin-top:12px"><b>어떻게 쓰나요?</b><br>정답이 없어도 괜찮아요. 3~4분이면 끝나고, 언제든 다시 볼 수 있어요.</div>
+      <div class="tip" style="margin-top:12px"><b>어떻게 쓰나요?</b><br>정답이 없어도 괜찮아요. 5분이면 끝나고, 언제든 다시 볼 수 있어요.</div>
       <div class="btnrow" style="margin-top:14px">
         <button class="btn primary" onclick="state.place={step:'q',i:0,score:0,ans:null,hit:[]};renderPlace()">테스트 시작!</button>
         <button class="btn ghost" onclick="skipPlace()">건너뛰기</button>
@@ -3591,11 +3634,22 @@ function renderPlace(){
   }
   if (P.step === "result"){
     const lv = P.resultLv || 1, t = lgTierOf(lv);
+    const bh = placeBandHits(P);
+    const bandRows = PLACE_BANDS.map(function(b, i){
+      const n = bh[i];
+      return `<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;line-height:1.2">
+        <span style="width:30px;color:${b.c}">${b.k}</span>
+        <span style="flex:1;height:7px;border-radius:999px;background:#F1EDE6;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(n / 5 * 100)}%;background:${b.c};border-radius:999px"></i></span>
+        <span style="min-width:26px;text-align:right;color:${b.c}">${n}/5</span>
+      </div>`;
+    }).join("");
     document.getElementById("view").innerHTML = `
     <div class="panel pdone">
       <div style="font-size:46px">${t.i}</div>
       <div class="big">${lgName(lv)} 리그에 배정됐어요!</div>
-      <div class="mini" style="margin-top:6px">10문항 중 ${P.score}개 정답 · 여기서부터 차근차근 올라가요</div>
+      <div class="mini" style="margin-top:6px">${PLACE_Q.length}문항 중 ${P.score}개 정답 · 여기서부터 차근차근 올라가요</div>
+      <div class="mini" style="margin-top:12px;font-weight:800;color:var(--muted)">구간별 정답</div>
+      <div style="margin:6px auto 0;max-width:290px;display:grid;gap:5px">${bandRows}</div>
       <div style="margin:12px auto 0;max-width:320px;border-radius:12px;padding:10px 12px;background:${t.soft};color:${t.c};font-size:13.5px;font-weight:700;line-height:1.5">${placementLine(lv)}</div>
       <div class="lgsteps" style="margin-top:14px">${[0,1,2].map(function(i){ return `<i class="${i < lgInTier(lv) ? "on" : ""}"></i>`; }).join("")}</div>
       <div class="btnrow" style="margin-top:16px">
@@ -3607,11 +3661,18 @@ function renderPlace(){
     return;
   }
   const q = PLACE_Q[P.i];
+  const band = PLACE_BANDS[placeBandIndex(q.lv)];
   const last = P.i >= PLACE_Q.length - 1;
   document.getElementById("view").innerHTML = `
-    <div class="prog"><i style="width:${Math.round(P.i / PLACE_Q.length * 100)}%"></i></div>
+    <div class="prog"><i style="width:${Math.round((P.i + 1) / PLACE_Q.length * 100)}%"></i></div>
     <div class="panel">
-      <div class="row"><span class="badge">${P.i + 1} / ${PLACE_Q.length}</span><span class="mini">🎯 레벨테스트</span></div>
+      <div class="row">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="badge">${P.i + 1} / ${PLACE_Q.length}</span>
+          <span class="badge" style="background:${band.soft};color:${band.c};border-color:transparent">${band.k}</span>
+        </div>
+        <span class="mini">🎯 레벨테스트</span>
+      </div>
       <div class="pq">${q.q}</div>
       ${q.opts.map(function(o, i){ return `<button class="popt" onclick="placeAnswer(${i})">${o}</button>`; }).join("")}
       <div id="pfb"></div>
@@ -3636,7 +3697,7 @@ function placeAnswer(i){
 }
 function placeFinish(){
   const P = state.place;
-  const lv = Math.max(1, Math.min(12, 1 + Math.round(P.score * 1.1)));
+  const lv = placeLevelOf(P.score);
   P.step = "result"; P.resultLv = lv;
   ls.set("lg_xp", String((lv - 1) * XP_PER));
   const target = placementTargets(lv);
