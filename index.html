@@ -467,6 +467,7 @@
   #meAvatar svg{width:40px;height:auto;margin-top:-1px}
   .hero .avatarBox svg{width:100px !important;height:auto !important}
 
+
 /* ================= 2차 개편: 트랙·리그·회화·복습·하우스 ================= */
 .trk2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
 .trk2 button{display:flex;align-items:center;gap:9px;border:2px solid var(--line);background:var(--card);
@@ -570,7 +571,9 @@
   background:conic-gradient(from 0deg,rgba(255,214,102,.55) 0 6deg,transparent 6deg 18deg,rgba(255,126,179,.45) 18deg 24deg,transparent 24deg 36deg);
   filter:blur(1px);opacity:.55;animation:spin 12s linear infinite;border-radius:50%}
 @keyframes spin{to{transform:rotate(360deg)}}
-.lgpop .medal{font-size:64px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35));animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.lgpop .medal{width:88px;height:88px;margin:6px auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;font-size:44px;line-height:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35));
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.5);animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 .lgpop .top{font-family:Jua,sans-serif;font-size:15px;letter-spacing:.14em;color:#FFE59A}
 .lgpop .ttl{font-family:Jua,sans-serif;font-size:30px;margin:2px 0 2px;text-shadow:0 4px 14px rgba(0,0,0,.35)}
@@ -3707,7 +3710,7 @@ function startReview(){
   go("review");
 }
 function renderReview(){
-  const R = state.rev; if (!R) return startReview();
+  const R = state.rev; if (!R) return renderMust();
   if (R.i >= R.items.length){
     const done = R.correct;
     document.getElementById("view").innerHTML = backBtn() + `
@@ -3737,7 +3740,7 @@ function renderReview(){
     <div class="panel">
       <div class="row"><span class="badge r">필수 복습</span><span class="mini">${R.i + 1} / ${R.items.length}</span></div>
       <div class="word" style="font-size:32px;margin-top:8px">${escHtml(it.word)}</div>
-      <div class="mini">${escHtml(it.pos || "")}</div>
+      <div class="mini">${escHtml(it.pos || "")} <button class="sbtn" style="padding:3px 8px;font-size:11px" onclick="snd('w_${it.id}')">🔊 듣기</button></div>
       <div class="mini" style="margin:8px 0 2px">뜻을 고르세요</div>
       ${R.opts.map(function(o, i){ return `<button class="opt" onclick="answerReview(${i})">${i + 1}. ${escHtml(o)}</button>`; }).join("")}
       <div id="rfb"></div>
