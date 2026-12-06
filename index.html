@@ -468,6 +468,7 @@
   .hero .avatarBox svg{width:100px !important;height:auto !important}
 
 
+
 /* ================= 2차 개편: 트랙·리그·회화·복습·하우스 ================= */
 .trk2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
 .trk2 button{display:flex;align-items:center;gap:9px;border:2px solid var(--line);background:var(--card);
@@ -567,12 +568,11 @@
   background:radial-gradient(circle at 50% 35%,rgba(90,70,160,.9),rgba(28,22,48,.94))}
 .lgover.on{display:flex}
 .lgpop{width:100%;max-width:330px;text-align:center;color:#fff;position:relative}
-.lgpop .rays{position:absolute;inset:-70px -40px auto;height:340px;pointer-events:none;
-  background:conic-gradient(from 0deg,rgba(255,214,102,.55) 0 6deg,transparent 6deg 18deg,rgba(255,126,179,.45) 18deg 24deg,transparent 24deg 36deg);
-  filter:blur(1px);opacity:.55;animation:spin 12s linear infinite;border-radius:50%}
+.lgpop .rays{position:absolute;inset:-90px -40px auto;height:360px;pointer-events:none;
+  background:radial-gradient(circle at 50% 28%,rgba(255,214,102,.55),rgba(255,126,179,.18) 42%,transparent 62%);
 @keyframes spin{to{transform:rotate(360deg)}}
 .lgpop .medal{width:88px;height:88px;margin:6px auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  overflow:hidden;font-size:44px;line-height:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35));
+  overflow:hidden;font-size:34px;line-height:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35));background:#FFF9E6;
   box-shadow:inset 0 0 0 3px rgba(255,255,255,.5);animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 .lgpop .top{font-family:Jua,sans-serif;font-size:15px;letter-spacing:.14em;color:#FFE59A}
