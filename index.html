@@ -630,8 +630,8 @@
     cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;
     box-shadow:0 2px 0 rgba(255,220,196,.6);padding:0;line-height:1}
   .kb-k:active{transform:translateY(2px);box-shadow:none}
-  .kb-k.kb-del{background:var(--pink-soft);border-color:#FFD3E0;color:var(--red);font-size:17px;
-    font-variant-emoji:text;font-family:Pretendard,'Segoe UI Symbol',sans-serif}
+  .kb-k.kb-del{background:var(--pink-soft);border-color:#FFD3E0;color:var(--red)}
+  .kb-k.kb-del svg{width:19px;height:19px;display:block}
   .kb-k:focus{outline:none}
   .kb-k:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .kb-k.kb-space{flex:2.2 1 0;background:var(--sky);border-color:#DCE9FF;font-size:11.5px;
@@ -2938,7 +2938,7 @@ const KB_ROWS = ["qwertyuiop","asdfghjkl","zxcvbnm"];
 function typingBox(){
   const rows = KB_ROWS.map((row, ri) => {
     const keys = row.split("").map(k=>`<button type="button" class="kb-k" onclick="kbdKey('${k}')">${k}</button>`).join("");
-    const del = ri === 2 ? `<button type="button" class="kb-k kb-del" onclick="kbdKey('back')" aria-label="지우기">⌫&#xFE0E;</button>` : "";
+    const del = ri === 2 ? `<button type="button" class="kb-k kb-del" onclick="kbdKey('back')" aria-label="지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6H9.5a1 1 0 0 0-.77.36L3 12l5.73 5.64a1 1 0 0 0 .77.36H21a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 9.5l5 5M18 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : "";
     return `<div class="kb-row kb-r${ri+1}">${keys}${del}</div>`;
   }).join("");
   return `<div class="ansbox empty" id="ansBox"></div>
