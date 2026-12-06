@@ -991,16 +991,22 @@ function charInfo(lvl){
   return {pct, li, mastered:m, within};
 }
 function gender(){ return ls.get("sb_gender")==="girl" ? "girl" : "boy"; }
+const DEFAULT_NAMES = ["루나","토니","사라","모세"];
+function isDefaultName(v){
+  const n = (v||"").trim();
+  return !n || DEFAULT_NAMES.indexOf(n) !== -1;
+}
 function charName(){
   const n = (ls.get("sb_name")||"").trim();
-  /* 예전 기본값(루나·토니)은 저장된 값이어도 새 기본 이름으로 보여 준다 */
-  if (n && n !== "루나" && n !== "토니") return n;
+  /* 비어 있거나 기본 이름(루나·토니·사라·모세)이면 지금 성별의 기본 이름으로 보여 준다 */
+  if (!isDefaultName(n)) return n;
   return gender()==="girl" ? "사라" : "모세";
 }
 function setGender(g){
   if(g === gender()) return;
+  const wasDefault = isDefaultName(ls.get("sb_name"));
   ls.set("sb_gender", g);
-  if(!ls.get("sb_name")) ls.set("sb_name", g==="girl" ? "사라" : "모세");
+  if(wasDefault) ls.set("sb_name", g==="girl" ? "사라" : "모세");
   render(); toast("캐릭터를 바꿨어요");
 }
 function setName(v){ ls.set("sb_name", (v||"").trim()); render(); }
