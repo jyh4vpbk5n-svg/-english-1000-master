@@ -326,8 +326,9 @@ window.DBA = (function () {
     var rep = (model.repeats || []).filter(function (r) { return r.count >= 2; });
     var con = model.contrasts || [];
     var peo = model.people || [];
-    var best = rep[0] ? rep[0].label + '(' + rep[0].count + '회)' : '';
-    var second = rep[1] ? rep[1].label + '(' + rep[1].count + '회)' : '';
+    function cap(w) { return w ? w.charAt(0).toUpperCase() + w.slice(1) : w; }
+    var best = rep[0] ? cap(rep[0].label) + '(' + rep[0].count + '회)' : '';
+    var second = rep[1] ? cap(rep[1].label) + '(' + rep[1].count + '회)' : '';
     var contrastKey = con[0] ? con[0].label : '';
 
     var theme = rep.length
@@ -336,13 +337,19 @@ window.DBA = (function () {
 
     var pattern = [];
     if (rep.length) {
-      pattern.push('반복: ' + rep.slice(0, 3).map(function (r) { return '‘' + r.label + '’ ' + r.count + '회'; }).join(', '));
+      pattern.push('반복: ' + rep.slice(0, 3).map(function (r) { return '‘' + cap(r.label) + '’ ' + r.count + '회'; }).join(', '));
     }
     if (contrastKey) {
       pattern.push('대조: ‘' + contrastKey + '’' + (con.length > 1 ? ' 외 ' + (con.length - 1) + '개' : ''));
     }
     if (model.places && model.places.length) {
-      pattern.push('장소: ' + model.places.slice(0, 3).map(function (p) { return p.ko || p.label; }).join('·'));
+      var seenPl = {};
+      var plNames = [];
+      model.places.forEach(function (p) {
+        var nm = p.ko || p.label;
+        if (nm && !seenPl[nm]) { seenPl[nm] = 1; plNames.push(nm); }
+      });
+      pattern.push('장소: ' + plNames.slice(0, 3).join('·'));
     }
     var patternText = pattern.length
       ? pattern.join(' · ') + ' — 같은 단어가 다시 나올 때마다 강조가 더해지고, 대조되는 두 편이 메시지의 양쪽을 이룹니다.'
@@ -353,7 +360,7 @@ window.DBA = (function () {
       : '이 장에서 하나님(또는 예수님)이 직접 말하시거나 행하시는 부분을 표시해 보세요. 그 문장이 이 장의 하나님을 보여 줍니다.';
 
     var q = [];
-    if (rep.length) q.push('‘' + rep[0].label + '’가 ' + rep[0].count + '번 반복됩니다. 이 단어가 문맥마다 어떤 뜻으로 쓰이며, 반복될수록 무엇이 강조됩니까?');
+    if (rep.length) q.push('‘' + cap(rep[0].label) + '’가 ' + rep[0].count + '번 반복됩니다. 이 단어가 문맥마다 어떤 뜻으로 쓰이며, 반복될수록 무엇이 강조됩니까?');
     if (contrastKey) q.push('‘' + contrastKey + '’로 갈라지는 두 편은 무엇이며, 본문은 어느 쪽을 권하고 있습니까?');
     if (peo.length) q.push('본문의 인물(' + peo.slice(0, 2).map(function (p) { return p.ko || p.label; }).join(', ') + ') 가운데 내가 가장 닮은 사람은 누구이며, 그 사람에게 하나님이 하시는 말씀은 무엇입니까?');
     if (!q.length) q.push('이 장에서 가장 마음에 남는 한 절은 무엇이며, 그 이유는 무엇입니까?', '이 본문이 오늘 나의 삶에 요구하는 한 가지는 무엇입니까?');

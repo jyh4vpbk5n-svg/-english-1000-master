@@ -23,7 +23,7 @@
   var DBA = window.DBA || null;
   var HL_COLORS = { yellow: '#f9e39a', pink: '#f6c2cd', blue: '#bcdff0', green: '#c8e2ac' };
   var PRESET_COLOR = { people: 'pink', repeat: 'yellow', place: 'green', contrast: 'blue' };
-  var PRESET_PRIORITY = ['repeat', 'place', 'contrast', 'people'];
+  var PRESET_PRIORITY = ['repeat', 'contrast', 'place', 'people'];
   var KIND_KO = { city: '도시', region: '지역', country: '나라', water: '물', mountain: '산', island: '섬', valley: '골짜기', garden: '동산', harbor: '항구' };
 
   var TOOLS = [
