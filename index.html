@@ -466,6 +466,7 @@
     background:linear-gradient(160deg,#FFF0F6,#EEF2FF);flex:0 0 auto}
   #meAvatar svg{width:40px;height:auto;margin-top:-1px}
   .hero .avatarBox svg{width:100px !important;height:auto !important}
+
 /* ================= 2차 개편: 트랙·리그·회화·복습·하우스 ================= */
 .trk2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
 .trk2 button{display:flex;align-items:center;gap:9px;border:2px solid var(--line);background:var(--card);
@@ -503,9 +504,11 @@
 .welcome{text-align:center;padding:10px 4px 4px}
 .welcome h2{font-family:Jua,sans-serif;font-size:24px;line-height:1.3}
 .welcome .lead{font-size:13px;color:var(--muted);margin:6px 0 16px;font-weight:700}
-.wcard{display:block;width:100%;text-align:left;border:2px solid var(--line);border-radius:22px;background:var(--card);
-  padding:16px;margin-bottom:11px;cursor:pointer;color:inherit;box-shadow:var(--shadow)}
-.wcard .wi{font-size:30px}
+.wcard{display:flex;gap:13px;align-items:flex-start;width:100%;text-align:left;border:2px solid var(--line);border-radius:22px;
+  background:var(--card);padding:16px;margin-bottom:11px;cursor:pointer;color:inherit;box-shadow:var(--shadow)}
+.wcard .wi{font-size:32px;width:52px;height:52px;border-radius:16px;background:var(--accent-soft);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.wcard.conv .wi{background:#FFEAF1}
 .wcard b{display:block;font-family:Jua,sans-serif;font-size:18px;margin-top:6px}
 .wcard span{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:2px}
 .wcard .tags{margin-top:9px;display:flex;gap:5px;flex-wrap:wrap}
@@ -587,8 +590,9 @@
 .hslot button.on{background:var(--accent-soft);border-color:#C9D6FF;color:var(--accent)}
 .hgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
 .hitem{border:2px solid var(--line);border-radius:18px;background:var(--card);padding:9px;box-shadow:var(--shadow)}
-.hitem .prev{height:92px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#FFFDF8,#F7F4EE);border-radius:12px;overflow:hidden}
-.hitem .prev svg{width:100%;height:100%}
+.hitem .prev{width:100%;aspect-ratio:340/270;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#FFFDF8,#F7F4EE);border-radius:12px;overflow:hidden}
+.hitem .prev svg{width:100%;height:100%;display:block}
 .hitem .nm{font-size:12px;font-weight:900;margin-top:6px}
 .hitem .pr{font-size:11px;color:var(--muted);font-weight:800}
 .hitem .ibtn{width:100%;margin-top:6px;border:0;border-radius:11px;padding:8px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer}
@@ -2633,6 +2637,7 @@ function tapTile(kind, i){
       if (cw) coinSolve("pit_" + kind + "_" + cw.id);
     } else {
       sfx(false); charReact("다시!", false);
+      const cw0 = activeTarget(); if (cw0) mustAdd(cw0.id);
       if (kind==="w"){ M.wBad = true; setTimeout(()=>{ M.wAnswer=[]; M.wBad=false; renderWords(); }, 520); }
       else { M.sBad = true; setTimeout(()=>{ M.sAnswer=[]; M.sBad=false; renderWords(); }, 520); }
       return;
@@ -2779,6 +2784,7 @@ function revealHint(){
   const before = document.getElementById("ansInput");
   const typed = before ? before.value : "";
   if (q.reveal == null) q.reveal = 0;
+  mustAdd(q.id);
   q.reveal = Math.min(q.word.length, q.reveal + 1);
   renderTest();
   const el = document.getElementById("ansInput");
@@ -3364,14 +3370,14 @@ function placeAnswer(i){
 }
 function placeFinish(){
   const P = state.place;
-  const lv = Math.max(1, Math.min(LV_MAX, 1 + Math.round(P.score * 1.7)));
+  const lv = Math.max(1, Math.min(12, 1 + Math.round(P.score * 1.1)));
   P.step = "result"; P.resultLv = lv;
   ls.set("lg_xp", String((lv - 1) * XP_PER));
   ls.set("placed", "1");
   ls.set("coin", String(coinBal() + 100));
   playSfx("fanfare"); sparks(20); confettiBurst(24);
   renderPlace();
-  renderCoinChip();
+  renderCoinChip(); renderMe();
 }
 function skipPlace(){
   ls.set("placed", "skip");
@@ -3568,6 +3574,8 @@ function autoCheckpoint(){
 
 /* ---------------- 상황 회화 (Scene) ---------------- */
 const SCENE_EMO = {a1:"☕", a2:"✈️", b1:"🏢", b2:"🎤"};
+const PLACE_EMO = {"카페":"☕","학교":"🏫","가게":"🛍️","거리":"🚶","식당":"🍽️","공항":"✈️","병원":"🏥","호텔":"🏨","옷 가게":"👕","전화":"📞","사무실":"💼","은행":"🏦","이웃":"🏠","회의실":"📊","면접":"🧑‍💼","파티":"🎉","상담":"💬","강연장":"🎤"};
+function sceneEmo(s){ return PLACE_EMO[s.place] || SCENE_EMO[s.lv] || "🎭"; }
 function sceneDone(id){ return !!ls.getJSON("scene_" + id, null); }
 function renderScenes(){
   const lv = convLv();
@@ -3579,7 +3587,7 @@ function renderScenes(){
     </div>
     ${list.map(function(s){
       return `<button class="scenecard ${sceneDone(s.id) ? "done" : ""}" onclick="openScene('${s.id}')">
-        <span class="emo">${SCENE_EMO[s.lv] || "🎭"}</span>
+        <span class="emo">${sceneEmo(s)}</span>
         <span style="flex:1;min-width:0"><b>${escHtml(s.place)} · ${escHtml(s.title)}</b><span>${escHtml(s.ko)}</span></span>
         <span class="go" style="font-size:18px;color:var(--accent)">${sceneDone(s.id) ? "✓" : "›"}</span>
       </button>`;
@@ -3927,7 +3935,7 @@ function houseCount(){ let n = 0; HOUSE_ALL.forEach(function(it){ if (houseOwned
 function equippeHouse(id){
   const it = HOUSE_ALL.find(function(x){ return x.id === id; }); if (!it) return;
   const own = houseOwned(), h = houseState();
-  if (houseOn(it.cat) === id){ toast(it.n + " 기본으로 되돌렸어요"); h[it.cat] = ((HOUSE[it.cat] || []).find(function(x){ return x.p === 0; }) || {}).id; ls.setJSON("house", h); playSfx("equip"); renderHouse(); return; }
+  if (houseOn(it.cat) === id){ h[it.cat] = ""; ls.setJSON("house", h); playSfx("equip"); toast(it.n + " 방에서 치웠어요"); renderHouse(); return; }
   if (!own[id]){
     const bal = coinBal();
     if (bal < it.p){ toast("코인이 " + (it.p - bal) + "개 부족해요"); playSfx("no"); return; }
@@ -3940,9 +3948,13 @@ function equippeHouse(id){
   h[it.cat] = id; ls.setJSON("house", h); playSfx("equip");
   toast(it.n + " 놓았어요"); renderHouse();
 }
-function roomSvg(size){
+function roomSvg(size, override){
   const h = houseState();
-  const pickArt = function(cat){ const id = houseOn(cat); const it = (HOUSE[cat] || []).find(function(x){ return x.id === id; }); return it ? it.art : ""; };
+  const pickArt = function(cat){
+    const id = (override && override[cat]) ? override[cat] : houseOn(cat);
+    const it = (HOUSE[cat] || []).find(function(x){ return x.id === id; });
+    return it ? it.art : "";
+  };
   const lvLook = charInfo(state.level).li + 1;
   return `<svg viewBox="0 0 340 270" width="${size || 340}" role="img" aria-label="내 캐릭터 하우스">
     ${pickArt("wall")}
@@ -3968,8 +3980,8 @@ function renderHouse(){
       <b style="font-size:13.5px">지금 방에 있는 것</b>
       <div class="wornlist" style="margin-top:8px">
         ${HOUSE_CATS.map(function(c){
-          const it = HOUSE_ALL.find(function(x){ return x.id === on[c.k]; }) || HOUSE_ALL.find(function(x){ return x.id === houseOn(c.k); });
-          return `<button class="wornrow" onclick="state.hcat='${c.k}';go('hshop')"><span>${c.i} ${c.n}</span><b>${it ? escHtml(it.n) : "기본"}</b><span class="go">›</span></button>`;
+          const it = HOUSE_ALL.find(function(x){ return x.id === houseOn(c.k); });
+          return `<button class="wornrow" onclick="state.hcat='${c.k}';go('hshop')"><span>${c.i} ${c.n}</span><b>${it ? escHtml(it.n) : "—"}</b><span class="go">›</span></button>`;
         }).join("")}
       </div>
     </div>`;
@@ -3991,10 +4003,10 @@ function renderHouseShop(){
         const on = houseOn(cat) === it.id;
         const has = !!own[it.id];
         return `<div class="hitem">
-          <div class="prev"><svg viewBox="0 0 340 270">${hR(0,0,340,270,0,"#F7F4EE")}${it.cat === "wall" ? it.art : ""}${it.cat === "wall" ? "" : HOUSE_FLOOR}${it.cat === "wall" ? "" : it.art}</svg></div>
+          <div class="prev">${roomSvg(0, (function(){ var o = {}; o[it.cat] = it.id; return o; })())}</div>
           <div class="nm">${escHtml(it.n)}</div>
           <div class="pr">${it.p === 0 ? "무료" : (has ? "보유" : it.p + " 코인")}</div>
-          <button class="ibtn ${on ? "on" : (has ? "own" : (it.p <= bal ? "buy" : "no"))}" onclick="equippeHouse('${it.id}')">${on ? "놓는 중" : (has ? "놓기" : (it.p <= bal ? it.p + "코인 구매" : "코인 부족"))}</button>
+          <button class="ibtn ${on ? "on" : (has ? "own" : (it.p <= bal ? "buy" : "no"))}" onclick="equippeHouse('${it.id}')">${on ? "치우기" : (has ? "놓기" : (it.p <= bal ? it.p + "코인 구매" : "코인 부족"))}</button>
         </div>`;
       }).join("")}
     </div>
