@@ -1043,7 +1043,9 @@ const BODY = {
 };
 
 /* 앞머리: 이마를 살짝 덮는 부드러운 층머리 */
-const BANGS = '<path d="M60 9.4 C47.6 9.4 40.6 18.2 40.8 30.4 C40.9 36 41.6 41.6 42.8 46 C44 38.6 47.4 32.4 52 29.8 C54.6 28.4 57.2 27.8 60 27.8 C62.8 27.8 65.4 28.4 68 29.8 C72.6 32.4 76 38.6 77.2 46 C78.4 41.6 79.1 36 79.2 30.4 C79.4 18.2 72.4 9.4 60 9.4 Z" fill="CUR"/>';
+const BANGS_BASE = '<path d="M60 9.4 C47.6 9.4 40.6 18.2 40.8 30.4 C40.9 36 41.6 41.6 42.8 46 C44 38.6 47.4 32.4 52 29.8 C54.6 28.4 57.2 27.8 60 27.8 C62.8 27.8 65.4 28.4 68 29.8 C72.6 32.4 76 38.6 77.2 46 C78.4 41.6 79.1 36 79.2 30.4 C79.4 18.2 72.4 9.4 60 9.4 Z" fill="CUR"/>';
+const STRANDS = '<g stroke="#000" stroke-width=".75" fill="none" opacity=".14" stroke-linecap="round"><path d="M49.4 13.6 C47.8 18.4 47 23.2 47 27.2"/><path d="M58.8 10.2 C57.8 15 57.4 20.2 57.6 25.2"/><path d="M70.6 13.6 C72.2 18.4 73 23.2 73 27.2"/></g>';
+const BANGS = BANGS_BASE + STRANDS;
 const HAIR = {
   boy: {
     back: "M60 10.2 C47.2 10.2 41.2 18.8 41.6 30.8 C41.8 35.8 42.4 40 43.6 43.2 C43.6 38.4 44.2 34 45.2 30.8 C45 36 45.6 40.4 47.2 44.2 C47.6 38.8 49.4 34.4 52.8 31.8 C51.8 36.2 52.2 40.4 53.8 43.8 C54.6 38.4 56.8 34.2 60 31.6 C63.2 34.2 65.4 38.4 66.2 43.8 C67.8 40.4 68.2 36.2 67.2 31.8 C70.6 34.4 72.4 38.8 72.8 44.2 C74.4 40.4 75 36 74.8 30.8 C75.8 34 76.4 38.4 76.4 43.2 C77.6 40 78.2 35.8 78.4 30.8 C78.8 18.8 72.8 10.2 60 10.2 Z",
@@ -1211,6 +1213,10 @@ function avatarSvg(g, lv, size, lookOverride){
     ${lv>=3&&!bag?lvBadge():""}
   </svg>`;
 }
+function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
+
+function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
+
 function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
 
 function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
