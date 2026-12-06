@@ -630,7 +630,10 @@
     cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;
     box-shadow:0 2px 0 rgba(255,220,196,.6);padding:0;line-height:1}
   .kb-k:active{transform:translateY(2px);box-shadow:none}
-  .kb-k.kb-del{background:var(--pink-soft);border-color:#FFD3E0;color:var(--red);font-size:16px}
+  .kb-k.kb-del{background:var(--pink-soft);border-color:#FFD3E0;color:var(--red);font-size:17px;
+    font-variant-emoji:text;font-family:Pretendard,'Segoe UI Symbol',sans-serif}
+  .kb-k:focus{outline:none}
+  .kb-k:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .kb-k.kb-space{flex:2.2 1 0;background:var(--sky);border-color:#DCE9FF;font-size:11.5px;
     font-family:Pretendard,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#5B6B99}
   .kb-k.kb-enter{flex:1.3 1 0;border-color:transparent;color:#fff;
@@ -2935,7 +2938,7 @@ const KB_ROWS = ["qwertyuiop","asdfghjkl","zxcvbnm"];
 function typingBox(){
   const rows = KB_ROWS.map((row, ri) => {
     const keys = row.split("").map(k=>`<button type="button" class="kb-k" onclick="kbdKey('${k}')">${k}</button>`).join("");
-    const del = ri === 2 ? `<button type="button" class="kb-k kb-del" onclick="kbdKey('back')" aria-label="지우기">⌫</button>` : "";
+    const del = ri === 2 ? `<button type="button" class="kb-k kb-del" onclick="kbdKey('back')" aria-label="지우기">⌫&#xFE0E;</button>` : "";
     return `<div class="kb-row kb-r${ri+1}">${keys}${del}</div>`;
   }).join("");
   return `<div class="ansbox empty" id="ansBox"></div>
