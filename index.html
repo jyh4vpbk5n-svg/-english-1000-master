@@ -993,7 +993,9 @@ function charInfo(lvl){
 function gender(){ return ls.get("sb_gender")==="girl" ? "girl" : "boy"; }
 function charName(){
   const n = (ls.get("sb_name")||"").trim();
-  return n || (gender()==="girl" ? "사라" : "모세");
+  /* 예전 기본값(루나·토니)은 저장된 값이어도 새 기본 이름으로 보여 준다 */
+  if (n && n !== "루나" && n !== "토니") return n;
+  return gender()==="girl" ? "사라" : "모세";
 }
 function setGender(g){
   if(g === gender()) return;
@@ -4252,7 +4254,7 @@ function homeConvHtml(){
     <div class="btnrow">
       <button class="btn primary" onclick="go('conv')">${done ? "이어서 배우기" : "오늘 표현 배우기"}</button>
     </div>
-    <div class="gnote">표현 읽기 → 예문 읽기 → 표현 조립 순서로 익히고, 상황 회화에서 써 봐요.</div>
+    <div class="gnote">표현 읽기 3번 → 표현 조립 순서로 익히고, 상황 회화에서 써 봐요.</div>
   </div>
   ${must ? `<button class="must" style="width:100%;text-align:left;cursor:pointer" onclick="go('review')">
       <span class="emo">🔁</span><span style="flex:1"><b>필수 복습 ${must}개</b><span>틀린 표현은 다 맞힐 때까지 다시 나와요</span></span><span class="go">›</span></button>` : ""}
