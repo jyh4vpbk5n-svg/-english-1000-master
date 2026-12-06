@@ -274,7 +274,7 @@
   </div>
   <div class="srow">
     <div class="slabel"><span>빠르기 (BPM)</span><span class="val" id="bpmVal">116</span></div>
-    <input type="range" id="bpm" min="40" max="240" step="1" value="116">
+    <input type="range" id="bpm" min="30" max="240" step="1" value="116">
     <div class="chiprow" style="margin-top:4px">
       <button class="chip" data-bpm="80">80</button>
       <button class="chip" data-bpm="100">100</button>
@@ -569,7 +569,7 @@ var SONGS={
   },
   haydn2:{
     id:'haydn2', title:'하이든 첼로 협주곡 2번 D장조 · 2악장 Adagio', short:'하이든 2번 2악장', chip:'🎻 하이든 2번 2악장',
-    data:window.HAYDN2, sync:window.HAYDN2_SYNC, kinds:['cello','piano'], bpm:70, qPerBeat:0.5,
+    data:window.HAYDN2, sync:window.HAYDN2_SYNC, kinds:['cello','piano'], bpm:35, qPerBeat:1,
     hint:'',
     scores:{
       cello:{label:'첼로 파트', prefix:'score-haydn2-2/cello-', n:2, w:1654, h:2245, pages:(window.HAYDN2_SCORE||{}).cello||[]},
@@ -714,7 +714,7 @@ function loadSong(id,opts){
   S.songId=d.id;
   S.kind=CUR.kinds[0];
   S.q=0; S.page=0; boundsCache=null; S.adj.up={};
-  S.bpm=Math.max(40,Math.min(240,S.bpmSong[d.id]||d.bpm));
+  S.bpm=Math.max(30,Math.min(240,S.bpmSong[d.id]||d.bpm));
   var bp=document.getElementById('bpm'); if(bp) bp.value=String(S.bpm);
   buildRhythmData();
   buildScore();
@@ -732,7 +732,7 @@ function loadSong(id,opts){
   }
   if(!opts||!opts.silent) savePrefs();
 }
-var BPMCHIPS={shost1:[80,100,116,132],bach3:[46,58,69,80],haydn1:[80,92,100,116],haydn2:[50,60,70,80]};
+var BPMCHIPS={shost1:[80,100,116,132],bach3:[46,58,69,80],haydn1:[80,92,100,116],haydn2:[30,35,40,50]};
 function syncSongChips(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-song]'),function(x){
     x.classList.toggle('on',!!(CUR&&CUR.songId===x.getAttribute('data-song')));
@@ -747,7 +747,7 @@ function syncSongChips(){
 }
 if(!SONGS[S.songId]) S.songId='shost1';
 useBuiltin(S.songId);
-S.bpm=Math.max(40,Math.min(240,S.bpmSong[S.songId]||(S.songId==='shost1'?S.bpm:SONGS[S.songId].bpm)));
+S.bpm=Math.max(30,Math.min(240,S.bpmSong[S.songId]||(S.songId==='shost1'?S.bpm:SONGS[S.songId].bpm)));
 if(CUR.ytId){
   /* 지난번에 유튜브 반주 곡을 보고 있었으면 반주 영상을 미리 준비해 둔다 */
   setTimeout(function(){ ytCreate(CUR.ytId,true).then(function(){ ytAdoptDuration(); updateUI(); }).catch(function(){}); },400);
@@ -1797,7 +1797,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-bpm]'),function(b)
   });
 });
 function setBpm(v){
-  v=Math.max(40,Math.min(240,v));
+  v=Math.max(30,Math.min(240,v));
   if(CUR&&CUR.songId) S.bpmSong[CUR.songId]=v;
   if(CUR.src==='audio'){ return; }
   if(CUR.src==='youtube'){
@@ -2796,7 +2796,7 @@ function handleUpload(){
     var tracks=[], totalQ=0, fromMidi=false, bars=0, barStart=null, barMeter=null, meterRuns=null;
     if(mus && mus.tracks && mus.tracks.length){
       tracks=mus.tracks; totalQ=mus.totalQ; fromMidi=true;
-      if(mus.tempoUS){ S.bpm=Math.max(40,Math.min(240,Math.round(6e7/mus.tempoUS))); }
+      if(mus.tempoUS){ S.bpm=Math.max(30,Math.min(240,Math.round(6e7/mus.tempoUS))); }
       if(mus.barStart && mus.barStart.length>1){
         barStart=mus.barStart; barMeter=mus.barMeter; meterRuns=mus.meterRuns; bars=mus.bars;
       }
