@@ -1206,6 +1206,13 @@
     crete: 1, cyprus: 1, malta: 1, arabia: 1, persia: 1, joppa: 1, caesarea: 1, beersheba: 1,
     shechem: 1, shiloh: 1, hebron: 1, 'mount-carmel': 1, 'mount-hermon': 1, negev: 1, haran: 1
   };
+  /* 세계 지도에서는 이름표를 24곳만 달아 겹치지 않게 한다 */
+  var WORLD_LABELS = {
+    jerusalem: 1, bethlehem: 1, nazareth: 1, galilee: 1, egypt: 1, 'mount-sinai': 1,
+    babylon: 1, nineveh: 1, damascus: 1, antioch: 1, ephesus: 1, corinth: 1, rome: 1,
+    athens: 1, patmos: 1, philippi: 1, thessalonica: 1, ur: 1, canaan: 1, 'red-sea': 1,
+    'dead-sea': 1, euphrates: 1, 'sea-of-galilee': 1, persia: 1
+  };
 
   function addBaseTiles() {
     MAP.tiles = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&hl=ko&x={x}&y={y}&z={z}', {
@@ -1302,7 +1309,7 @@
         radius: level === 1 ? 5 : level === 2 ? 4.5 : 3,
         color: '#5f7350', weight: 1, fillColor: '#a9bb93', fillOpacity: 0.9
       });
-      var labelled = (level < 3) || !!MAJOR_PLACES[q.id];
+      var labelled = (level < 3) || (level === 2 && !!MAJOR_PLACES[q.id]) || (level === 3 && !!WORLD_LABELS[q.id]);
       m.bindTooltip(q.ko, labelled
         ? { permanent: true, direction: 'top', offset: [0, -3], className: 'pl-tip perm' }
         : { direction: 'top', offset: [0, -4], className: 'pl-tip' });
