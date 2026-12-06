@@ -850,19 +850,11 @@ body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
   pointer-events:none;
   transition:bottom .24s cubic-bezier(.2,.85,.2,1);
 }
-.mp-track{
-  height:3px;margin:0 12px 4px;border-radius:999px;overflow:hidden;
-  background:rgba(78,98,66,.16);box-shadow:0 1px 2px rgba(0,0,0,.06);
-  pointer-events:none;
-}
-#mpFill{
-  display:block;height:100%;width:0;border-radius:999px;
-  background:linear-gradient(90deg,var(--olive-d),var(--olive-l));
-  transition:width .18s linear;
-}
+.mp-track{display:none}
 .mp-in{
-  pointer-events:auto;display:flex;align-items:center;gap:9px;
-  padding:7px 9px;border-radius:16px;
+  pointer-events:auto;position:relative;overflow:hidden;
+  display:flex;align-items:center;gap:9px;
+  padding:7px 9px 9px;border-radius:16px;
   background:rgba(35,50,43,.95);
   border:1px solid rgba(255,255,255,.08);
   box-shadow:0 16px 34px -16px rgba(16,28,20,.85);
@@ -873,6 +865,7 @@ body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
   width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
   background:rgba(255,255,255,.08);color:#f3eee1;font-size:14px;line-height:1;
 }
+.mp-btn svg{width:19px;height:19px;fill:currentColor;display:block}
 .mp-btn:active{transform:scale(.96)}
 .mp-btn.main{
   width:46px;height:46px;font-size:16px;
@@ -880,13 +873,28 @@ body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
   border-color:rgba(255,255,255,.6);
   box-shadow:0 4px 12px -6px rgba(0,0,0,.6);
 }
+.mp-btn.main svg{width:22px;height:22px}
 .mp-btn.main.resume{background:linear-gradient(180deg,#cfe4b8,#b4d093)}
+
+/* 진행 막대 — 바 아래쪽 가장자리에 붙인다 */
+.mp-fill-track{
+  position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:rgba(255,255,255,.14);pointer-events:none;
+}
+#mpFill{
+  display:block;height:100%;width:0;
+  background:linear-gradient(90deg,#a9c88a,#e2efc4);
+  transition:width .2s linear;
+}
 .mp-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.25}
 .mp-meta b{
   font-size:12.5px;font-weight:700;color:#fbf7ec;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.mp-meta span{font-size:10.5px;color:rgba(255,255,255,.68)}
+.mp-meta span{
+  font-size:10.5px;color:rgba(255,255,255,.68);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 
 /* 묵상 노트 도크가 열려 있으면 그 위로 올라간다 */
 body.dock-open .miniplayer{bottom:calc(44dvh + 4px)}

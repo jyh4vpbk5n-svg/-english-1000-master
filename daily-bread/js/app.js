@@ -1262,6 +1262,8 @@
      · 오디오가 없는 본문(온라인에서 불러온 장)은 기기 음성(Web Speech) 중
        가장 자연스러운 목소리를 골라 읽는다.
      ============================================================ */
+  var MP_ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.6" y="5" width="3.7" height="14" rx="1.3"/><rect x="13.7" y="5" width="3.7" height="14" rx="1.3"/></svg>';
+  var MP_ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5.2c0-.7.8-1.1 1.4-.7l9 6.6c.5.4.5 1.1 0 1.5l-9 6.6c-.6.4-1.4.1-1.4-.7z"/></svg>';
   var narr = {
     mode: 'audio',            // 'audio' | 'tts'
     segs: [], seg: null, i: -1,
@@ -1380,7 +1382,7 @@
     }
     var tgl = $('#mpToggle');
     if (tgl) {
-      tgl.textContent = narr.paused ? '▶' : '⏸';
+      tgl.innerHTML = narr.paused ? MP_ICON_PLAY : MP_ICON_PAUSE;
       tgl.setAttribute('aria-label', narr.paused ? '이어 듣기' : '일시정지');
       tgl.classList.toggle('resume', !!narr.paused);
     }
