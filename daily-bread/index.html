@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f0e2">
-<meta name="description" content="Daily Bread — 프리셉트 귀납적 성경공부. 한영 교차 본문, 단어 뜻과 발음, 지명 3단계 지도, 마킹과 OIA 묵상 노트.">
+<meta name="description" content="Daily Bread — 프리셉트 귀납적 성경공부. 한영 교차 본문, 단어 뜻과 발음, 지명 3단계 한글 지도, 프리셉트 자동 분석 하이라이트, 시대 배경과 해석 가이드, 말씀 카드.">
 <title>Daily Bread · 프리셉트 귀납적 성경공부</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%234e6242'/%3E%3Cpath d='M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z' fill='%23f6f0e2'/%3E%3Cpath d='M20 14.7v14' stroke='%234e6242' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261206b">
+<link rel="stylesheet" href="css/style.css?v=20261206c">
 </head>
 <body>
 
@@ -27,7 +27,6 @@
     </div>
     <nav class="topnav">
       <button id="btnPicker" class="navbtn" aria-label="성경 본문 선택">📖 <span>본문</span></button>
-      <button id="btnPaste" class="navbtn" aria-label="내 본문 붙여넣기">📋 <span>붙여넣기</span></button>
       <button id="btnHelp" class="navbtn icon" aria-label="사용 방법">?</button>
     </nav>
   </div>
@@ -40,6 +39,7 @@
       <h1 id="refKo">마태복음 5장</h1>
       <span id="refEn" class="ref-en">Matthew 5</span>
     </div>
+    <div class="era-badge" id="eraBadge" hidden></div>
     <div class="meta-row">
       <span class="badge" id="srcBadge">BSB · 개역</span>
       <div class="seg" id="viewSeg" role="group" aria-label="보기 방식">
@@ -60,7 +60,17 @@
     <button id="hintClose" aria-label="안내 닫기">✕</button>
   </div>
 
-  <section class="reader card" id="reader" aria-live="polite"></section>
+  <section class="preset card" id="presetPanel" aria-label="프리셉트 자동 분석">
+    <button class="preset-head" id="presetToggle" aria-expanded="true" aria-controls="presetBody">
+      <span class="pt-ico" aria-hidden="true">🔍</span>
+      <span class="pt-title">프리셉트 자동 분석</span>
+      <span class="pt-sub" id="presetSummary">본문을 분석하는 중…</span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
+    <div class="preset-body" id="presetBody"></div>
+  </section>
+
+  <section class="reader card bible-page" id="reader" aria-live="polite"></section>
 
   <button class="placeslink" id="btnPlaces">
     <span class="pl-ico">📍</span>
@@ -81,6 +91,7 @@
       <span class="flabel"><i>1</i> 관찰 <em>Observation</em></span>
       <textarea id="obs" rows="3" placeholder="무엇을 보았나요? 반복되는 단어, 인물, 장소, 대조되는 표현을 적어 보세요."></textarea>
     </label>
+    <div class="guide-box" id="guideBox" hidden></div>
     <label class="field">
       <span class="flabel"><i>2</i> 해석 <em>Interpretation</em></span>
       <textarea id="int" rows="3" placeholder="문맥 속에서 무엇을 뜻하나요? 하나님은 어떤 분으로 드러나시나요?"></textarea>
@@ -103,7 +114,8 @@
   <footer class="foot">
     <p><b>Daily Bread</b> · 매일의 양식</p>
     <p class="tiny">영어 본문 BSB (Berean Standard Bible, Public Domain) · WEB · KJV / 한글 본문 개역성경 (Public Domain, Wikisource)<br>
-    지도 © OpenStreetMap contributors · 지명 125곳 · 단어 사전 내장</p>
+    지도 © Google, © OpenStreetMap contributors · 지명 125곳 · 단어 사전 내장<br>
+    일부 단어 뜻: Open English-Korean Dictionary (CC BY-SA 4.0)</p>
   </footer>
 </main>
 
@@ -208,27 +220,23 @@
   </div>
 </div>
 
-<!-- ================= 내 본문 붙여넣기 ================= -->
-<div class="sheet sheet-tall" id="pasteSheet" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+<!-- ================= 말씀 카드 ================= -->
+<div class="sheet sheet-card" id="cardSheet" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
   <div class="sheet-grip"></div>
   <div class="sheet-head">
     <div>
-      <div class="sheet-title" id="pasteTitle">내 본문 붙여넣기</div>
-      <div class="sheet-sub">NIV 등 가지고 계신 본문을 그대로</div>
+      <div class="sheet-title" id="cardTitle">말씀 카드</div>
+      <div class="sheet-sub" id="cardSub"></div>
     </div>
     <button class="x" data-close-sheet aria-label="닫기">✕</button>
   </div>
-  <div class="sheet-body">
-    <p class="hintbox">절 번호가 있으면 자동으로 나눕니다. <b>한글을 함께 넣으면</b> 절 번호대로 짝지어 <b>한글 → 영어</b> 순서로 보여 드려요. 붙여넣은 본문은 이 기기에만 저장됩니다.</p>
-    <label class="plabel">영어 본문 <span>필수</span></label>
-    <textarea id="pasteEn" class="paste-area" rows="7" placeholder="1 Blessed are the poor in spirit, for theirs is the kingdom of heaven.&#10;2 Blessed are those who mourn, ..."></textarea>
-    <label class="plabel">한글 본문 <span class="opt">선택</span></label>
-    <textarea id="pasteKo" class="paste-area" rows="5" placeholder="1 심령이 가난한 자는 복이 있나니 천국이 저희 것임이요&#10;2 애통하는 자는 복이 있나니 ..."></textarea>
-    <label class="plabel">제목 · 참조 <span class="opt">선택</span></label>
-    <input id="pasteTitleInput" class="search" type="text" placeholder="예: 마태복음 5장 (NIV)">
-    <div id="pasteInfo" class="paste-info"></div>
-    <button class="btn primary wide" id="pasteLoad">이 본문으로 공부하기</button>
-    <div id="recentCustom"></div>
+  <div class="sheet-body card-body">
+    <div class="card-preview" id="cardPreview"></div>
+    <div class="card-actions">
+      <button class="btn primary" id="btnCardSave">🖼 PNG로 저장</button>
+      <button class="btn" id="btnCardShare">🔗 공유하기</button>
+    </div>
+    <p class="tiny center">이 절의 한글·영어 본문과 장절을 양피지 카드로 만듭니다. 저장한 이미지는 사진첩·카톡으로 바로 나눌 수 있어요.</p>
   </div>
 </div>
 
@@ -257,19 +265,23 @@
     <div class="help-item"><span>2</span><div><b>영어 단어 누르기</b><p>뜻 · 품사가 뜨고 <b>🔊 발음</b>을 들을 수 있어요. 성경 핵심 단어는 설명도 함께 나옵니다.</p></div></div>
     <div class="help-item"><span>3</span><div><b>📍 지명 누르기</b><p>지도가 열리고 <b>인근 → 권역 → 세계</b> 세 단계로 시점이 바뀝니다.</p></div></div>
     <div class="help-item"><span>4</span><div><b>마킹하기</b><p>형광펜 4색과 프리셉트 기호(△하나님, ✝예수님 …)를 고른 뒤 단어나 절 번호를 누르세요. 자동 저장됩니다.</p></div></div>
-    <div class="help-item"><span>5</span><div><b>내 본문(NIV) 붙여넣기</b><p>가지고 계신 본문을 붙여넣어도 단어 탭 · 지명 지도 · 마킹이 똑같이 작동합니다.</p></div></div>
+    <div class="help-item"><span>5</span><div><b>🔍 프리셉트 자동 분석</b><p>본문 위 카드에서 <b>인물(분홍) · 반복어(노랑) · 장소(연두) · 대조(하늘)</b> 칩을 누르면 본문 전체에 그 색이 칠해집니다. <b>모두 켜기</b>로 한눈에 색깔 지도를 볼 수 있어요.</p></div></div>
+    <div class="help-item"><span>6</span><div><b>📖 해석 가이드</b><p>본문 제목 아래 <b>시대·맥락 배지</b>, 묵상 노트의 <b>이 장의 해석 가이드</b>가 핵심 주제·대조와 반복·하나님의 모습·묵상 질문을 정리해 줍니다.</p></div></div>
+    <div class="help-item"><span>7</span><div><b>🃏 말씀 카드</b><p>절 오른쪽 <b>🃏</b>를 누르면 그 절이 양피지 카드 이미지로 만들어져 저장·공유할 수 있어요.</p></div></div>
     <p class="tiny center">본문과 노트는 이 기기(브라우저)에 저장됩니다.</p>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/dict.js?v=20261206b"></script>
-<script src="js/books.js?v=20261206b"></script>
-<script src="js/bible-offline.js?v=20261206b"></script>
-<script src="js/places.js?v=20261206b"></script>
-<script src="js/lexicon.js?v=20261206b"></script>
+<script src="lib/dict.js?v=20261206c"></script>
+<script src="js/books.js?v=20261206c"></script>
+<script src="js/bible-offline.js?v=20261206c"></script>
+<script src="js/places.js?v=20261206c"></script>
+<script src="js/lexicon.js?v=20261206c"></script>
+<script src="js/context.js?v=20261206c"></script>
+<script src="js/analysis.js?v=20261206c"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=20261206b"></script>
+<script src="js/app.js?v=20261206c"></script>
 </body>
 </html>

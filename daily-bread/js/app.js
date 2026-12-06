@@ -19,7 +19,11 @@
   var PLACES = window.PLACES || [];
   var LEX = window.BIBLE_LEX || {};
   var OFFLINE = window.OFFLINE_BIBLE || {};
+  var CTX = window.DBCTX || { books: {}, chapters: {} };
+  var DBA = window.DBA || null;
   var HL_COLORS = { yellow: '#f9e39a', pink: '#f6c2cd', blue: '#bcdff0', green: '#c8e2ac' };
+  var PRESET_COLOR = { people: 'pink', repeat: 'yellow', place: 'green', contrast: 'blue' };
+  var PRESET_PRIORITY = ['repeat', 'place', 'contrast', 'people'];
   var KIND_KO = { city: '도시', region: '지역', country: '나라', water: '물', mountain: '산', island: '섬', valley: '골짜기', garden: '동산', harbor: '항구' };
 
   var TOOLS = [
@@ -100,7 +104,10 @@
     tool: null,
     marks: {},
     units: {},
+    tokenIndex: {},
+    koText: {},
     placeVerses: {},
+    preset: { data: null, active: { people: {}, repeat: {}, place: {}, contrast: {} } },
     loading: false
   };
   var cache = {};      // chapter key -> { en:{}, ko:{} }
@@ -420,6 +427,7 @@
     var tokens = tokenize(text);
     var groups = findPlaceGroups(tokens);
     var html = '', i = 0, wi = 0;
+    var idx = [];
     while (i < tokens.length) {
       var tk = tokens[i];
       var g = groups[i];
@@ -435,6 +443,10 @@
           plain += tokens[x].s;
           if (tokens[x].t === 'word') words++;
         }
+        var wiStart = wi;
+        for (var x2 = start; x2 < end; x2++) {
+          if (tokens[x2].t === 'word') idx.push({ w: tokens[x2].low, key: 'p:' + v + '-' + wiStart });
+        }
         var key = 'p:' + v + '-' + wi;
         state.units[key] = { text: plain, placeId: g.id };
         html += '<span class="pl" data-v="' + v + '" data-w="' + wi + '" role="button" tabindex="0" aria-label="지명 ' + esc(byPlaceId(g.id).ko) + '">' +
@@ -443,6 +455,7 @@
         i = end;
       } else if (tk.t === 'word') {
         state.units['w:' + v + '-' + wi] = { text: tk.s };
+        idx.push({ w: tk.low, key: 'w:' + v + '-' + wi });
         html += '<span class="wd" data-v="' + v + '" data-w="' + wi + '" role="button" tabindex="0">' + esc(tk.s) + '</span>';
         wi++;
         i++;
@@ -451,12 +464,15 @@
         i++;
       }
     }
+    state.tokenIndex[v] = idx;
     return html;
   }
 
   function renderPassage() {
     var p = state.passage;
     if (!p) return;
+    state.tokenIndex = {};
+    state.koText = {};
     var out = [];
     if (p.koMissing) {
       var msg = p.custom
@@ -464,16 +480,29 @@
         : '이 장의 한글 본문을 불러오지 못해 <b>영어로만</b> 보여 드립니다.';
       out.push('<div class="hintbar show" style="margin:8px 2px 4px"><span>' + msg + '</span></div>');
     }
+    out.push('<div class="page-ornament" aria-hidden="true"><span></span><i>❦</i><span></span></div>');
     p.verses.forEach(function (row) {
       var n = row[0], en = row[1], ko = row[2];
+      state.koText[n] = ko || '';
       out.push('<div class="verse" data-v="' + n + '" id="v' + n + '">');
       out.push('<button class="vnum" data-v="' + n + '" aria-label="' + n + '절">' + n + '</button>');
       out.push('<div class="vbody">');
       if (ko) out.push('<p class="ko">' + esc(ko) + '</p>');
       if (en) out.push('<p class="en">' + renderEnglish(en, n) + '</p>');
       else out.push('<p class="en missing">영어 본문이 없습니다.</p>');
-      out.push('</div></div>');
+      out.push('</div>');
+      out.push('<button class="vcard" data-v="' + n + '" aria-label="' + n + '절 말씀 카드 만들기" title="말씀 카드">🃏</button>');
+      out.push('</div>');
     });
+    if (!p.custom && p.bookNr) {
+      var bk = byNr(p.bookNr);
+      if (bk) {
+        out.push('<div class="page-nav">' +
+          '<button class="pn-btn" data-chnav="-1"' + (p.chapter <= 1 ? ' disabled' : '') + '>◀ 이전 장</button>' +
+          '<span class="pn-num">' + esc(bk.ko) + ' <b>' + p.chapter + '</b>' + koreanUnit(bk) + '</span>' +
+          '<button class="pn-btn" data-chnav="1"' + (p.chapter >= bk.chapters ? ' disabled' : '') + '>다음 장 ▶</button></div>');
+      }
+    }
     reader.innerHTML = out.join('');
     // 지명 → 절 목록
     Object.keys(state.units).forEach(function (k) {
@@ -483,6 +512,260 @@
       (state.placeVerses[u.placeId] = state.placeVerses[u.placeId] || []).push(vn);
     });
     paintAllMarks();
+    renderStudyPanel();
+  }
+
+  /* ============================================================
+     프리셋 자동 분석 · 해석 가이드
+     ============================================================ */
+  var PRESET_META = {
+    people: { icon: '👤', name: '인물', color: 'pink' },
+    repeat: { icon: '🔁', name: '반복 핵심어', color: 'yellow' },
+    place: { icon: '📍', name: '장소', color: 'green' },
+    contrast: { icon: '⚡', name: '대조 표현', color: 'blue' }
+  };
+  var PRESET_ORDER = ['people', 'repeat', 'place', 'contrast'];
+
+  function refFromTitle(title) {
+    var t = String(title || '');
+    if (!t) return null;
+    var low = t.toLowerCase();
+    var best = null;
+    BOOKS.forEach(function (b) {
+      [b.ko, b.koAbbr, b.en, b.enAbbr].forEach(function (nm) {
+        if (!nm || nm.length < 2) return;
+        var i = t.indexOf(nm);
+        if (i < 0) i = low.indexOf(nm.toLowerCase());
+        if (i >= 0 && (!best || nm.length > best.len)) best = { book: b, len: nm.length, idx: i };
+      });
+    });
+    if (!best) return null;
+    var after = t.slice(best.idx + best.len);
+    var m = after.match(/(\d{1,3})/);
+    var ch = m ? parseInt(m[1], 10) : 1;
+    ch = Math.max(1, Math.min(best.book.chapters, ch));
+    return { book: best.book, chapter: ch };
+  }
+
+  function resolveContext(p) {
+    var direct = CTX.chapters[p.id];
+    if (direct && direct.line) return { line: direct.line, bg: direct.bg || '', guide: direct.guide || null, specific: true };
+    var book = null, ch = 0;
+    if (p.custom) {
+      var r = refFromTitle(p.refKo);
+      if (r) { book = r.book; ch = r.chapter; }
+    } else if (p.bookNr) {
+      book = byNr(p.bookNr); ch = p.chapter;
+    }
+    if (book) {
+      var key = chapKey(book, ch);
+      var c2 = CTX.chapters[key];
+      if (c2 && c2.line) return { line: c2.line, bg: c2.bg || '', guide: c2.guide || null, specific: true };
+      var bl = CTX.books[book.en] || '';
+      var head = book.ko + ' ' + ch + koreanUnit(book);
+      if (p.custom) head = '붙여넣은 본문 · ' + head;
+      return { line: bl ? head + ' · ' + bl : head, bg: '', guide: null, specific: false };
+    }
+    return { line: p.custom ? '붙여넣은 본문 · 지금 본문을 직접 분석' : (p.refKo || '') + ' · 지금 본문을 직접 분석', bg: '', guide: null, specific: false };
+  }
+
+  function renderStudyPanel() {
+    var p = state.passage;
+    if (!p) return;
+    var ctx = resolveContext(p);
+    var eb = $('#eraBadge');
+    if (eb) {
+      if (ctx.line) {
+        eb.innerHTML = '<span class="eb-ico" aria-hidden="true">🧭</span><span>' + esc(ctx.line) + '</span>';
+        eb.hidden = false;
+      } else {
+        eb.hidden = true; eb.innerHTML = '';
+      }
+    }
+    var m = DBA ? DBA.analyze(p, state.tokenIndex, state.koText) : null;
+    state.preset.data = m;
+    state.preset.active = { people: {}, repeat: {}, place: {}, contrast: {} };
+    renderPresetChips(m);
+    renderGuideBox(ctx, m);
+    applyPresetHighlights();
+  }
+
+  function chipHtml(cat, it) {
+    var c = PRESET_COLOR[cat];
+    var badge = it.count > 1 ? '<i class="pcnt">×' + it.count + '</i>' : '';
+    return '<button class="pchip" data-cat="' + cat + '" data-id="' + esc(it.id) + '" title="' + esc(it.ko || it.label) + '">' +
+      '<i class="pc-sw ' + c + '"></i><span class="pc-tx">' + esc(it.label) + '</span>' + badge + '</button>';
+  }
+
+  function renderPresetChips(m) {
+    var body = $('#presetBody');
+    if (!body) return;
+    if (!m || !m.hasAny) {
+      body.innerHTML = '<p class="preset-empty">이 본문에서는 분석할 단어를 찾지 못했어요.</p>';
+      $('#presetSummary').textContent = '분석 결과 없음';
+      return;
+    }
+    var html = '';
+    PRESET_ORDER.forEach(function (cat) {
+      var meta = PRESET_META[cat];
+      var list = m[cat] || [];
+      html += '<div class="preset-row" data-cat="' + cat + '">' +
+        '<div class="pr-label"><i class="rdot ' + meta.color + '"></i><b>' + meta.icon + ' ' + meta.name + '</b>' +
+        (list.length ? '<span class="pr-n">' + list.length + '</span>' : '') + '</div>' +
+        '<div class="pr-chips">' +
+        (list.length ? list.map(function (it) { return chipHtml(cat, it); }).join('') : '<span class="pr-empty">이 장에는 없어요</span>') +
+        '</div></div>';
+    });
+    body.innerHTML = html +
+      '<div class="preset-actions">' +
+      '<button class="btn small primary" id="presetAll">모두 켜기</button>' +
+      '<button class="btn small" id="presetClear">초기화</button>' +
+      '<span class="pa-hint">칩을 누르면 본문 전체에 그 색이 칠해져요</span></div>';
+    updatePresetSummary(m);
+  }
+
+  function activeCount() {
+    var n = 0;
+    PRESET_ORDER.forEach(function (c) { n += Object.keys(state.preset.active[c]).length; });
+    return n;
+  }
+
+  function updatePresetSummary(m) {
+    var el = $('#presetSummary');
+    if (!el) return;
+    if (!m || !m.hasAny) { el.textContent = '분석 결과 없음'; return; }
+    var parts = [];
+    PRESET_ORDER.forEach(function (c) { if (m[c] && m[c].length) parts.push(PRESET_META[c].name + ' ' + m[c].length); });
+    var n = activeCount();
+    el.textContent = parts.join(' · ') + (n ? ' · ' + n + '개 켜짐' : '');
+  }
+
+  function findPresetItem(cat, id) {
+    var list = (state.preset.data && state.preset.data[cat]) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function matchNeedles(item) {
+    var out = {};
+    var idx = state.tokenIndex;
+    (item.needles || []).forEach(function (ph) {
+      if (!ph || !ph.length) return;
+      for (var v in idx) {
+        var units = idx[v], words = [], i;
+        for (i = 0; i < units.length; i++) words.push(units[i].w);
+        for (var s = 0; s <= words.length - ph.length; s++) {
+          var ok = true;
+          for (var k = 0; k < ph.length; k++) if (words[s + k] !== ph[k]) { ok = false; break; }
+          if (ok) for (var k2 = 0; k2 < ph.length; k2++) out[units[s + k2].key] = 1;
+        }
+      }
+    });
+    return out;
+  }
+
+  function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  function paintKoreanPresets() {
+    var m = state.preset.data;
+    if (!m) return;
+    var map = {};
+    ['people', 'contrast', 'place', 'repeat'].forEach(function (cat) {
+      var color = PRESET_COLOR[cat];
+      Object.keys(state.preset.active[cat] || {}).forEach(function (id) {
+        var item = findPresetItem(cat, id);
+        if (!item) return;
+        (item.koN || []).forEach(function (n) { if (n && !map[n]) map[n] = color; });
+      });
+    });
+    var keys = Object.keys(map).sort(function (a, b) { return b.length - a.length; });
+    var re = keys.length ? new RegExp('(' + keys.map(escRe).join('|') + ')', 'g') : null;
+    $$('.verse', reader).forEach(function (vel) {
+      var ko = vel.querySelector('.ko');
+      if (!ko) return;
+      var txt = state.koText[vel.dataset.v] || '';
+      if (!re) { ko.textContent = txt; return; }
+      ko.innerHTML = esc(txt).replace(re, function (m0) {
+        return '<span class="phk ph-' + (map[m0] || 'yellow') + '">' + m0 + '</span>';
+      });
+    });
+  }
+
+  function applyPresetHighlights() {
+    var m = state.preset.data;
+    if (!m) return;
+    var colorOf = {};
+    PRESET_PRIORITY.forEach(function (cat) {
+      var color = PRESET_COLOR[cat];
+      Object.keys(state.preset.active[cat] || {}).forEach(function (id) {
+        var item = findPresetItem(cat, id);
+        if (!item) return;
+        var keys = matchNeedles(item);
+        Object.keys(keys).forEach(function (k) { colorOf[k] = color; });
+      });
+    });
+    $$('.wd,.pl', reader).forEach(function (el) {
+      var k = unitKeyFromEl(el);
+      el.classList.remove('ph-pink', 'ph-yellow', 'ph-blue', 'ph-green');
+      if (colorOf[k]) el.classList.add('ph-' + colorOf[k]);
+    });
+    paintKoreanPresets();
+  }
+
+  function updateChipStates() {
+    $$('#presetBody .pchip').forEach(function (b) {
+      var acts = state.preset.active[b.dataset.cat] || {};
+      b.classList.toggle('on', !!acts[b.dataset.id]);
+    });
+  }
+
+  function togglePreset(cat, id) {
+    var acts = state.preset.active[cat];
+    if (!acts) return;
+    if (acts[id]) delete acts[id]; else acts[id] = 1;
+    updateChipStates();
+    applyPresetHighlights();
+    updatePresetSummary(state.preset.data);
+  }
+
+  function setAllPresets(on) {
+    var m = state.preset.data;
+    if (!m) return;
+    PRESET_ORDER.forEach(function (cat) {
+      state.preset.active[cat] = {};
+      if (on) (m[cat] || []).forEach(function (it) { state.preset.active[cat][it.id] = 1; });
+    });
+    updateChipStates();
+    applyPresetHighlights();
+    updatePresetSummary(m);
+    toast(on ? '프리셋 색깔을 모두 켰어요' : '하이라이트를 초기화했어요');
+  }
+
+  function guideRow(label, text) {
+    if (!text) return '';
+    return '<div class="gb-sec"><b>' + label + '</b><p>' + esc(text) + '</p></div>';
+  }
+
+  function renderGuideBox(ctx, m) {
+    var box = $('#guideBox');
+    if (!box) return;
+    if (!DBA) { box.hidden = true; return; }
+    var g = ctx.guide || DBA.autoGuide(m || { people: [], repeats: [], places: [], contrasts: [] }, ctx);
+    if (!g) { box.hidden = true; return; }
+    box.hidden = false;
+    var auto = !ctx.guide;
+    var q = (g.q || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+    box.innerHTML =
+      '<div class="gb-head"><span class="gb-ico">📖</span><b>이 장의 해석 가이드</b>' +
+      '<span class="gb-tag' + (auto ? '' : ' solid') + '">' + (auto ? '자동 분석' : '장별 맞춤') + '</span>' +
+      '<button class="gb-fold" id="gbFold" aria-expanded="true">접기</button></div>' +
+      (ctx.bg ? '<p class="gb-bg">' + esc(ctx.bg) + '</p>' : '') +
+      '<div class="gb-body" id="gbBody">' +
+      guideRow('① 핵심 주제', g.theme) +
+      guideRow('② 대조·반복이 말하는 메시지', g.pattern) +
+      guideRow('③ 하나님 / 예수님은 어떤 분으로 드러나는가', g.god) +
+      (q ? '<div class="gb-sec gb-q"><b>④ 묵상 질문</b><ol>' + q + '</ol></div>' : '') +
+      '</div>';
   }
 
   /* ============================================================
@@ -560,26 +843,96 @@
   /* ============================================================
      단어 사전
      ============================================================ */
+  function lexHit(w) {
+    var e = LEX[w];
+    if (!e) return null;
+    return { head: w, pos: e.p, mean: e.m, note: e.n || '', src: 'lex' };
+  }
+
+  /* 영어 변화형 → 원형 후보 (hovering→hover, created→create, heavens→heaven …) */
+  function lemmaCands(s) {
+    var out = [];
+    function add(x) { if (x && x.length > 1 && out.indexOf(x) < 0) out.push(x); }
+    if (/ies$/.test(s)) add(s.slice(0, -3) + 'y');
+    if (/ied$/.test(s)) add(s.slice(0, -3) + 'y');
+    if (/ily$/.test(s)) add(s.slice(0, -3) + 'y');
+    if (/es$/.test(s)) add(s.slice(0, -2));
+    if (/s$/.test(s)) add(s.slice(0, -1));
+    if (/ing$/.test(s)) {
+      var a = s.slice(0, -3);
+      add(a + 'e'); add(a);
+      if (/ee$/.test(a)) add(a.slice(0, -1));
+      if (a.length > 2 && a[a.length - 1] === a[a.length - 2]) add(a.slice(0, -1));
+    }
+    if (/ed$/.test(s)) {
+      var b = s.slice(0, -2);
+      add(b + 'e'); add(b);
+      if (b.length > 2 && b[b.length - 1] === b[b.length - 2]) add(b.slice(0, -1));
+    }
+    if (/ly$/.test(s)) { add(s.slice(0, -2) + 'e'); add(s.slice(0, -2)); }
+    if (/er$/.test(s)) { add(s.slice(0, -2) + 'e'); add(s.slice(0, -2)); }
+    if (/est$/.test(s)) { add(s.slice(0, -3) + 'e'); add(s.slice(0, -3)); }
+    if (s.length > 3 && s.charAt(s.length - 1) === s.charAt(s.length - 2)) add(s.slice(0, -1));
+    return out;
+  }
+
   function lookup(text) {
     var raw = String(text || '').trim();
-    var low = raw.toLowerCase().replace(/[\u2019']s$/, '').replace(/[^a-z\u2019'-]/g, '');
-    if (LEX[low]) return { head: raw, pos: LEX[low].p, mean: LEX[low].m, note: LEX[low].n || '', src: 'lex' };
+    var low = raw.toLowerCase().replace(/[\u2019]/g, "'").replace(/'s$/, '').replace(/[^a-z'-]/g, '');
+    if (!low) return null;
+    var hit = lexHit(low);
+    if (hit) return { head: raw, pos: hit.pos, mean: hit.mean, note: hit.note, src: 'lex' };
+
+    var cands = lemmaCands(low);
+    for (var i = 0; i < cands.length; i++) {
+      var h = lexHit(cands[i]);
+      if (h) return { head: cands[i], pos: h.pos, mean: h.mean, note: h.note, src: 'lex' };
+    }
     if (window.LOOKUP_WORD) {
       var r = null;
       try { r = window.LOOKUP_WORD(raw); } catch (e) {}
       if (r) return { head: r.head || raw, pos: r.pos, mean: r.mean, note: r.note || '', src: 'base' };
-    }
-    // 기본 복수/과거 추정
-    var cands = [];
-    if (/ies$/.test(low)) cands.push(low.slice(0, -3) + 'y');
-    if (/es$/.test(low)) cands.push(low.slice(0, -2));
-    if (/s$/.test(low)) cands.push(low.slice(0, -1));
-    if (/ed$/.test(low)) { cands.push(low.slice(0, -2)); cands.push(low.slice(0, -1)); }
-    if (/ing$/.test(low)) { cands.push(low.slice(0, -3)); cands.push(low.slice(0, -3) + 'e'); }
-    for (var i = 0; i < cands.length; i++) {
-      if (LEX[cands[i]]) return { head: cands[i], pos: LEX[cands[i]].p, mean: LEX[cands[i]].m, note: LEX[cands[i]].n || '', src: 'lex' };
+      for (var j = 0; j < cands.length; j++) {
+        try { r = window.LOOKUP_WORD(cands[j]); } catch (e2) { r = null; }
+        if (r) return { head: r.head || cands[j], pos: r.pos, mean: r.mean, note: r.note || '', src: 'base' };
+      }
     }
     return null;
+  }
+
+  /* 내장 사전에 없을 때: 영영 사전(api.dictionaryapi.dev)으로 빈 화면을 막는다 */
+  var lookupSeq = 0;
+  function fetchExternalWord(word) {
+    var w = String(word || '').toLowerCase().replace(/[\u2019]/g, "'").replace(/'s$/, '').replace(/[^a-z'-]/g, '');
+    if (!w) return;
+    var seq = lookupSeq;
+    fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w)).then(function (r) {
+      if (!r.ok) throw new Error('http');
+      return r.json();
+    }).then(function (d) {
+      if (seq !== lookupSeq) return;
+      var entry = d && d[0];
+      if (!entry) throw new Error('none');
+      var lines = [];
+      var ex = '';
+      (entry.meanings || []).slice(0, 2).forEach(function (m) {
+        var defs = (m.definitions || []).slice(0, 2).map(function (x) { return x.definition; }).filter(Boolean);
+        if (!defs.length) return;
+        lines.push((m.partOfSpeech ? m.partOfSpeech + '. ' : '') + defs.join(' / '));
+        if (!ex && m.definitions && m.definitions[0] && m.definitions[0].example) ex = m.definitions[0].example;
+      });
+      if (!lines.length) throw new Error('none');
+      $('#wPos').textContent = '영영 사전';
+      $('#wMean').textContent = lines[0];
+      var note = $('#wNote');
+      if (lines[1] || ex) {
+        note.textContent = (lines[1] ? lines[1] : '') + (ex ? (lines[1] ? ' · ' : '') + '예: ' + ex : '');
+        note.hidden = false;
+      }
+    }).catch(function () {
+      if (seq !== lookupSeq) return;
+      $('#wMean').textContent = '사전에서 뜻을 찾지 못했어요. 고유명사(인명·지명)일 수 있습니다.';
+    });
   }
 
   var speakVoice = null;
@@ -618,14 +971,21 @@
     var u = state.units[key];
     if (!u) return;
     currentWordKey = key;
+    lookupSeq++;
     var info = lookup(u.text);
     var sheet = $('#wordSheet');
     $('#wWord').textContent = u.text;
     $('#wPos').textContent = info && info.pos ? info.pos : '사전';
-    $('#wMean').textContent = info && info.mean ? info.mean : '사전에 없는 단어예요. 지명이거나 고유명사일 수 있습니다.';
     var note = $('#wNote');
-    if (info && info.note) { note.textContent = info.note; note.hidden = false; }
-    else note.hidden = true;
+    if (info && info.mean) {
+      $('#wMean').textContent = info.mean;
+      if (info.note) { note.textContent = info.note; note.hidden = false; }
+      else note.hidden = true;
+    } else {
+      $('#wMean').textContent = '내장 사전에 없어 영영 사전에서 찾아보는 중…';
+      note.hidden = true;
+      fetchExternalWord(u.text);
+    }
 
     var lem = $('#wLemma');
     var head = info && info.head ? info.head : '';
@@ -656,9 +1016,213 @@
   }
 
   /* ============================================================
+     말씀 카드 (한 절 → 양피지 이미지)
+     ============================================================ */
+  var CARD_W = 1080, CARD_H = 1350;
+  var lastCard = null;
+
+  function cardWrap(g, text, maxW, korean) {
+    var lines = [], line = '';
+    if (korean) {
+      var chars = String(text || '').split('');
+      for (var i = 0; i < chars.length; i++) {
+        var test = line + chars[i];
+        if (g.measureText(test).width > maxW && line) { lines.push(line); line = chars[i]; }
+        else line = test;
+      }
+    } else {
+      var words = String(text || '').split(/\s+/);
+      for (var j = 0; j < words.length; j++) {
+        var t = line ? line + ' ' + words[j] : words[j];
+        if (g.measureText(t).width > maxW && line) { lines.push(line); line = words[j]; }
+        else line = t;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function fitBlock(g, text, maxW, maxLines, fontTpl, korean, startSize, minSize) {
+    var size = startSize, lines = [];
+    for (; size >= minSize; size -= 2) {
+      g.font = fontTpl.replace('{s}', size);
+      lines = cardWrap(g, text, maxW, korean);
+      if (lines.length <= maxLines) return { lines: lines, size: size };
+    }
+    g.font = fontTpl.replace('{s}', minSize);
+    lines = cardWrap(g, text, maxW, korean).slice(0, maxLines);
+    return { lines: lines, size: minSize };
+  }
+
+  function drawVerseCard(n, ko, en, p) {
+    var cv = document.createElement('canvas');
+    cv.width = CARD_W; cv.height = CARD_H;
+    var g = cv.getContext('2d');
+
+    var grd = g.createLinearGradient(0, 0, CARD_W, CARD_H);
+    grd.addColorStop(0, '#fdf9ee');
+    grd.addColorStop(0.45, '#f9f1dd');
+    grd.addColorStop(1, '#f1e4c6');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, CARD_W, CARD_H);
+
+    var rg = g.createRadialGradient(CARD_W * 0.32, CARD_H * 0.16, 40, CARD_W * 0.32, CARD_H * 0.16, CARD_W * 1.0);
+    rg.addColorStop(0, 'rgba(255,255,255,.9)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, CARD_W, CARD_H);
+
+    for (var i = 0; i < 1500; i++) {
+      g.fillStyle = 'rgba(120,100,64,' + (0.02 + Math.random() * 0.035) + ')';
+      g.fillRect(Math.random() * CARD_W, Math.random() * CARD_H, 1.7, 1.7);
+    }
+
+    g.strokeStyle = 'rgba(78,98,66,.5)'; g.lineWidth = 3;
+    g.strokeRect(44, 44, CARD_W - 88, CARD_H - 88);
+    g.strokeStyle = 'rgba(176,139,87,.55)'; g.lineWidth = 1.2;
+    g.strokeRect(58, 58, CARD_W - 116, CARD_H - 116);
+    [[58, 58], [CARD_W - 58, 58], [58, CARD_H - 58], [CARD_W - 58, CARD_H - 58]].forEach(function (pt) {
+      g.beginPath(); g.arc(pt[0], pt[1], 4, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(176,139,87,.85)'; g.fill();
+    });
+
+    g.textAlign = 'center';
+    g.fillStyle = '#8f6c3d';
+    g.font = '600 25px Georgia, "Times New Roman", serif';
+    g.fillText('D A I L Y   B R E A D', CARD_W / 2, 168);
+
+    g.strokeStyle = 'rgba(143,108,61,.8)'; g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(CARD_W / 2, 206); g.lineTo(CARD_W / 2, 262);
+    g.moveTo(CARD_W / 2 - 17, 226); g.lineTo(CARD_W / 2 + 17, 226);
+    g.stroke();
+    g.strokeStyle = 'rgba(176,139,87,.4)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(CARD_W * 0.26, 300); g.lineTo(CARD_W * 0.74, 300); g.stroke();
+
+    var maxW = CARD_W - 240;
+    var koFont = '600 {s}px "Nanum Myeongjo", "AppleMyeongjo", Batang, "Palatino Linotype", serif';
+    var enFont = 'italic 400 {s}px Georgia, "Iowan Old Style", "Palatino Linotype", serif';
+    var koFit = fitBlock(g, ko, maxW, 7, koFont, true, 50, 30);
+    var enFit = fitBlock(g, en, maxW, 8, enFont, false, 31, 20);
+
+    var koLH = Math.round(koFit.size * 1.62);
+    var enLH = Math.round(enFit.size * 1.6);
+    var gap = 62;
+    var total = koFit.lines.length * koLH + (enFit.lines.length ? gap + enFit.lines.length * enLH : 0);
+    var areaTop = 350, areaBottom = CARD_H - 300;
+    var y = areaTop + Math.max(0, (areaBottom - areaTop - total) / 2) + koFit.size;
+
+    g.fillStyle = '#26382d';
+    g.font = koFont.replace('{s}', koFit.size);
+    koFit.lines.forEach(function (ln) { g.fillText(ln, CARD_W / 2, y); y += koLH; });
+
+    if (enFit.lines.length) {
+      y += gap - enLH + Math.round(enFit.size * 0.9);
+      g.fillStyle = '#5d5544';
+      g.font = enFont.replace('{s}', enFit.size);
+      enFit.lines.forEach(function (ln) { g.fillText(ln, CARD_W / 2, y); y += enLH; });
+    }
+
+    g.strokeStyle = 'rgba(176,139,87,.45)'; g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(CARD_W * 0.34, CARD_H - 258); g.lineTo(CARD_W * 0.66, CARD_H - 258);
+    g.stroke();
+
+    g.fillStyle = '#4e6242';
+    g.font = '600 33px "Nanum Myeongjo", "AppleMyeongjo", Batang, serif';
+    g.fillText((p.refKo || '') + ' ' + n + '절', CARD_W / 2, CARD_H - 202);
+    g.fillStyle = '#9b8557';
+    g.font = '400 21px Georgia, serif';
+    g.fillText(String(p.ref || '').toUpperCase() + ':' + n, CARD_W / 2, CARD_H - 162);
+    g.fillStyle = 'rgba(110,100,80,.85)';
+    g.font = '400 19px "Apple SD Gothic Neo", sans-serif';
+    g.fillText('Daily Bread · 매일의 양식', CARD_W / 2, CARD_H - 116);
+
+    return cv;
+  }
+
+  function openVerseCard(v) {
+    var p = state.passage;
+    if (!p) return;
+    var row = null;
+    for (var i = 0; i < p.verses.length; i++) if (p.verses[i][0] === v) { row = p.verses[i]; break; }
+    if (!row) return;
+    var cv = drawVerseCard(v, row[2] || '', row[1] || '', p);
+    lastCard = { canvas: cv, url: '', name: 'daily-bread-' + (p.id || 'verse') + '-' + v + '.png' };
+    var box = $('#cardPreview');
+    box.innerHTML = '';
+    cv.className = 'card-canvas';
+    box.appendChild(cv);
+    $('#cardSub').textContent = (p.refKo || '') + ' ' + v + '절';
+    openSheet('cardSheet');
+    setTimeout(function () {
+      try { if (lastCard && lastCard.canvas === cv) lastCard.url = cv.toDataURL('image/png'); } catch (e) {}
+    }, 30);
+  }
+
+  function cardUrl() {
+    if (!lastCard) return '';
+    if (!lastCard.url) {
+      try { lastCard.url = lastCard.canvas.toDataURL('image/png'); } catch (e) { return ''; }
+    }
+    return lastCard.url;
+  }
+
+  function saveCard() {
+    var url = cardUrl();
+    if (!url) { toast('말씀 카드를 만들지 못했어요'); return; }
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = lastCard.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('말씀 카드를 저장했어요');
+  }
+
+  function shareCard() {
+    if (!lastCard) return;
+    try {
+      lastCard.canvas.toBlob(function (blob) {
+        if (!blob) { saveCard(); return; }
+        var file = new File([blob], lastCard.name, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'Daily Bread · 말씀 카드' }).catch(function () {});
+        } else saveCard();
+      }, 'image/png');
+    } catch (e) { saveCard(); }
+  }
+
+  /* ============================================================
      지도
      ============================================================ */
-  var MAP = { ready: false, map: null, group: null, place: null, level: 1, mode: 'place', tiles: null };
+  var MAP = { ready: false, map: null, group: null, place: null, level: 1, mode: 'place', tiles: null, fails: 0, fellBack: false };
+  var MAJOR_PLACES = {
+    jerusalem: 1, bethlehem: 1, nazareth: 1, galilee: 1, capernaum: 1, samaria: 1, judea: 1,
+    jericho: 1, 'sea-of-galilee': 1, 'dead-sea': 1, 'red-sea': 1, egypt: 1, 'mount-sinai': 1,
+    babylon: 1, nineveh: 1, damascus: 1, antioch: 1, ephesus: 1, corinth: 1, philippi: 1,
+    thessalonica: 1, rome: 1, athens: 1, patmos: 1, ur: 1, canaan: 1, israel: 1, judah: 1,
+    zion: 1, golgotha: 1, gethsemane: 1, 'mount-of-olives': 1, euphrates: 1, sidon: 1, tyre: 1,
+    crete: 1, cyprus: 1, malta: 1, arabia: 1, persia: 1, joppa: 1, caesarea: 1, beersheba: 1,
+    shechem: 1, shiloh: 1, hebron: 1, 'mount-carmel': 1, 'mount-hermon': 1, negev: 1, haran: 1
+  };
+
+  function addBaseTiles() {
+    MAP.tiles = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&hl=ko&x={x}&y={y}&z={z}', {
+      subdomains: ['0', '1', '2', '3'], maxZoom: 20, attribution: '지도 © Google'
+    }).addTo(MAP.map);
+    MAP.tiles.on('tileerror', function () {
+      MAP.fails++;
+      if (MAP.fails >= 4 && !MAP.fellBack) {
+        MAP.fellBack = true;
+        try { MAP.map.removeLayer(MAP.tiles); } catch (e) {}
+        MAP.tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          subdomains: 'abcd', maxZoom: 20, attribution: '© OpenStreetMap © CARTO'
+        }).addTo(MAP.map);
+        toast('한국어 지도를 불러오지 못해 기본 지도로 표시합니다');
+      }
+    });
+  }
 
   function initMap() {
     if (MAP.ready) return true;
@@ -670,9 +1234,7 @@
       zoomControl: true, attributionControl: true, zoomSnap: 0.25,
       minZoom: 2, maxZoom: 14, worldCopyJump: true
     }).setView([31.78, 35.23], 6);
-    MAP.tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; OpenStreetMap'
-    }).addTo(MAP.map);
+    addBaseTiles();
     MAP.group = L.layerGroup().addTo(MAP.map);
     MAP.ready = true;
     return true;
@@ -740,7 +1302,10 @@
         radius: level === 1 ? 5 : level === 2 ? 4.5 : 3,
         color: '#5f7350', weight: 1, fillColor: '#a9bb93', fillOpacity: 0.9
       });
-      m.bindTooltip(q.ko, { direction: 'top', offset: [0, -4] });
+      var labelled = (level < 3) || !!MAJOR_PLACES[q.id];
+      m.bindTooltip(q.ko, labelled
+        ? { permanent: true, direction: 'top', offset: [0, -3], className: 'pl-tip perm' }
+        : { direction: 'top', offset: [0, -4], className: 'pl-tip' });
       m.on('click', function () { showPlace(q.id, level === 3 ? 2 : level, { fromMarker: true }); });
       m.addTo(MAP.group);
     });
@@ -752,7 +1317,7 @@
     });
     L.marker([p.lat, p.lng], { icon: icon, zIndexOffset: 1000 })
       .addTo(MAP.group)
-      .bindTooltip(p.ko, { direction: 'top', offset: [0, -24] });
+      .bindTooltip(p.ko, { permanent: true, direction: 'top', offset: [0, -24], className: 'pl-tip perm sel' });
   }
 
   function renderPlaceInfo(p) {
@@ -1150,7 +1715,6 @@
   function bindEvents() {
     /* 상단 */
     $('#btnPicker').addEventListener('click', openPicker);
-    $('#btnPaste').addEventListener('click', function () { renderRecentCustom(); openSheet('pasteSheet'); });
     $('#btnHelp').addEventListener('click', function () { openSheet('helpSheet'); });
     $('#btnPlaces').addEventListener('click', openPlacesIndex);
     $('#hintClose').addEventListener('click', function () {
@@ -1176,6 +1740,13 @@
 
     /* 본문 탭 */
     reader.addEventListener('click', function (e) {
+      var nav = e.target.closest('[data-chnav]');
+      if (nav && !nav.disabled && state.passage && state.passage.bookNr) {
+        loadChapter(state.passage.bookNr, state.passage.chapter + (+nav.dataset.chnav), null);
+        return;
+      }
+      var cardBtn = e.target.closest('.vcard');
+      if (cardBtn) { openVerseCard(+cardBtn.dataset.v); return; }
       var pl = e.target.closest('.pl');
       var wd = e.target.closest('.wd');
       var vn = e.target.closest('.vnum');
@@ -1189,6 +1760,42 @@
       if (wd) { openWord(unitKeyFromEl(wd)); return; }
       if (vn) toast('위의 표시 도구를 고른 뒤 절 번호를 누르면 구절 전체가 마킹돼요');
     });
+
+    /* 프리셋 패널 */
+    var pb = $('#presetBody');
+    if (pb) pb.addEventListener('click', function (e) {
+      var chip = e.target.closest('.pchip');
+      if (chip) { togglePreset(chip.dataset.cat, chip.dataset.id); return; }
+      if (e.target.closest('#presetAll')) { setAllPresets(true); return; }
+      if (e.target.closest('#presetClear')) { setAllPresets(false); return; }
+    });
+    var pt = $('#presetToggle');
+    if (pt) {
+      pt.addEventListener('click', function () {
+        var panel = $('#presetPanel');
+        var closed = panel.classList.toggle('closed');
+        pt.setAttribute('aria-expanded', closed ? 'false' : 'true');
+        LS.set(KEY + 'presetOpen', !closed);
+      });
+      if (LS.get(KEY + 'presetOpen', true) === false) {
+        $('#presetPanel').classList.add('closed');
+        pt.setAttribute('aria-expanded', 'false');
+      }
+    }
+    document.addEventListener('click', function (e) {
+      var f = e.target.closest('#gbFold');
+      if (!f) return;
+      var body = $('#gbBody');
+      if (!body) return;
+      var hide = !body.hidden;
+      body.hidden = hide;
+      f.textContent = hide ? '펼치기' : '접기';
+      f.setAttribute('aria-expanded', hide ? 'false' : 'true');
+    });
+
+    /* 말씀 카드 */
+    if ($('#btnCardSave')) $('#btnCardSave').addEventListener('click', saveCard);
+    if ($('#btnCardShare')) $('#btnCardShare').addEventListener('click', shareCard);
 
     /* 단어 시트 */
     var wordSheet = $('#wordSheet');
@@ -1271,30 +1878,6 @@
             if (bk) loadChapter(bk.nr, +m[2], null);
           }
         }
-      }
-    });
-
-    /* 붙여넣기 */
-    ['#pasteEn', '#pasteKo'].forEach(function (sel) {
-      $(sel).addEventListener('input', updatePasteInfo);
-      $(sel).addEventListener('paste', function () { setTimeout(updatePasteInfo, 60); });
-    });
-    $('#pasteLoad').addEventListener('click', loadPasted);
-    $('#recentCustom').addEventListener('click', function (e) {
-      var l = e.target.closest('[data-loadcustom]');
-      if (l) {
-        var c = LS.get(KEY + 'custom', []).filter(function (x) { return x.id === l.dataset.loadcustom; })[0];
-        if (!c) return;
-        closeSheet();
-        openPassage({ id: c.id, bookNr: 0, chapter: 0, ref: '붙여넣은 본문 · ' + c.verses.length + '절', refKo: c.title, translation: 'CUSTOM', source: 'custom', custom: true, verses: c.verses, koMissing: !c.hasKo }, null);
-        LS.set(KEY + 'last', { customId: c.id, ts: Date.now() });
-        return;
-      }
-      var d = e.target.closest('[data-delcustom]');
-      if (d) {
-        if (!confirm('이 붙여넣은 본문을 지울까요?')) return;
-        LS.set(KEY + 'custom', LS.get(KEY + 'custom', []).filter(function (x) { return x.id !== d.dataset.delcustom; }));
-        renderRecentCustom();
       }
     });
 

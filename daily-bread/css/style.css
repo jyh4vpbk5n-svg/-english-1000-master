@@ -451,6 +451,7 @@ h1,h2,h3,h4,p{margin:0}
   .wrap{padding:24px 24px 70px}
   .ref-line h1{font-size:32px}
   .reader{padding:10px 28px 20px}
+  .reader.bible-page{padding:34px 34px 16px}
   .ko{font-size:16px}
   .en{font-size:19px;line-height:2.02}
   .notes{padding:22px 24px 20px}
@@ -458,7 +459,171 @@ h1,h2,h3,h4,p{margin:0}
   .sheet{max-width:760px;border-radius:24px 24px 0 0}
   .map-body{padding:12px 18px 20px}
   #map{min-height:260px}
+  .card-canvas{max-width:460px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+/* ============================================================
+   Daily Bread 2차 — 프리셋 분석 · 해석 가이드 · 말씀 카드 · 성경책 페이지
+   ============================================================ */
+
+/* ---------- 시대·맥락 배지 ---------- */
+.era-badge{
+  display:inline-flex;align-items:flex-start;gap:6px;margin-top:9px;
+  font-size:11.5px;line-height:1.55;color:#6f6146;
+  background:linear-gradient(180deg,rgba(176,139,87,.14),rgba(176,139,87,.06));
+  border:1px solid rgba(176,139,87,.32);border-radius:10px;padding:6px 10px;
+}
+.era-badge .eb-ico{font-size:12px;line-height:1.4}
+
+/* ---------- 프리셋 자동 분석 카드 ---------- */
+.preset{
+  margin:0 0 12px;overflow:hidden;border-radius:16px;
+  background:linear-gradient(180deg,#fffdf8,#faf4e6);
+  border:1px solid rgba(217,203,174,.9);
+  box-shadow:0 12px 26px -24px rgba(60,50,30,.6);
+}
+.preset-head{width:100%;display:flex;align-items:center;gap:8px;padding:11px 13px;background:none;border:0;text-align:left}
+.pt-ico{font-size:14px}
+.pt-title{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}
+.pt-sub{font-size:10.5px;color:var(--muted);margin-left:auto;text-align:right;line-height:1.35}
+.preset-head .chev{color:var(--gold-d);font-size:16px;margin-left:4px;transition:transform .2s;transform:rotate(0)}
+.preset:not(.closed) .preset-head .chev{transform:rotate(90deg)}
+.preset-body{padding:0 13px 12px}
+.preset.closed .preset-body{display:none}
+.preset-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px dashed rgba(217,203,174,.75)}
+.pr-label{flex:0 0 88px;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-2);padding-top:3px}
+.pr-label b{font-weight:700;white-space:nowrap}
+.rdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(80,60,20,.15)}
+.rdot.pink{background:var(--hl-pink)} .rdot.yellow{background:var(--hl-yellow)}
+.rdot.green{background:var(--hl-green)} .rdot.blue{background:var(--hl-blue)}
+.pr-n{font-size:9.5px;color:var(--muted);background:rgba(176,139,87,.13);border-radius:999px;padding:1px 5px}
+.pr-chips{display:flex;flex-wrap:wrap;gap:5px;flex:1;min-width:0}
+.pr-empty,.preset-empty{font-size:10.5px;color:#b2a793;padding-top:4px}
+.preset-empty{padding:10px 2px 14px}
+.pchip{
+  display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);
+  background:#fffdf6;border-radius:999px;padding:4px 8px;font-size:11.5px;color:#4f5a4d;line-height:1;
+}
+.pchip .pc-sw{width:9px;height:9px;border-radius:50%;border:1px solid rgba(80,60,20,.18);flex:0 0 auto}
+.pc-sw.pink{background:var(--hl-pink)} .pc-sw.yellow{background:var(--hl-yellow)}
+.pc-sw.green{background:var(--hl-green)} .pc-sw.blue{background:var(--hl-blue)}
+.pcnt{font-style:normal;font-size:9.5px;color:#9a917e;margin-left:1px}
+.pchip.on{border-color:rgba(78,98,66,.6);background:var(--olive);color:#fff;box-shadow:0 3px 8px -5px rgba(58,75,49,.9)}
+.pchip.on .pcnt{color:rgba(255,255,255,.82)}
+.pchip.on .pc-sw{box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+.preset-actions{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pa-hint{font-size:10px;color:var(--muted)}
+
+/* ---------- 프리셋 하이라이트 색 ---------- */
+.wd.ph-pink,.pl.ph-pink{background:linear-gradient(180deg,transparent 8%,rgba(246,194,205,.95) 8%,rgba(246,194,205,.95) 94%,transparent 94%);box-shadow:inset 0 -2px 0 rgba(199,102,124,.5)}
+.wd.ph-yellow,.pl.ph-yellow{background:linear-gradient(180deg,transparent 8%,rgba(249,227,154,.95) 8%,rgba(249,227,154,.95) 94%,transparent 94%);box-shadow:inset 0 -2px 0 rgba(190,152,55,.45)}
+.wd.ph-green,.pl.ph-green{background:linear-gradient(180deg,transparent 8%,rgba(200,226,172,.95) 8%,rgba(200,226,172,.95) 94%,transparent 94%);box-shadow:inset 0 -2px 0 rgba(110,150,80,.5)}
+.wd.ph-blue,.pl.ph-blue{background:linear-gradient(180deg,transparent 8%,rgba(188,223,240,.95) 8%,rgba(188,223,240,.95) 94%,transparent 94%);box-shadow:inset 0 -2px 0 rgba(90,150,180,.45)}
+.phk{border-radius:3px;padding:0 1px}
+.phk.ph-pink{background:rgba(246,194,205,.9)}
+.phk.ph-yellow{background:rgba(249,227,154,.9)}
+.phk.ph-green{background:rgba(200,226,172,.9)}
+.phk.ph-blue{background:rgba(188,223,240,.9)}
+
+/* ---------- 해석 가이드 ---------- */
+.guide-box{
+  margin:2px 0 15px;padding:12px 13px;border-radius:14px;
+  border:1px solid rgba(176,139,87,.36);
+  background:linear-gradient(180deg,rgba(255,253,247,.96),rgba(250,243,226,.92));
+  box-shadow:0 12px 24px -22px rgba(70,55,30,.55);
+}
+.gb-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gb-head b{font-family:var(--serif);font-size:15px;color:var(--ink)}
+.gb-ico{font-size:14px}
+.gb-tag{font-size:9.5px;color:var(--gold-d);background:rgba(176,139,87,.13);border:1px solid rgba(176,139,87,.3);border-radius:999px;padding:2px 7px}
+.gb-tag.solid{color:var(--olive);background:rgba(78,98,66,.09);border-color:rgba(78,98,66,.28)}
+.gb-fold{margin-left:auto;border:0;background:none;color:var(--olive);font-size:11px;padding:2px 0}
+.gb-bg{font-size:11.5px;line-height:1.65;color:#6b6350;background:rgba(176,139,87,.08);border-radius:10px;padding:8px 10px;margin:9px 0 0}
+.gb-body{margin-top:4px}
+.gb-sec{padding:8px 0;border-top:1px dashed rgba(217,203,174,.7)}
+.gb-sec b{display:block;font-size:10.5px;color:var(--olive);letter-spacing:.2px;margin-bottom:3px}
+.gb-sec p{font-size:12.5px;line-height:1.72;color:var(--ink-2)}
+.gb-q ol{margin:4px 0 0;padding-left:18px}
+.gb-q li{font-size:12.5px;line-height:1.72;color:var(--ink-2);margin-bottom:4px}
+
+/* ---------- 성경책 페이지 ---------- */
+.reader.bible-page{
+  position:relative;overflow:hidden;
+  border-radius:8px;
+  border:1px solid #e2d3b2;
+  padding:26px 18px 8px;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255,255,255,.9), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg,#fffdf6 0%,#fdf8ea 46%,#f8efda 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset -10px 0 16px -14px rgba(90,70,36,.45),
+    inset 10px 0 18px -16px rgba(90,70,36,.5),
+    0 2px 0 rgba(255,255,255,.7),
+    0 26px 44px -32px rgba(60,48,26,.65);
+}
+.reader.bible-page::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:16px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(120,92,40,.20),rgba(120,92,40,.05) 55%,rgba(255,255,255,0));
+}
+.reader.bible-page::after{
+  content:'';position:absolute;left:30px;right:30px;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(176,139,87,.6),transparent);
+}
+.page-ornament{display:flex;align-items:center;gap:9px;margin:2px 2px 14px;color:#b08b57}
+.page-ornament span{flex:1;height:1px;background:linear-gradient(90deg,transparent,#dbcbaa)}
+.page-ornament span:last-child{background:linear-gradient(270deg,transparent,#dbcbaa)}
+.page-ornament i{font-style:normal;font-size:13px;opacity:.9}
+.reader.bible-page .verse{padding:5px 0 7px;border-bottom:0;grid-template-columns:22px 1fr;gap:7px}
+.reader.bible-page .vnum{font-size:11px;font-weight:800;color:#ad8a52;padding-top:5px;letter-spacing:.2px}
+.reader.bible-page .ko{font-size:15.5px;line-height:1.88;color:#33443a;margin-bottom:2px}
+.reader.bible-page .en{font-size:16.5px;line-height:1.92;color:#243139}
+.reader.bible-page .verse.vmark{background:rgba(250,242,220,.55);box-shadow:inset 3px 0 0 var(--vcolor,var(--gold))}
+.page-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:16px 0 4px;padding-top:13px;border-top:1px solid rgba(217,203,174,.85);
+}
+.pn-btn{border:1px solid var(--line);background:rgba(255,253,247,.75);border-radius:999px;padding:7px 12px;font-size:11.5px;color:#6b6350;white-space:nowrap}
+.pn-btn:disabled{opacity:.32}
+.pn-num{font-family:var(--serif);font-size:12.5px;color:#7a715f;text-align:center}
+.pn-num b{color:var(--olive);font-size:14px;font-weight:700}
+
+/* ---------- 절별 말씀 카드 버튼 ---------- */
+.verse{position:relative}
+.vcard{
+  position:absolute;right:-2px;top:4px;border:0;background:transparent;
+  font-size:12px;line-height:1;padding:3px 4px;border-radius:7px;opacity:.28;
+  transition:opacity .15s,background .15s;
+}
+.vcard:hover,.vcard:focus-visible{opacity:.95;background:rgba(176,139,87,.14)}
+@media (hover:none){.vcard{opacity:.45}}
+
+/* ---------- 말씀 카드 시트 ---------- */
+.sheet-card{max-height:94vh;height:auto}
+.card-body{padding-bottom:24px}
+.card-preview{display:grid;place-items:center;background:rgba(70,60,35,.06);border:1px solid rgba(217,203,174,.6);border-radius:14px;padding:10px;margin-bottom:14px}
+.card-canvas{width:100%;max-width:400px;height:auto;border-radius:8px;box-shadow:0 18px 34px -20px rgba(40,35,20,.7)}
+.card-actions{display:flex;gap:8px}
+.card-actions .btn{flex:1;text-align:center}
+
+/* ---------- 한글 지도 라벨 ---------- */
+.pl-tip.perm{
+  font-size:10px;padding:1px 5px;border-radius:5px;line-height:1.35;
+  background:rgba(255,253,247,.92);border:1px solid rgba(143,108,61,.35);
+  color:#4a4636;box-shadow:0 2px 6px -4px rgba(0,0,0,.4);white-space:nowrap;
+}
+.pl-tip.perm::before{display:none}
+.pl-tip.perm.sel{font-size:11px;font-weight:800;color:#3a4b31;background:#fffdf6;border-color:rgba(78,98,66,.6);padding:2px 7px}
+@media (max-width:480px){
+  .pl-tip.perm{font-size:8.5px;padding:0 4px}
+  .pl-tip.perm.sel{font-size:10px}
+  .reader.bible-page{padding:22px 14px 6px}
+  .reader.bible-page .ko{font-size:15px}
+  .reader.bible-page .en{font-size:16px}
+  .pr-label{flex-basis:74px;font-size:10.5px}
+  .pt-title{font-size:14px}
+}
+
