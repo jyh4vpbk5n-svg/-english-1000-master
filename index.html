@@ -3890,9 +3890,31 @@ const HOUSE = {
     {id:"pic_family", n:"가족 사진", p:140, art: `${hR(238,44,66,56,4,"#FFFFFF","stroke='#E7DECB' stroke-width='3'")}<g>${[[252,80,"#FFC7DC"],[268,78,"#BFD8FF"],[284,82,"#FFE7A8"]].map(function(q,i){ return hC(q[0],q[1],9,q[2]) + hC(q[0],q[1]-11,4.5,"#FFE0C8"); }).join("")}</g>`}
   ],
   bed: [
-    {id:"bed_cloud", n:"구름 침대", p:150, art: `${hR(8,150,98,66,10,"#FFFFFF","stroke='#E7E1F5' stroke-width='2'")}${hR(8,150,98,20,10,"#EFF2FF")}${hR(18,134,32,22,8,"#FFFFFF","stroke='#E7E1F5' stroke-width='2'")}<g fill="#E7EDFF" opacity=".9">${[[30,176],[54,184],[80,176]].map(function(q){ return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="15" ry="9"/>`; }).join("")}</g>`},
-    {id:"bed_pink", n:"핑크 침대", p:170, art: `${hR(8,150,98,66,10,"#FFE3EC","stroke='#FFC7DA' stroke-width='2'")}${hR(8,150,98,20,10,"#FFF0F5")}${hR(18,134,32,22,8,"#FFFFFF","stroke='#FFC7DA' stroke-width='2'")}<path d="M20 150 h74" stroke="#FFC7DA" stroke-width="3"/>`},
-    {id:"bed_wood", n:"원목 침대", p:190, art: `${hR(8,150,98,66,8,"#EBD6B9","stroke='#D3B892' stroke-width='2'")}${hR(12,146,90,18,6,"#FFFFFF")}${hR(18,132,34,20,6,"#FFF6E8","stroke='#D3B892' stroke-width='2'")}${hR(8,210,98,8,4,"#C9A97F")}`}
+    {id:"bed_cloud", n:"구름 침대", p:150, art:
+      hR(4,150,10,88,4,"#FFFFFF","stroke='#E7E1F5' stroke-width='2'") +
+      hR(10,186,96,50,10,"#FFFFFF","stroke='#E7E1F5' stroke-width='2'") +
+      hR(14,178,88,18,6,"#F3F5FF") +
+      hR(20,164,28,16,6,"#FFFFFF","stroke='#E7E1F5' stroke-width='2'") +
+      hR(14,196,88,40,8,"#E7EDFF") +
+      `<g fill="#FFFFFF" opacity=".85"><ellipse cx="46" cy="214" rx="16" ry="10"/><ellipse cx="76" cy="210" rx="14" ry="9"/></g>` +
+      hR(16,236,8,6,2,"#D9D3EC") + hR(92,236,8,6,2,"#D9D3EC")},
+    {id:"bed_pink", n:"핑크 침대", p:170, art:
+      hR(4,150,10,88,4,"#FFC7DA","stroke='#F5AFC7' stroke-width='2'") +
+      hR(10,186,96,50,10,"#FFE3EC","stroke='#F5AFC7' stroke-width='2'") +
+      hR(14,178,88,18,6,"#FFF0F5") +
+      hR(20,164,28,16,6,"#FFFFFF","stroke='#F5AFC7' stroke-width='2'") +
+      hR(14,196,88,40,8,"#FFD6E4") +
+      `<path d="M14 208 h88" stroke="#FFC7DA" stroke-width="3"/>` +
+      `<g fill="#FFB3CB" opacity=".8"><path d="M48 220 c-3-5-10-3-10 2 0 4 6 7 10 10 4-3 10-6 10-10 0-5-7-7-10-2z"/></g>` +
+      hR(16,236,8,6,2,"#EFB4C8") + hR(92,236,8,6,2,"#EFB4C8")},
+    {id:"bed_wood", n:"원목 침대", p:190, art:
+      hR(4,148,10,90,4,"#C9A97F") +
+      hR(10,186,96,50,8,"#EBD6B9","stroke='#D3B892' stroke-width='2'") +
+      hR(14,178,88,18,5,"#FFF6E8") +
+      hR(20,164,28,16,6,"#FFFFFF","stroke='#D3B892' stroke-width='2'") +
+      hR(14,196,88,40,6,"#F7E7CF") +
+      `<path d="M14 210 h88" stroke="#E3CDA9" stroke-width="3"/>` +
+      hR(16,236,8,6,2,"#B08F6B") + hR(92,236,8,6,2,"#B08F6B")}
   ],
   desk: [
     {id:"desk_wood", n:"나무 책상", p:140, art: `${hR(226,182,100,10,4,"#D9B98C")}${hR(232,192,8,44,2,"#C9A97F")}${hR(312,192,8,44,2,"#C9A97F")}<g>${hR(248,158,20,24,2,"#8FB6FF")}${hR(272,164,14,18,2,"#FFB3CB")}</g><path d="M320 146 v36" stroke="#8A7A62" stroke-width="3"/>${hC(320,144,3.4,"#FFE08A")}`},
@@ -3970,8 +3992,8 @@ function roomSvg(size, override){
     ${HOUSE_FLOOR}
     ${pickArt("window")}${pickArt("curtain")}${pickArt("picture")}${pickArt("chandelier")}
     ${pickArt("rug")}${pickArt("bed")}${pickArt("desk")}${pickArt("sofa")}${pickArt("lamp")}${pickArt("plant")}${pickArt("pet")}
+    <ellipse cx="177" cy="240" rx="26" ry="5" fill="#000" opacity=".10"/>
     <g>${avatarSvg(gender(), lvLook, 74).replace("<svg ", '<svg x="140" y="132" ')}</g>
-    <ellipse cx="177" cy="238" rx="30" ry="6" fill="#000" opacity=".10"/>
   </svg>`;
 }
 function renderHouse(){
