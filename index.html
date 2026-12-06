@@ -3338,6 +3338,19 @@ const LEAGUE_TIERS = [
 const XP_PER = 100, LV_MAX = 18;
 function lgXp(){ return Math.max(0, +(ls.get("lg_xp") || 0)); }
 function lgLevel(){ return Math.min(LV_MAX, 1 + Math.floor(lgXp() / XP_PER)); }
+/* 리그(레벨테스트) → 단어·회화 시작 레벨 */
+function placementTargets(lv){
+  const L = Math.max(1, Math.min(LV_MAX, Math.round(+lv || 1)));
+  if (L >= 10) return {study:"h2", conv:"b2"};   // 에메랄드 이상: 상(고등·수능) · B2
+  if (L >= 7)  return {study:"m3", conv:"b1"};   // 골드: 중(중3·고1) · B1
+  if (L >= 4)  return {study:"m1", conv:"a2"};   // 실버: 하(중학 필수) · A2
+  return {study:"e1", conv:"a1"};                 // 브론즈: 기초(초등 필수) · A1
+}
+const STUDY_RANK = {e1:"기초(초등 필수)", m1:"하(중학 필수)", m3:"중(중3·고1)", h2:"상(고등·수능)"};
+function placementLine(lv){
+  const t = placementTargets(lv);
+  return "시작 레벨: " + (STUDY_RANK[t.study] || t.study) + " 단어 · " + t.conv.toUpperCase() + " 실생활 회화";
+}
 function lgTierOf(lv){ return LEAGUE_TIERS[Math.min(5, Math.floor((Math.max(1,lv) - 1) / 3))]; }
 function lgTierName(lv){ return lgTierOf(lv).n + " 리그"; }
 function lgInTier(lv){ return ((lv - 1) % 3) + 1; }   // 브론즈 1·2·3
@@ -3494,6 +3507,7 @@ function renderPlace(){
       <div style="font-size:46px">${t.i}</div>
       <div class="big">${lgName(lv)} 리그에 배정됐어요!</div>
       <div class="mini" style="margin-top:6px">10문항 중 ${P.score}개 정답 · 여기서부터 차근차근 올라가요</div>
+      <div style="margin:12px auto 0;max-width:320px;border-radius:12px;padding:10px 12px;background:${t.soft};color:${t.c};font-size:13.5px;font-weight:700;line-height:1.5">${placementLine(lv)}</div>
       <div class="lgsteps" style="margin-top:14px">${[0,1,2].map(function(i){ return `<i class="${i < lgInTier(lv) ? "on" : ""}"></i>`; }).join("")}</div>
       <div class="btnrow" style="margin-top:16px">
         <button class="btn primary" onclick="go('home')">시작하기</button>
@@ -3536,6 +3550,12 @@ function placeFinish(){
   const lv = Math.max(1, Math.min(12, 1 + Math.round(P.score * 1.1)));
   P.step = "result"; P.resultLv = lv;
   ls.set("lg_xp", String((lv - 1) * XP_PER));
+  const target = placementTargets(lv);
+  state.level = target.study;
+  ls.set("app_level", target.study);
+  ls.set("conv_lv", target.conv);
+  ls.set("placed_sync", "1");
+  P.target = target;
   ls.set("placed", "1");
   ls.set("coin", String(coinBal() + 100));
   playSfx("fanfare"); sparks(20); confettiBurst(24);
@@ -4350,6 +4370,17 @@ function render(){
   else if (state.view === "settings") renderSettings();
   window.scrollTo(0,0);
 }
+/* 이미 레벨테스트를 마친 사용자는 다시 보지 않아도 리그에 맞는 단어·회화 레벨로 1회 맞춰 줌 */
+function syncPlacementOnce(){
+  if (ls.get("placed") !== "1" || ls.get("placed_sync")) return false;
+  const t = placementTargets(lgLevel());
+  state.level = t.study;
+  ls.set("app_level", t.study);
+  ls.set("conv_lv", t.conv);
+  ls.set("placed_sync", "1");
+  return true;
+}
+syncPlacementOnce();
 document.getElementById("meBtn").onclick = () => go("char");
 srCheck();
 if (!curTrack()){ state.level = studyLv(); state.view = "welcome"; }
