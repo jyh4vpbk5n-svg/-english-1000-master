@@ -1145,15 +1145,15 @@ function illusBox(g){
 function overT(g){
   const gir = g === "girl";
   return {
-    hat:      "translate(60,10) scale(1.56,1.22) translate(-60,-10)",
-    glasses:  "translate(" + (gir ? 60.9 : 60) + ",41.6) scale(1.86,1.42) translate(-60,-36.4)",
-    earring:  "translate(60,42) translate(0.6,2) scale(1.07,1.15) translate(-60,-42)",
-    necklace: "translate(60,63) translate(0,1.4) scale(1.14,1.06) translate(-60,63)",
-    belt:     gir ? "translate(60,82) scale(1.6,.8) translate(-60,-96)"
-                  : "translate(60,98) scale(1.55,.85) translate(-60,-96)",
-    bag:      "translate(60,90) translate(1,1) scale(1.2,1.02) translate(-60,-90)",
+    hat:      "translate(60,10) scale(1.35,.86) translate(-60,-7.4)",
+    glasses:  "translate(61,41.4) scale(1.4,1.22) translate(-60,-36.4)",
+    earring:  "translate(60,42) translate(-1.6,-1.4) scale(.55,.55) translate(-60,-42)",
+    necklace: "translate(60,63) translate(0,1.4) scale(1.2,1.05) translate(-60,63)",
+    belt:     gir ? "translate(60,84) scale(1.5,.8) translate(-60,-96)"
+                  : "translate(60,98) scale(1.5,.85) translate(-60,-96)",
+    bag:      "translate(60,88) translate(1,2) scale(.85,.85) translate(-60,-88)",
     cape:     "translate(60,96) scale(1.1,1.02) translate(-60,-96)",
-    sword:    "translate(60,96) scale(1.1,1.02) translate(-60,-96)"
+    sword:    "translate(60,96) scale(1.05,1) translate(-60,-96)"
   };
 }
 /* 아이템 대표 색 (옷·머리 색 입히기용) */
@@ -1201,8 +1201,9 @@ function avatarSvg(g, lv, size, lookOverride){
 
   /* 옷·머리 색 입히기 */
   const tint = (cat) => isOn(cat) ? itemTint(pick(cat)) : "";
+  const lum = (c) => { const n = parseInt(String(c || "").replace("#", ""), 16) || 0; return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
   const wash = (m, color) => color
-    ? `<rect x="0" y="0" width="120" height="170" fill="${color}" opacity=".85" style="mix-blend-mode:color" mask="url(#${uid}${m})"/>`
+    ? `<rect x="0" y="0" width="120" height="170" fill="${color}" opacity="${lum(color) < 120 ? .78 : .82}" style="mix-blend-mode:${lum(color) < 120 ? "multiply" : "color"}" mask="url(#${uid}${m})"/>`
     : "";
   const dressOn = isOn("dress");
   const topColor = dressOn ? tint("dress") : (tint("outfit") || "");
