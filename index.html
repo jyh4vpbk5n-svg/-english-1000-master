@@ -456,7 +456,7 @@
   .gnum{min-width:104px;text-align:center}
   .gnum b{display:block;font-family:Jua;font-size:34px;line-height:1;color:var(--accent);letter-spacing:-.02em}
   .gnum span{font-size:11.5px;font-weight:800;color:var(--muted)}
-  .gquickrow{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+  .gquickrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
   .gquick{border:2px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fff,#FFFCF7);padding:8px 4px;
     font-family:inherit;font-size:12px;font-weight:900;color:var(--muted);cursor:pointer;box-shadow:0 2px 0 rgba(255,222,199,.5)}
   .gquick.on{background:linear-gradient(180deg,#F3F6FF,#E9EEFF);border-color:#C9D6FF;color:#5F71DA;box-shadow:0 2px 0 #DCE3FF}
@@ -972,7 +972,7 @@ function setNewIndex(lvl, v){ ls.set("newi_"+lvl, String(Math.max(0, Math.min(V[
 function getRv(id){ return ls.getJSON("rv_"+id, null); }
 function setRv(id, stage, due){ ls.setJSON("rv_"+id, {stage, due, at: today()}); }
 
-const GOAL_MIN = 20, GOAL_MAX = 200, GOAL_STEP = 10, GOAL_DEFAULT = 30;
+const GOAL_MIN = 10, GOAL_MAX = 200, GOAL_STEP = 10, GOAL_DEFAULT = 30;
 function clampGoal(n){
   const v = +n;
   if (!isFinite(v)) return GOAL_DEFAULT;
@@ -3466,9 +3466,9 @@ function renderSettings(){
         <button class="gbtn" onclick="setDailyGoal(dailyGoal()+10)" ${dailyGoal()>=GOAL_MAX?"disabled":""} aria-label="10개 늘리기">＋</button>
       </div>
       <div class="gquickrow">
-        ${[20,30,50,100].map(function(g){ return `<button class="gquick ${dailyGoal()===g?"on":""}" onclick="setDailyGoal(${g})">${g}</button>`; }).join("")}
+        ${[10,20,30,50,100].map(function(g){ return `<button class="gquick ${dailyGoal()===g?"on":""}" onclick="setDailyGoal(${g})">${g}</button>`; }).join("")}
       </div>
-      <div class="gnote" style="text-align:center">20개부터 10개씩 조절할 수 있어요 · 기본 30개</div>
+      <div class="gnote" style="text-align:center">10개부터 10개씩 조절할 수 있어요 · 기본 30개</div>
       <div class="gnote">오늘 세트 <b>${curTrack() === "conv" ? convPool(convLv()).length + "개 표현" : wordPool(state.level).length + "개"}</b>${started ? " · 이미 시작했어요. 바꾼 목표는 다음 세트부터 적용돼요." : " · 목표를 바꾸면 오늘 세트가 바로 다시 짜여요."}</div>
       <div class="gnote">목표가 클수록 하루에 더 많이 배워요. 무리하지 말고 꾸준히! 🌱</div>
     </div>
