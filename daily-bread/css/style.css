@@ -831,15 +831,11 @@ body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 .preset.closed .pt-ico{font-size:13px;opacity:.85}
 .preset.closed .pt-sub{font-size:10.5px;color:#8a8069}
 .pt-sub{
-  flex:0 1 auto;min-width:0;max-width:46vw;
+  flex:0 1 auto;min-width:0;max-width:42vw;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-.pt-open{
-  flex:0 0 auto;font-size:10px;font-weight:700;color:var(--olive);
-  background:rgba(78,98,66,.1);border-radius:999px;padding:2px 8px;line-height:1.6;
-}
-.preset:not(.closed) .pt-open{background:rgba(78,98,66,.16)}
-.preset:not(.closed) .pt-sub{margin-left:auto}
+.preset.closed .pt-sub{margin-left:auto}
+.preset-head{padding-right:11px}
 .preset.closed .preset-head .chev{opacity:.55}
 
 /* ---------- 화면 아래 떠 있는 낭독 컨트롤 ---------- */

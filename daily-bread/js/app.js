@@ -2808,8 +2808,6 @@
     if (pt) {
       var presetLabel = function (closed) {
         pt.setAttribute('aria-expanded', closed ? 'false' : 'true');
-        var t = $('#presetOpenTx');
-        if (t) t.textContent = closed ? '펼치기' : '접기';
       };
       var presetOpen = LS.get(KEY + 'presetOpen', false) === true;
       $('#presetPanel').classList.toggle('closed', !presetOpen);
