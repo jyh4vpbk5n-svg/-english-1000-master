@@ -1204,13 +1204,15 @@ function avatarSvg(g, lv, size, lookOverride){
     ${head}${faceArt(girl, uid)}
     ${hairFront}
     ${(art("hat") || (hairIt && hairIt.art)) ? "" : hairClips(girl, uid)}
-    ${art("earring")}<g transform="translate(0,3.2)">${art("glasses")}</g>${art("necklace")}
+    <g transform="translate(60,2.4) scale(1.07,1) translate(-60,0)">${art("earring")}</g><g transform="translate(0,3.2)">${art("glasses")}</g>${art("necklace")}
     ${lv>=2?lvHeadset():""}
     ${art("hat") || (lv>=5 ? lvCrown() : (lv>=4 ? lvGradCap() : ""))}
     ${art("sword")}
     ${lv>=3&&!bag?lvBadge():""}
   </svg>`;
 }
+function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
+
 function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
 
 function avatarInline(lv, size){ return avatarSvg(gender(), lv, size); }
