@@ -3929,7 +3929,7 @@ function houseOn(cat){
   const h = houseState();
   if (h[cat] && HOUSE[cat] && HOUSE[cat].some(function(x){ return x.id === h[cat]; })) return h[cat];
   const free = (HOUSE[cat] || []).find(function(x){ return x.p === 0; });
-  return free ? free.id : ((HOUSE[cat] || [])[0] || {}).id;
+  return free ? free.id : "";
 }
 function houseCount(){ let n = 0; HOUSE_ALL.forEach(function(it){ if (houseOwned()[it.id]) n++; }); return n; }
 function equippeHouse(id){
