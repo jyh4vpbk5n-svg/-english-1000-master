@@ -734,3 +734,12 @@ body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
   .dock-head{padding:8px 14px 6px}
   .dock-foot{padding:7px 14px 9px}
 }
+
+/* 좁은 폰: 탭을 한 줄에 모두 보이게 하고 크기·접기 버튼은 아랫줄로 */
+@media (max-width:600px){
+  .dock-head{flex-wrap:wrap;gap:5px;padding:7px 9px 3px}
+  .dock-tabs{flex:1 1 100%;order:1;gap:3px}
+  .dock-tabs button{font-size:11px;padding:4px 7px}
+  .dock-tools{order:2;width:100%;justify-content:flex-end}
+  .dockbtn{font-size:10.5px;padding:4px 8px}
+}
