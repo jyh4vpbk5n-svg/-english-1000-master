@@ -297,7 +297,8 @@ h1,h2,h3,h4,p{margin:0}
 .w-maprow{margin-top:14px}
 
 /* ---------- map ---------- */
-.map-body{display:flex;flex-direction:column;gap:9px;padding:10px 14px 18px;overflow:hidden}
+.sheet-map .sheet-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.map-body{display:flex;flex-direction:column;gap:9px;padding:10px 14px 18px;overflow:hidden;flex:1 1 auto;min-height:0}
 .mapsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:0 0 auto}
 .mapsteps button{
   border:1px solid var(--line);background:var(--card);border-radius:12px;
@@ -446,6 +447,7 @@ h1,h2,h3,h4,p{margin:0}
 
 /* ---------- desktop ---------- */
 @media (min-width:720px){
+  .tools-scroll{flex-wrap:wrap;overflow:visible}
   .wrap{padding:24px 24px 70px}
   .ref-line h1{font-size:32px}
   .reader{padding:10px 28px 20px}
