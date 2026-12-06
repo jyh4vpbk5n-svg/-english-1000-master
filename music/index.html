@@ -27,10 +27,12 @@
   .title{font-size:13px;font-weight:700;color:#3b3f47;text-align:center;letter-spacing:-.2px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .hrow{display:flex;align-items:center;gap:8px;margin-top:6px;}
-  .songrow{display:flex;gap:6px;margin-top:5px;}
-  .songchip{flex:1 1 0;min-width:0;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 4px;
-    font-family:inherit;font-size:12.5px;font-weight:800;color:#7b8087;white-space:nowrap;overflow:hidden;
-    text-overflow:ellipsis;}
+  .songrow{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;}
+  .songchip{flex:1 1 calc(50% - 3px);min-width:0;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 4px;
+    font-family:inherit;font-size:12px;font-weight:800;color:#7b8087;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;letter-spacing:-.2px;}
+  .songhint{display:none;margin-top:4px;text-align:center;font-size:11.5px;font-weight:700;color:#b0641a;line-height:1.35;}
+  .songhint.on{display:block;}
   .songchip.on{background:rgba(18,176,96,.12);border-color:rgba(18,176,96,.55);color:#0d7a44;}
   .noscore{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
     background:#fff;color:#8a8f96;font-size:13px;line-height:1.6;text-align:center;padding:24px;}
@@ -217,8 +219,10 @@
 <header>
   <div class="title"><span class="brand">슈퍼프랙티스</span><span id="songTitle">쇼스타코비치 첼로 협주곡 1번 · 1악장</span></div>
   <div class="songrow" id="songRow">
-    <button class="songchip on" id="songShost1">🎻 쇼스타코비치 1악장</button>
-    <button class="songchip" id="songBach3">🎼 바흐 3번 프렐류드</button>
+    <button class="songchip on" data-song="shost1">🎻 쇼스타코비치 1악장</button>
+    <button class="songchip" data-song="bach3">🎼 바흐 3번 프렐류드</button>
+    <button class="songchip" data-song="haydn1">🎻 하이든 2번 1악장</button>
+    <button class="songchip" data-song="haydn2">🎻 하이든 2번 2악장</button>
   </div>
   <div class="hrow">
     <div class="seg" id="viewSeg">
@@ -237,6 +241,7 @@
     <div id="rhythm">⏱ 박자 –</div>
   </div>
   <div class="meta" id="meta">초록 줄이 지금 위치예요</div>
+  <div class="songhint" id="songHint"></div>
 </header>
 
 <main id="scoreWrap"><div id="scoreContent"></div></main>
@@ -254,6 +259,10 @@
   <div class="srow">
     <button class="bigchoice" id="openUpload">📄 새 악보 올리기</button>
     <button class="bigchoice" id="backBuiltin" style="display:none;margin-top:8px">🎼 쇼스타코비치 1악장으로 돌아가기</button>
+    <div id="ytRow" style="display:none;margin-top:8px;gap:8px">
+      <button class="bigchoice" id="ytAgain">▶ 유튜브 반주 화면</button>
+      <button class="bigchoice" id="ytOpen" style="margin-top:8px">↗ 유튜브에서 바로 열기</button>
+    </div>
   </div>
   <div class="srow">
     <div class="slabel"><span>연습할 악기</span><span class="val" id="instVal">첼로</span></div>
@@ -433,6 +442,9 @@
 <script src="shost1_sync.js"></script>
 <script src="bach3_score.js"></script>
 <script src="bach3_sync.js"></script>
+<script src="haydn1_score.js"></script>
+<script src="haydn2_score.js"></script>
+<script src="haydn2_sync.js"></script>
 <script>
 "use strict";
 /* ================= 오류 표시 ================= */
@@ -544,6 +556,25 @@ var SONGS={
     scores:{
       cello:{label:'첼로 독주', prefix:'score-bach3/p', n:2, w:1500, h:2020, pages:window.BACH3_SCORE||[]}
     }
+  },
+  haydn1:{
+    id:'haydn1', title:'하이든 첼로 협주곡 2번 D장조 · 1악장 Allegro moderato', short:'하이든 2번 1악장', chip:'🎻 하이든 2번 1악장',
+    data:window.HAYDN1, sync:null, kinds:['cello','piano'], bpm:100, qPerBeat:1,
+    ytId:'tTk2H90e3Ss', ytRefBpm:100,
+    hint:'🎬 반주는 유튜브로 재생돼요 · 이 곡은 악보만 있고 첼로·반주 MIDI가 없어요 (메트로놈·튜너는 그대로)',
+    scores:{
+      cello:{label:'첼로 파트', prefix:'score-haydn2-1/cello-', n:7, w:1654, h:2240, pages:(window.HAYDN1_SCORE||{}).cello||[]},
+      piano:{label:'피아노·총보', prefix:'score-haydn2-1/piano-', n:13, w:1654, h:2242, pages:(window.HAYDN1_SCORE||{}).piano||[]}
+    }
+  },
+  haydn2:{
+    id:'haydn2', title:'하이든 첼로 협주곡 2번 D장조 · 2악장 Adagio', short:'하이든 2번 2악장', chip:'🎻 하이든 2번 2악장',
+    data:window.HAYDN2, sync:window.HAYDN2_SYNC, kinds:['cello','piano'], bpm:70, qPerBeat:0.5,
+    hint:'',
+    scores:{
+      cello:{label:'첼로 파트', prefix:'score-haydn2-2/cello-', n:2, w:1654, h:2245, pages:(window.HAYDN2_SCORE||{}).cello||[]},
+      piano:{label:'피아노·총보', prefix:'score-haydn2-2/piano-', n:4, w:1654, h:2237, pages:(window.HAYDN2_SCORE||{}).piano||[]}
+    }
   }
 };
 var SCORES={   /* 예전 이름 호환용 (악보 파일 목록) */
@@ -651,22 +682,25 @@ function useBuiltin(id){
   var d=SONGS[id]||SONGS.shost1;
   var sn=d.sync||null, sd=d.data||{tracks:[],totalQ:1,bars:1};
   var lead=sn?sn.lead:0;
+  var tracks0=snapUniformLate(shiftTracks(sd.tracks||[],lead));
   var pages={}, pw={}, ph={};
   (d.kinds||['cello']).forEach(function(k){
     var sc=(d.scores||{})[k]||{};
     pages[k]=sc.pages||[]; pw[k]=sc.w||1; ph[k]=sc.h||1;
   });
   CUR={
-    mode:'builtin', songId:d.id, title:d.title,
+    mode:'builtin', songId:d.id, title:d.title, hint:d.hint||'',
     totalQ:sn?sn.totalQ:sd.totalQ,
     totalBars:sn?sn.totalBars:(sd.bars||1),
-    tracks:snapUniformLate(shiftTracks(sd.tracks,lead)),
+    tracks:tracks0,
     pages:pages, pw:pw, ph:ph,
     kinds:(d.kinds||['cello']).slice(), src:'synth', audio:null, audioQps:0,
     barsFromMidi:true, qPerBeat:(d.qPerBeat||2), scoreDef:d.scores||{},
     barStart:sn?sn.barStart:null, barMeter:sn?sn.barMeter:null,
-    meterRuns:sn?sn.meterRuns:null, sysBar:sn?sn.sysBar:null
+    meterRuns:sn?sn.meterRuns:null, sysBar:sn?sn.sysBar:null,
+    ytId:d.ytId||null, ytRefBpm:d.ytRefBpm||116, duration:0
   };
+  if(CUR.ytId){ CUR.src='youtube'; }
   if(CUR.kinds.indexOf(S.kind)<0) S.kind=CUR.kinds[0];
   ensureAudibleMix();   /* 무반주 곡으로 바뀌면 첼로 가이드를 자동으로 켜 소리가 나게 한다 */
 }
@@ -690,13 +724,20 @@ function loadSong(id,opts){
     x.classList.toggle('on', parseInt(x.getAttribute('data-bpm'),10)===S.bpm);
   });
   document.getElementById('bpmVal').textContent=String(S.bpm);
+  if(CUR.ytId && !(opts&&opts.noYt)){
+    ytCreate(CUR.ytId,true).then(function(){ ytAdoptDuration(); updateUI(); })
+      .catch(function(e){ showErr(e&&e.message?e.message:String(e)); });
+  }else if(!CUR.ytId){
+    document.getElementById('ytWrap').classList.remove('on');
+  }
   if(!opts||!opts.silent) savePrefs();
 }
+var BPMCHIPS={shost1:[80,100,116,132],bach3:[46,58,69,80],haydn1:[80,92,100,116],haydn2:[50,60,70,80]};
 function syncSongChips(){
-  var a=document.getElementById('songShost1'), b=document.getElementById('songBach3');
-  if(a) a.classList.toggle('on',!!(CUR&&CUR.songId==='shost1'));
-  if(b) b.classList.toggle('on',!!(CUR&&CUR.songId==='bach3'));
-  var vals=(CUR&&CUR.songId==='bach3')?[46,58,69,80]:[80,100,116,132];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-song]'),function(x){
+    x.classList.toggle('on',!!(CUR&&CUR.songId===x.getAttribute('data-song')));
+  });
+  var vals=(CUR&&BPMCHIPS[CUR.songId])||BPMCHIPS.shost1;
   Array.prototype.forEach.call(document.querySelectorAll('[data-bpm]'),function(x,i){
     if(vals[i]===undefined) return;
     x.setAttribute('data-bpm',String(vals[i]));
@@ -707,6 +748,10 @@ function syncSongChips(){
 if(!SONGS[S.songId]) S.songId='shost1';
 useBuiltin(S.songId);
 S.bpm=Math.max(40,Math.min(240,S.bpmSong[S.songId]||(S.songId==='shost1'?S.bpm:SONGS[S.songId].bpm)));
+if(CUR.ytId){
+  /* 지난번에 유튜브 반주 곡을 보고 있었으면 반주 영상을 미리 준비해 둔다 */
+  setTimeout(function(){ ytCreate(CUR.ytId,true).then(function(){ ytAdoptDuration(); updateUI(); }).catch(function(){}); },400);
+}
 
 function qps(){
   if((CUR.src==='audio'||CUR.src==='youtube') && CUR.audioQps>0) return CUR.audioQps;
@@ -1460,7 +1505,16 @@ function startPlayGo(ctx){
   }
   if(S.q>=CUR.totalQ-0.05) S.q=0;
   if(CUR.src==='youtube'){
-    if(!YT.player||!YT.ready){ showErr('유튜브 반주가 아직 준비되지 않았어요. 잠시 뒤 다시 눌러 주세요.'); return; }
+    if(!YT.player||!YT.ready){
+      if(CUR.ytId){
+        showToast('유튜브 반주를 준비하는 중이에요…');
+        ytCreate(CUR.ytId,true).then(function(){ ytAdoptDuration(); if(!TR.playing) startPlayGo(AE?AE.ctx:ctx); })
+          .catch(function(e){ showErr(e&&e.message?e.message:String(e)); });
+        return;
+      }
+      showErr('유튜브 반주가 아직 준비되지 않았어요. 잠시 뒤 다시 눌러 주세요.'); return;
+    }
+    ytAdoptDuration();
     TR.playing=true; S.playing=true;
     ytApplyRate(); ytPoll();
     try{
@@ -1582,6 +1636,12 @@ function updateUI(qShow){
   document.getElementById('accVolVal').textContent=S.accVol+'%';
   document.getElementById('bpsVal').textContent=String(S.bps);
   document.getElementById('songTitle').textContent=CUR.title||'악보';
+  var shEl=document.getElementById('songHint');
+  if(shEl){
+    var hintTxt=(CUR.mode==='builtin')?(CUR.hint||''):'';
+    shEl.textContent=hintTxt;
+    shEl.classList.toggle('on',!!hintTxt);
+  }
   var bBt=document.getElementById('backBuiltin');
   bBt.style.display=(CUR.mode==='builtin')?'none':'block';
   if(CUR.mode!=='builtin'){
@@ -1589,6 +1649,8 @@ function updateUI(qShow){
     bBt.textContent='🎼 '+(bs0.short||'내장 곡')+' 돌아가기';
   }
   document.getElementById('bpsRow').style.display=(CUR.mode==='builtin')?'none':'block';
+  var ytRowEl=document.getElementById('ytRow');
+  if(ytRowEl) ytRowEl.style.display=(CUR.mode==='builtin'&&CUR.ytId)?'block':'none';
   var upMode=(CUR.mode==='upload' && UP.staffs && UP.staffs.length);
   document.getElementById('staffRow').style.display=upMode?'block':'none';
   if(upMode){
@@ -1682,8 +1744,9 @@ document.getElementById('prevPg').addEventListener('click',function(){ goPage(S.
 document.getElementById('nextPg').addEventListener('click',function(){ goPage(S.page+1); });
 document.getElementById('viewCello').addEventListener('click',function(){ setKind('cello'); });
 document.getElementById('viewPiano').addEventListener('click',function(){ setKind('piano'); });
-document.getElementById('songShost1').addEventListener('click',function(){ loadSong('shost1'); });
-document.getElementById('songBach3').addEventListener('click',function(){ loadSong('bach3'); });
+Array.prototype.forEach.call(document.querySelectorAll('[data-song]'),function(b){
+  b.addEventListener('click',function(){ loadSong(b.getAttribute('data-song')); });
+});
 function setKind(k){
   if(S.kind===k) return;
   if(CUR.kinds && CUR.kinds.indexOf(k)<0) return;
@@ -2442,13 +2505,14 @@ function ytErr(code){
   if(code===101||code===150) txt='올린 사람이 다른 사이트에서의 재생을 막아 두었어요. 다른 링크를 써 주세요.';
   m.textContent=txt; m.classList.add('on');
 }
-function ytCreate(vid){
+function ytCreate(vid,show){
   return loadYTAPI().then(function(){
-    document.getElementById('ytWrap').classList.add('on');
+    if(show!==false) document.getElementById('ytWrap').classList.add('on');
     document.getElementById('ytMsg').classList.remove('on');
     if(YT.player&&YT.player.loadVideoById){
       try{ YT.player.cueVideoById(vid); }catch(e){}
       YT.vid=vid;
+      setTimeout(function(){ ytAdoptDuration(); },500);
       return;
     }
     return new Promise(function(res){
@@ -2457,7 +2521,7 @@ function ytCreate(vid){
         videoId:vid,
         playerVars:{playsinline:1,rel:0,controls:1,modestbranding:1},
         events:{
-          onReady:function(){ YT.ready=true; res(); },
+          onReady:function(){ YT.ready=true; ytAdoptDuration(); res(); },
           onError:function(ev){ ytErr(ev&&ev.data); res(); },
           onStateChange:function(ev){
             if(ev&&ev.data===0&&TR.playing){ stopPlay(true); }
@@ -2466,6 +2530,17 @@ function ytCreate(vid){
       });
     });
   });
+}
+/* 유튜브 영상 길이를 받아 두면 초록 줄·바 위치를 영상 시간에 맞춰 움직일 수 있다 */
+function ytAdoptDuration(){
+  if(!YT.player||!YT.ready||!CUR) return;
+  try{
+    var d=YT.player.getDuration?YT.player.getDuration():0;
+    if(d>0){
+      CUR.duration=d;
+      CUR.audioQps=CUR.totalQ/d*ytRate();
+    }
+  }catch(e){}
 }
 function ytPoll(){
   if(!YT.player||!YT.ready||CUR.src!=='youtube') return;
@@ -2482,7 +2557,8 @@ function ytPoll(){
   }catch(e){}
 }
 function ytRate(){
-  var r=S.bpm/116;
+  var ref=(CUR&&CUR.ytRefBpm)?CUR.ytRefBpm:116;
+  var r=S.bpm/ref;
   return Math.max(0.5,Math.min(1.5,Math.round(r*100)/100));
 }
 function ytApplyRate(){
@@ -2494,7 +2570,18 @@ document.getElementById('ytClose').addEventListener('click',function(){
   document.getElementById('ytWrap').classList.remove('on');
   if(TR.playing) stopPlay(false);
   try{ if(YT.player&&YT.player.pauseVideo) YT.player.pauseVideo(); }catch(e){}
-  if(CUR.src==='youtube'){ CUR.src='synth'; }
+  if(CUR.src==='youtube' && CUR.mode!=='builtin'){ CUR.src='synth'; }
+});
+document.getElementById('ytAgain').addEventListener('click',function(){
+  document.getElementById('settings').classList.remove('on');
+  document.getElementById('setBtn').classList.remove('on');
+  if(!CUR||!CUR.ytId) return;
+  ytCreate(CUR.ytId,true).then(function(){ ytAdoptDuration(); updateUI(); })
+    .catch(function(e){ showErr(e&&e.message?e.message:String(e)); });
+});
+document.getElementById('ytOpen').addEventListener('click',function(){
+  if(!CUR||!CUR.ytId) return;
+  try{ window.open('https://www.youtube.com/watch?v='+CUR.ytId,'_blank','noopener'); }catch(e){}
 });
 
 /* ================= 악보 올리기 ================= */
