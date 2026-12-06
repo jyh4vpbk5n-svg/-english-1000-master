@@ -796,3 +796,115 @@ body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
   .dock-tools{order:2;width:100%;justify-content:flex-end}
   .dockbtn{font-size:10.5px;padding:4px 8px}
 }
+
+/* ============================================================
+   2026-12-07 — 오늘 공부 날짜 · 한 줄 프리셋 바 · 화면 아래 낭독 바
+   ============================================================ */
+
+/* ---------- 오늘 공부 날짜 ---------- */
+.study-date{
+  display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;
+  font-size:11.5px;line-height:1.35;color:#6f6146;
+  background:rgba(176,139,87,.1);border:1px solid rgba(176,139,87,.28);
+  border-radius:999px;padding:4px 11px;
+}
+.study-date .sd-ico{font-size:11px;opacity:.75;line-height:1}
+.study-date b{font-weight:700;color:#5b4a1e;letter-spacing:.2px}
+.study-date .sd-saved{
+  font-size:10px;font-weight:700;color:#fff;background:var(--olive);
+  border-radius:999px;padding:1px 7px;line-height:1.5;
+}
+
+/* ---------- 상단 정돈: 프리셋 분석은 한 줄 요약 바 ---------- */
+.passage-head{padding:6px 2px 10px}
+.meta-row{margin-top:10px}
+.toolbar{margin:0 -2px 12px;padding:7px 8px 7px}
+.toolbar-hint{padding:5px 4px 1px;font-size:10.5px;color:#948b79}
+.preset{margin:0 0 14px}
+.preset.closed{
+  background:rgba(255,253,247,.7);
+  border-color:rgba(217,203,174,.75);
+  box-shadow:none;
+}
+.preset.closed .preset-head{padding:8px 12px;gap:7px}
+.preset.closed .pt-title{font-size:13.5px;font-weight:600}
+.preset.closed .pt-ico{font-size:13px;opacity:.85}
+.preset.closed .pt-sub{font-size:10.5px;color:#8a8069}
+.pt-sub{
+  flex:0 1 auto;min-width:0;max-width:46vw;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pt-open{
+  flex:0 0 auto;font-size:10px;font-weight:700;color:var(--olive);
+  background:rgba(78,98,66,.1);border-radius:999px;padding:2px 8px;line-height:1.6;
+}
+.preset:not(.closed) .pt-open{background:rgba(78,98,66,.16)}
+.preset:not(.closed) .pt-sub{margin-left:auto}
+.preset.closed .preset-head .chev{opacity:.55}
+
+/* ---------- 화면 아래 떠 있는 낭독 컨트롤 ---------- */
+.miniplayer{
+  position:fixed;left:0;right:0;z-index:47;
+  bottom:calc(46px + env(safe-area-inset-bottom));
+  max-width:860px;margin:0 auto;padding:0 10px;
+  pointer-events:none;
+  transition:bottom .24s cubic-bezier(.2,.85,.2,1);
+}
+.mp-track{
+  height:3px;margin:0 12px 4px;border-radius:999px;overflow:hidden;
+  background:rgba(78,98,66,.16);box-shadow:0 1px 2px rgba(0,0,0,.06);
+  pointer-events:none;
+}
+#mpFill{
+  display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,var(--olive-d),var(--olive-l));
+  transition:width .18s linear;
+}
+.mp-in{
+  pointer-events:auto;display:flex;align-items:center;gap:9px;
+  padding:7px 9px;border-radius:16px;
+  background:rgba(35,50,43,.95);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 16px 34px -16px rgba(16,28,20,.85);
+  backdrop-filter:saturate(1.2) blur(12px);-webkit-backdrop-filter:saturate(1.2) blur(12px);
+}
+.mp-btn{
+  flex:0 0 auto;display:grid;place-items:center;
+  width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.08);color:#f3eee1;font-size:14px;line-height:1;
+}
+.mp-btn:active{transform:scale(.96)}
+.mp-btn.main{
+  width:46px;height:46px;font-size:16px;
+  background:linear-gradient(180deg,#fdf9ee,#eee5cf);color:#33442e;
+  border-color:rgba(255,255,255,.6);
+  box-shadow:0 4px 12px -6px rgba(0,0,0,.6);
+}
+.mp-btn.main.resume{background:linear-gradient(180deg,#cfe4b8,#b4d093)}
+.mp-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.25}
+.mp-meta b{
+  font-size:12.5px;font-weight:700;color:#fbf7ec;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.mp-meta span{font-size:10.5px;color:rgba(255,255,255,.68)}
+
+/* 묵상 노트 도크가 열려 있으면 그 위로 올라간다 */
+body.dock-open .miniplayer{bottom:calc(44dvh + 4px)}
+body.dock-open.dock-tall .miniplayer{bottom:calc(86dvh + 4px)}
+@media (min-width:960px){
+  body.dock-open .miniplayer{bottom:calc(46dvh + 4px)}
+  body.dock-open.dock-tall .miniplayer{bottom:calc(80dvh + 4px)}
+}
+body.narrating{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+
+/* ---------- 도크 하단 날짜 ---------- */
+.df-date{
+  font-size:10.5px;font-weight:600;color:var(--gold-d);
+  background:rgba(176,139,87,.12);border-radius:999px;padding:2px 8px;line-height:1.5;
+  white-space:nowrap;
+}
+@media (max-width:420px){
+  .df-date{font-size:10px;padding:2px 6px}
+  .mp-meta b{font-size:12px}
+  .study-date{font-size:11px;padding:3px 9px}
+}
