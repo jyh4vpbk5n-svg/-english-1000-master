@@ -2034,7 +2034,8 @@ async function groqListen(kind){
     if (tok !== listenTok) return;
     state.listening = false;
     const n = (e && e.name) || "";
-    toast((n === "NotAllowedError" || n === "SecurityError") ? "마이크 허용을 켜 주세요 (주소창 옆 자물쇠)" : "마이크를 켤 수 없어요");
+    state.srBlocked = true; state.srErr = n || "no-mic";
+    toast((n === "NotAllowedError" || n === "SecurityError") ? "마이크 허용이 없어 소리 듣고 따라 읽기로 바꿨어요" : "마이크를 켤 수 없어 소리 듣고 따라 읽기로 바꿨어요");
     renderWords(); return;
   }
   const stopTracks = () => { try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){} };
