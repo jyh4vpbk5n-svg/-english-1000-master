@@ -466,12 +466,139 @@
     background:linear-gradient(160deg,#FFF0F6,#EEF2FF);flex:0 0 auto}
   #meAvatar svg{width:40px;height:auto;margin-top:-1px}
   .hero .avatarBox svg{width:100px !important;height:auto !important}
+/* ================= 2차 개편: 트랙·리그·회화·복습·하우스 ================= */
+.trk2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+.trk2 button{display:flex;align-items:center;gap:9px;border:2px solid var(--line);background:var(--card);
+  border-radius:18px;padding:11px 12px;cursor:pointer;text-align:left;color:inherit;box-shadow:var(--shadow);
+  transition:transform .12s}
+.trk2 button .tic{font-size:20px;width:34px;height:34px;border-radius:12px;background:var(--paper);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.trk2 button b{display:block;font-family:Jua,sans-serif;font-size:14.5px}
+.trk2 button span{display:block;font-size:10.5px;color:var(--muted);font-weight:700}
+.trk2 button.on{background:linear-gradient(140deg,#6E8BFF,#8E7BFF);border-color:transparent;color:#fff}
+.trk2 button.on span{color:rgba(255,255,255,.86)}
+.trk2 button.on .tic{background:rgba(255,255,255,.24)}
+.subbar{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px 4px;scrollbar-width:none}
+.subbar::-webkit-scrollbar{display:none}
+.subbar button{flex:0 0 auto;border:2px solid var(--line);background:var(--card);border-radius:999px;
+  padding:7px 12px;font-family:inherit;font-size:12px;font-weight:900;color:var(--muted);cursor:pointer}
+.subbar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.subbar button .cnt{font-size:10px;opacity:.8;font-weight:800;margin-left:3px}
+.lgcard{position:relative;overflow:hidden;border-radius:22px;border:2px solid var(--line);
+  background:linear-gradient(135deg,#FFF8EE,#F4F1FF);padding:14px;box-shadow:var(--shadow)}
+.lgcard .tier{display:flex;align-items:center;gap:10px}
+.lgcard .tbadge{width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+  font-size:26px;background:#fff;box-shadow:0 3px 10px rgba(120,100,170,.16);flex:0 0 auto}
+.lgcard .tname{font-family:Jua,sans-serif;font-size:17px;line-height:1.2}
+.lgcard .tsub{font-size:11.5px;color:var(--muted);font-weight:700}
+.lgbar{height:9px;border-radius:999px;background:rgba(120,110,160,.16);overflow:hidden;margin:10px 0 5px}
+.lgbar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#FFC94D,#FF7EB3,#8E7BFF);
+  transition:width .5s}
+.lgrow{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--muted)}
+.lgsteps{display:flex;gap:3px;margin-top:8px}
+.lgsteps i{flex:1;height:5px;border-radius:999px;background:rgba(120,110,160,.15)}
+.lgsteps i.on{background:linear-gradient(90deg,#FFC94D,#FF9F43)}
+
+/* 웰컴 · 트랙 선택 */
+.welcome{text-align:center;padding:10px 4px 4px}
+.welcome h2{font-family:Jua,sans-serif;font-size:24px;line-height:1.3}
+.welcome .lead{font-size:13px;color:var(--muted);margin:6px 0 16px;font-weight:700}
+.wcard{display:block;width:100%;text-align:left;border:2px solid var(--line);border-radius:22px;background:var(--card);
+  padding:16px;margin-bottom:11px;cursor:pointer;color:inherit;box-shadow:var(--shadow)}
+.wcard .wi{font-size:30px}
+.wcard b{display:block;font-family:Jua,sans-serif;font-size:18px;margin-top:6px}
+.wcard span{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:2px}
+.wcard .tags{margin-top:9px;display:flex;gap:5px;flex-wrap:wrap}
+.wcard .tags i{font-style:normal;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent)}
+.wcard.conv{border-color:#FFD9E6;background:linear-gradient(160deg,#FFF7FA,#FFF1F6)}
+.wcard.conv .tags i{background:#FFEAF1;color:#D6407A}
+.wcard:active{transform:translateY(2px)}
+
+/* 레벨테스트 */
+.pq{font-size:16.5px;font-weight:800;margin:8px 0 10px;line-height:1.5}
+.popt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;
+  padding:12px 13px;font-family:inherit;font-size:14px;font-weight:700;color:inherit;margin-bottom:7px;cursor:pointer}
+.popt.ok{border-color:var(--green);background:var(--green-soft)}
+.popt.no{border-color:var(--red);background:var(--red-soft)}
+.pdone{text-align:center;padding:6px 0}
+.pdone .big{font-family:Jua,sans-serif;font-size:22px;margin-top:8px}
+
+/* 회화 카드 */
+.cphrase{font-family:Jua,sans-serif;font-size:26px;line-height:1.28;letter-spacing:-.01em}
+.cmean{font-size:16px;font-weight:800;margin-top:8px;color:var(--ink)}
+.csent{font-size:16px;font-weight:600;line-height:1.55;margin-top:12px}
+.ctag{display:inline-block;font-size:10.5px;font-weight:900;padding:3px 9px;border-radius:999px;
+  background:#FFEAF1;color:#D6407A;margin-bottom:4px}
+.ccard{background:linear-gradient(160deg,#FFF9FB,#FFFDF8);border:2px solid #FFE3EC}
+.cbubble{border-radius:14px;padding:9px 11px;font-size:14px;line-height:1.5;max-width:88%;margin-bottom:7px;position:relative}
+.cbubble.a{background:var(--accent-soft);border-bottom-left-radius:4px}
+.cbubble.b{background:#FFF0F4;border-bottom-right-radius:4px;margin-left:auto}
+.cbubble .who{display:block;font-size:10.5px;font-weight:900;color:var(--muted);margin-bottom:1px}
+.cbubble .ko{font-size:11.5px;color:var(--muted);margin-top:2px}
+.cbubble button{border:0;background:rgba(255,255,255,.75);border-radius:8px;font-size:12px;padding:2px 5px;margin-top:4px;cursor:pointer}
+.scenecard{display:flex;gap:11px;align-items:center;border:2px solid var(--line);background:var(--card);border-radius:18px;
+  padding:12px;margin-bottom:9px;cursor:pointer;color:inherit;text-align:left;width:100%;box-shadow:var(--shadow)}
+.scenecard .emo{width:42px;height:42px;border-radius:14px;background:var(--amber-soft);display:flex;align-items:center;
+  justify-content:center;font-size:22px;flex:0 0 auto}
+.scenecard b{display:block;font-family:Jua,sans-serif;font-size:15px}
+.scenecard span{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.scenecard.done{border-color:var(--green);background:var(--green-soft)}
+
+/* 복습 · 체크포인트 */
+.must{display:flex;gap:10px;align-items:center;border:2px solid #FFD9DE;background:linear-gradient(150deg,#FFF6F7,#FFF);border-radius:18px;padding:13px;box-shadow:var(--shadow)}
+.must .emo{width:40px;height:40px;border-radius:13px;background:#FFE3E6;display:flex;align-items:center;justify-content:center;font-size:20px}
+.must b{display:block;font-family:Jua,sans-serif;font-size:14.5px}
+.must span{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:13px;
+  padding:12px 13px;font-family:inherit;font-size:14px;font-weight:700;color:inherit;margin-bottom:7px;cursor:pointer}
+.opt.ok{border-color:var(--green);background:var(--green-soft)}
+.opt.no{border-color:var(--red);background:var(--red-soft)}
+.fb{border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;margin-top:8px}
+.fb.ok{background:var(--green-soft);color:var(--green)}
+.fb.no{background:var(--red-soft);color:var(--red)}
+
+/* 리그 승급 축하 */
+.lgover{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:18px;
+  background:radial-gradient(circle at 50% 35%,rgba(90,70,160,.9),rgba(28,22,48,.94))}
+.lgover.on{display:flex}
+.lgpop{width:100%;max-width:330px;text-align:center;color:#fff;position:relative}
+.lgpop .rays{position:absolute;inset:-70px -40px auto;height:340px;pointer-events:none;
+  background:conic-gradient(from 0deg,rgba(255,214,102,.55) 0 6deg,transparent 6deg 18deg,rgba(255,126,179,.45) 18deg 24deg,transparent 24deg 36deg);
+  filter:blur(1px);opacity:.55;animation:spin 12s linear infinite;border-radius:50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lgpop .medal{font-size:64px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35));animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.lgpop .top{font-family:Jua,sans-serif;font-size:15px;letter-spacing:.14em;color:#FFE59A}
+.lgpop .ttl{font-family:Jua,sans-serif;font-size:30px;margin:2px 0 2px;text-shadow:0 4px 14px rgba(0,0,0,.35)}
+.lgpop .lv{font-family:Jua,sans-serif;font-size:20px;color:#fff}
+.lgpop .sub{font-size:12.5px;color:rgba(255,255,255,.78);margin-top:6px;font-weight:700}
+.lgpop .art{margin:9px 0 2px}
+.lgpop .btn{margin-top:14px;max-width:220px}
+.confetti{position:fixed;width:9px;height:14px;border-radius:2px;z-index:59;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-30px) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:.85}}
+
+/* 하우스 */
+.housewrap{border-radius:24px;overflow:hidden;border:2px solid var(--line);box-shadow:var(--shadow);background:#fff}
+.housewrap svg{display:block;width:100%;height:auto}
+.hslot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.hslot button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px 4px;font-family:inherit;
+  font-size:10.5px;font-weight:900;color:var(--muted);cursor:pointer}
+.hslot button.on{background:var(--accent-soft);border-color:#C9D6FF;color:var(--accent)}
+.hgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.hitem{border:2px solid var(--line);border-radius:18px;background:var(--card);padding:9px;box-shadow:var(--shadow)}
+.hitem .prev{height:92px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#FFFDF8,#F7F4EE);border-radius:12px;overflow:hidden}
+.hitem .prev svg{width:100%;height:100%}
+.hitem .nm{font-size:12px;font-weight:900;margin-top:6px}
+.hitem .pr{font-size:11px;color:var(--muted);font-weight:800}
+.hitem .ibtn{width:100%;margin-top:6px;border:0;border-radius:11px;padding:8px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="logo">슈퍼<b>보카</b><small id="goalSub">1,800단어 · 하루 30단어</small></div>
+    <div class="logo">슈퍼<b>보카</b><small id="goalSub">2,400단어 · 하루 30단어</small></div>
     <button class="coin" id="coinChip" onclick="go('shop')" aria-label="코인 저금통과 상점">
       <span class="cface">🐷</span>
       <span class="cstack"><b id="coinBal">0</b><span class="pg" id="coinProg">0/3</span></span>
@@ -479,12 +606,12 @@
     <button class="gear" onclick="go('settings')" aria-label="설정">⚙️</button>
     <button class="me" id="meBtn">
       <span id="meAvatar"></span>
-      <span><span class="nm" id="meName">내 캐릭터</span><span class="lv" id="meLv">Lv.1 새싹</span></span>
+      <span><span class="nm" id="meName">내 캐릭터</span><span class="lv" id="meLv">Lv.1 브론즈</span></span>
     </button>
   </div>
 
-  <div class="lvhead">난이도 <b>하 · 중 · 상</b> <span style="font-weight:600">— 언제든 눌러서 바꿔요</span></div>
-  <div class="tracks" id="tracks"></div>
+  <div class="trk2" id="trk2"></div>
+  <div class="subbar" id="subbar"></div>
   <div id="view"></div>
 </div>
 
@@ -495,6 +622,18 @@
   <div class="sub" id="praiseSub"></div>
   <div class="btnrow" style="margin-top:20px;max-width:320px;width:100%">
     <button class="btn primary" onclick="closePraise()">확인</button>
+  </div>
+</div>
+<div class="lgover" id="leagueup">
+  <div class="lgpop">
+    <div class="rays"></div>
+    <div class="top">LEVEL UP!</div>
+    <div class="medal" id="lgBadge">🥉</div>
+    <div class="ttl">리그 승급!</div>
+    <div class="lv" id="lgLv">Lv.1 · 브론즈 리그</div>
+    <div class="art" id="lgArt"></div>
+    <div class="sub" id="lgSub"></div>
+    <button class="btn primary" onclick="closeLeagueUp()">좋아!</button>
   </div>
 </div>
 <div class="pigpop" id="pigpop" aria-hidden="true">
@@ -519,11 +658,12 @@
   </div>
 </div>
 
-<script src="data.js?v=20261205b"></script>
-<script src="dict.js?v=20261205b"></script>
-<script src="grammar.js?v=20261205b"></script>
-<script src="reading.js?v=20261205b"></script>
-<script src="audio_sprites.js?v=20261205b"></script>
+<script src="data.js?v=20261206b"></script>
+<script src="conv.js?v=20261206b"></script>
+<script src="dict.js?v=20261206b"></script>
+<script src="grammar.js?v=20261206b"></script>
+<script src="reading.js?v=20261206b"></script>
+<script src="audio_sprites.js?v=20261206b"></script>
 <script>
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
@@ -545,7 +685,7 @@ function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getM
 function addDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 
 const state = {
-  level: ["m1","m3","h2"].indexOf(ls.get("app_level"))>=0 ? ls.get("app_level") : "m1",
+  level: ["e1","m1","m3","h2"].indexOf(ls.get("app_level"))>=0 ? ls.get("app_level") : "m1",
   view: "home",
   sound: ls.get("app_sound")!=="off",
   pos: 0,
@@ -1734,7 +1874,7 @@ function showLevelUp(L){
   document.getElementById("praiseMsg").textContent = `Lv.${LEVELS.indexOf(L)+1} ${L.n}!`;
   document.getElementById("praiseSub").innerHTML = `${charName()}가 새 옷을 입었어요<br><b>${L.gift}</b> 장착!`;
   playSeq([["sfx_fanfare"],["v_praise_ko"]],220);
-  sparks(22);
+  sparks(26); confettiBurst(30);
   el.classList.add("on");
 }
 
@@ -1822,7 +1962,7 @@ function listenDone(ok, said, kind){
     M[key] = Math.min(3, (M[key] || 0) + 1);
     readChime(M[key]);
     if (M[key] >= 3) setTimeout(function(){ playSfx("fanfare"); }, 260);
-    if (was < 3 && M[key] >= 3) { const it = currentWord(); if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
+    if (was < 3 && M[key] >= 3) { const it = activeTarget(); if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
   } else {
     sfx(false);
     if (said) toast(`"${said}"로 들렸어요. 다시 한 번 읽어 볼까요?`);
@@ -1932,7 +2072,7 @@ async function groqListen(kind){
     if (tok !== listenTok) return;
     if (text === null){ state.listening = false; renderWords(); return; }
     const said = (text || "").trim();
-    const it = currentWord();
+    const it = activeTarget();
     if (!said){
       state.listening = false;
       toast("소리가 잘 안 들렸어요. 마이크에 가까이 대고 읽어 주세요");
@@ -2039,7 +2179,7 @@ function startListen(kind){
       const res = ev.results[i];
       for (let k=0;k<res.length;k++){
         const alt = res[k].transcript;
-        const good = kind === "word" ? wordMatch(currentWord().word, alt) : sentenceMatch(currentWord().sentence, alt);
+        const good = kind === "word" ? wordMatch(activeTarget().word, alt) : sentenceMatch(activeTarget().sentence, alt);
         if (good) { ok = true; best = alt; break; }
         if (!best) best = alt;
       }
@@ -2070,7 +2210,7 @@ function fallbackRead(kind){
   M[key] = Math.min(3, (M[key] || 0) + 1);
   readChime(M[key]);
   if (M[key] >= 3) setTimeout(function(){ playSfx("fanfare"); }, 260);
-  if (was < 3 && M[key] >= 3) { const it = currentWord(); if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
+  if (was < 3 && M[key] >= 3) { const it = activeTarget(); if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
   saveMission();
   renderWords();
 }
@@ -2157,13 +2297,14 @@ function renderTracks(){
 }
 function renderHeader(){
   const gs = document.getElementById("goalSub");
-  if (gs) gs.textContent = "1,800단어 · 하루 " + dailyGoal() + "단어";
+  if (gs) gs.textContent = "2,400단어 · 하루 " + dailyGoal() + "단어";
 }
 function renderMe(){
   const ci = charInfo(state.level);
   document.getElementById("meAvatar").innerHTML = avatarInline(ci.li+1, 34);
   document.getElementById("meName").textContent = charName();
-  document.getElementById("meLv").textContent = `Lv.${ci.li+1} ${LEVELS[ci.li].n}`;
+  const lv = lgLevel();
+  document.getElementById("meLv").textContent = `Lv.${lv} ${lgTierOf(lv).i} ${lgTierOf(lv).n}`;
 }
 function homeHtml(){
   const lvl = state.level;
@@ -2232,6 +2373,7 @@ function wordPool(lvl){
           ...set.news.map(id=>({...map.get(id), _kind:"new"}))].filter(x=>x.word);
 }
 function currentWord(){ return wordPool(state.level)[state.pos] || null; }
+function activeTarget(){ return state.convItem || wordPool(state.level)[state.pos] || null; }
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
 function escRe(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function wordRe(w){ return new RegExp("\\b(" + escRe(w) + "(?:s|es|ed|d|ing|ies|ied)?)\\b", "i"); }
@@ -2246,7 +2388,7 @@ function loadMission(id){
   return v;
 }
 function saveMission(){
-  const it = currentWord(); const M = state.mission;
+  const it = activeTarget(); const M = state.mission;
   if (!it || !M) return;
   ls.setJSON(missionKey(it.id), {
     d: today(),
@@ -2273,7 +2415,7 @@ function restoreOrder(tiles, pieces){
   return ans;
 }
 function newMission(){
-  const it = currentWord();
+  const it = activeTarget();
   if (!it) return;
   const wPieces = it.word.includes(" ") ? it.word.split(" ") : it.word.replace(/[^a-zA-Z']/g,"").split("");
   const sPieces = it.sentence.replace(/[.!?]$/,"").split(" ");
@@ -2330,6 +2472,7 @@ function pageChips(M){
 }
 
 function renderWords(){
+  if (state.view === "conv") return renderConv();
   const lvl = state.level;
   const pool = wordPool(lvl);
   if(!pool.length){ document.getElementById("view").innerHTML = backBtn()+`<div class="panel">오늘 세트가 비었어요. 내일 다시 만나요!</div>`; return; }
@@ -2475,10 +2618,10 @@ function tapTile(kind, i){
   playSfx("tile");
   ans.push(i);
   const target = kind==="w"
-    ? (currentWord().word.includes(" ") ? currentWord().word : currentWord().word.replace(/[^a-zA-Z']/g,""))
-    : currentWord().sentence.replace(/[.!?]$/,"");
-  const built = ans.map(x=>tiles[x]).join(kind==="w" && !currentWord().word.includes(" ") ? "" : " ");
-  const need = kind==="w" ? (currentWord().word.includes(" ") ? currentWord().word.split(" ").length : target.length) : tiles.length;
+    ? (activeTarget().word.includes(" ") ? activeTarget().word : activeTarget().word.replace(/[^a-zA-Z']/g,""))
+    : activeTarget().sentence.replace(/[.!?]$/,"");
+  const built = ans.map(x=>tiles[x]).join(kind==="w" && !activeTarget().word.includes(" ") ? "" : " ");
+  const need = kind==="w" ? (activeTarget().word.includes(" ") ? activeTarget().word.split(" ").length : target.length) : tiles.length;
   if (ans.length >= need){
     const ok = built.replace(/\s+/g," ").trim().toLowerCase() === target.replace(/\s+/g," ").trim().toLowerCase();
     if (ok){
@@ -2486,7 +2629,7 @@ function tapTile(kind, i){
       saveMission();
       sfx(true); charReact(kind==="w" ? "좋아요!" : "문장 완성!", true);
       if (M.wordDone && M.sentDone) playSfx("fanfare");
-      const cw = currentWord();
+      const cw = activeTarget();
       if (cw) coinSolve("pit_" + kind + "_" + cw.id);
     } else {
       sfx(false); charReact("다시!", false);
@@ -2521,12 +2664,14 @@ function markWord(id){
   setRv(id, st, addDays([0,1,3,7,14][st]));
   markSetWordDone(id);
   coinSolve("m_" + id);
+  addXp(3);
   clearMission(id);
   if (masteredIds(state.level).size > before){ toast("+0.5% 성취도"); maybeLevelUp(beforeLi); }
   const total = wordPool(state.level).length;
   const done = setDoneCount(state.level);
   nextWord();
   if (total > 0 && done >= total) setTimeout(function(){ setComplete(done); }, 260);
+  autoCheckpoint();
 }
 /* 하루 세트를 다 외웠을 때의 축하 */
 function setComplete(n){
@@ -2654,7 +2799,7 @@ function answerTest(choice){
   }
   T.answered = true;
   if (ok){ T.correct++; playSfx("ok"); markSetWordDone(q.id); charReact("정답!", true); coinSolve("t_" + q.id); }
-  else { T.wrong.push(q); playSfx("no"); charReact("아쉬워요", false); }
+  else { T.wrong.push(q); mustAdd(q.id); playSfx("no"); charReact("아쉬워요", false); }
   if (q.kind === "meaning" || (q.kind === "blank" && q.opts)){
     document.querySelectorAll(".opt").forEach((b,i)=>{
       if (i === q.ans) b.classList.add("ok");
@@ -2912,7 +3057,7 @@ function renderChar(){
       <div style="display:flex;justify-content:center;margin:6px 0 2px">${avatarSvg(g, ci.li+1, 140)}</div>
       <div style="text-align:center">
         <div class="lvname" style="font-family:Jua;font-size:19px">${charName()}</div>
-        <div class="mini">Lv.${ci.li+1} ${LEVELS[ci.li].i} ${LEVELS[ci.li].n} · ${ci.pct}%</div>
+        <div class="mini">${lgName(lgLevel())} · 옷 단계 ${ci.li+1} ${LEVELS[ci.li].i} · 성취도 ${ci.pct}%</div>
       </div>
       <div class="coincard">
         <div>
@@ -2920,6 +3065,7 @@ function renderChar(){
           <div class="mini">해결 ${coinProg()}/${COIN_STEP} · 문제 3개마다 30코인</div>
         </div>
         <button class="btn primary" style="flex:0 0 auto;padding:11px 15px" onclick="go('shop')">🛍️ 상점</button>
+        <button class="btn ghost" style="flex:0 0 auto;padding:11px 15px" onclick="go('house')">🏡 하우스</button>
       </div>
       <div class="divider"></div>
       <b style="font-size:13.5px">지금 꾸민 것</b>
@@ -2943,7 +3089,7 @@ function renderChar(){
         ${LEVELS.map((L,i)=>`<div class="item ${i<=ci.li?"on":""}"><span class="dot">${i<=ci.li?"✓":""}</span>
           <span><b>Lv.${i+1} ${L.n}</b> — ${L.gift}</span></div>`).join("")}
       </div>
-      <div class="gnote">단어 600개를 외우면 Lv.5 마스터! 시험·문법·리딩을 통과해도 성취도가 올라가요.</div>
+      <div class="gnote">옷은 학습 성취도로, 리그(Lv.1~18)는 경험치로 올라가요. 방은 🏡 하우스에서 꾸며요.</div>
     </div>`;
 }
 
@@ -2985,12 +3131,996 @@ function renderSettings(){
         ${[20,30,50,100].map(function(g){ return `<button class="gquick ${dailyGoal()===g?"on":""}" onclick="setDailyGoal(${g})">${g}</button>`; }).join("")}
       </div>
       <div class="gnote" style="text-align:center">20개부터 10개씩 조절할 수 있어요 · 기본 30개</div>
-      <div class="gnote">오늘 세트 <b>${wordPool(state.level).length}개</b>${started ? " · 이미 시작했어요. 바꾼 목표는 다음 세트부터 적용돼요." : " · 목표를 바꾸면 오늘 세트가 바로 다시 짜여요."}</div>
+      <div class="gnote">오늘 세트 <b>${curTrack() === "conv" ? convPool(convLv()).length + "개 표현" : wordPool(state.level).length + "개"}</b>${started ? " · 이미 시작했어요. 바꾼 목표는 다음 세트부터 적용돼요." : " · 목표를 바꾸면 오늘 세트가 바로 다시 짜여요."}</div>
       <div class="gnote">목표가 클수록 하루에 더 많이 배워요. 무리하지 말고 꾸준히! 🌱</div>
+    </div>
+    <div class="panel">
+      <b class="setsec">🎯 학습 트랙</b>
+      <div class="setrow">
+        <div class="stw"><b>지금 트랙</b><span>${curTrack() === "conv" ? "💬 실생활 회화" : "📚 내신·학습"}</span></div>
+        <button class="btn ghost" style="flex:0 0 auto;padding:9px 12px;font-size:12.5px" onclick="go('welcome')">바꾸기</button>
+      </div>
+      <div class="setrow">
+        <div class="stw"><b>입문 레벨테스트</b><span>지금 ${lgName(lgLevel())} · 다시 보면 리그가 새로 정해져요</span></div>
+        <button class="btn ghost" style="flex:0 0 auto;padding:9px 12px;font-size:12.5px" onclick="startPlace()">다시 보기</button>
+      </div>
     </div>
     <div class="gnote" style="text-align:center">슈퍼보카 · 매일 조금씩 쑥쑥 자라요 💛</div>`;
   const btn = document.getElementById("sfxTestBtn");
   if (btn) btn.disabled = !state.sound || volPct === 0;
+}
+
+
+/* =================================================================
+   2차 대개편 — 트랙(내신·회화) · 18단계 리그 · 입문 레벨테스트
+   · 실생활 회화(A1~B2) · 150단어 점검 · 필수 복습 · 캐릭터 하우스
+   ================================================================= */
+const C2 = window.CONV_DATA || {levels:[], items:{}, scenes:[]};
+const TRACK_META = [
+  {id:"study", i:"📚", n:"내신·학습", s:"단어·문법·리딩"},
+  {id:"conv",  i:"💬", n:"실생활 회화", s:"A1~B2 표현"}
+];
+
+/* ---------------- 리그 (18단계) ---------------- */
+const LEAGUE_TIERS = [
+  {n:"브론즈",   i:"🥉", c:"#B0763B", soft:"#F7ECDF"},
+  {n:"실버",     i:"🥈", c:"#7C8794", soft:"#EFF2F5"},
+  {n:"골드",     i:"🥇", c:"#C79A16", soft:"#FFF6DA"},
+  {n:"에메랄드", i:"💚", c:"#0F9D74", soft:"#E1F7EF"},
+  {n:"다이아",   i:"💎", c:"#3B82F6", soft:"#E4EEFF"},
+  {n:"마스터",   i:"👑", c:"#8B5CF6", soft:"#EFE8FF"}
+];
+const XP_PER = 100, LV_MAX = 18;
+function lgXp(){ return Math.max(0, +(ls.get("lg_xp") || 0)); }
+function lgLevel(){ return Math.min(LV_MAX, 1 + Math.floor(lgXp() / XP_PER)); }
+function lgTierOf(lv){ return LEAGUE_TIERS[Math.min(5, Math.floor((Math.max(1,lv) - 1) / 3))]; }
+function lgTierName(lv){ return lgTierOf(lv).n + " 리그"; }
+function lgInTier(lv){ return ((lv - 1) % 3) + 1; }   // 브론즈 1·2·3
+function lgName(lv){ return "Lv." + lv + " " + lgTierOf(lv).n; }
+function addXp(n){
+  const before = lgLevel();
+  ls.set("lg_xp", String(lgXp() + Math.max(0, Math.round(n))));
+  const after = lgLevel();
+  if (after > before) setTimeout(function(){ showLeagueUp(after, after - before); }, 320);
+  return after - before;
+}
+function showLeagueUp(lv, gained){
+  const el = document.getElementById("leagueup"); if (!el) return;
+  const t = lgTierOf(lv);
+  document.getElementById("lgBadge").textContent = t.i;
+  document.getElementById("lgBadge").style.background = t.soft;
+  document.getElementById("lgLv").textContent = "Lv." + lv + " · " + t.n + " 리그";
+  document.getElementById("lgSub").textContent = (gained > 1 ? gained + "단계 한 번에 승급! " : "") + "축하해요! 코인 " + (gained * 100) + "개도 받았어요";
+  document.getElementById("lgArt").innerHTML = avatarInline(charInfo(state.level).li + 1, 120);
+  ls.set("coin", String(coinBal() + gained * 100));
+  renderCoinChip();
+  el.classList.add("on");
+  playSeq([["sfx_fanfare"], ["sfx_fanfare"]], 240);
+  sparks(26);
+  confettiBurst(40);
+}
+function closeLeagueUp(){
+  const el = document.getElementById("leagueup");
+  if (el) el.classList.remove("on");
+  document.querySelectorAll(".confetti").forEach(e => e.remove());
+  render();
+}
+function confettiBurst(n){
+  const cols = ["#FFD43B", "#FF7EB3", "#8E7BFF", "#5FE3BB", "#74C0FC", "#FFA94D"];
+  for (let i = 0; i < n; i++){
+    const d = document.createElement("i");
+    d.className = "confetti";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.top = "-20px";
+    d.style.background = cols[i % cols.length];
+    d.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+    d.style.animationDelay = (Math.random() * 0.6) + "s";
+    d.style.transform = "rotate(" + Math.random() * 360 + "deg)";
+    document.body.appendChild(d);
+    setTimeout(function(){ try { d.remove(); } catch (e) {} }, 3600);
+  }
+}
+
+/* ---------------- 트랙 & 서브바 ---------------- */
+function curTrack(){ const t = ls.get("track"); return (t === "study" || t === "conv") ? t : ""; }
+function setTrack(t){ ls.set("track", t); go("home"); }
+function studyLv(){ const v = ls.get("app_level"); return ["e1","m1","m3","h2"].indexOf(v) >= 0 ? v : "m1"; }
+const STUDY_TABS = [
+  {lv:"e1", i:"🌱", n:"초등 기초", sub:"600단어"},
+  {lv:"m1", i:"🌿", n:"중학 필수", sub:"600단어"},
+  {lv:"m3", i:"🌳", n:"중3·고1", sub:"600단어"},
+  {lv:"h2", i:"🌲", n:"고등·수능", sub:"600단어"}
+];
+function convLv(){ const v = ls.get("conv_lv"); return ["a1","a2","b1","b2"].indexOf(v) >= 0 ? v : "a1"; }
+function renderTracks(){
+  const box = document.getElementById("trk2");
+  if (box){
+    const t = curTrack();
+    box.innerHTML = TRACK_META.map(function(m){
+      return `<button class="${t === m.id ? "on" : ""}" onclick="setTrack('${m.id}')">
+        <span class="tic">${m.i}</span><span><b>${m.n}</b><span>${m.s}</span></span></button>`;
+    }).join("");
+  }
+  const sb = document.getElementById("subbar");
+  if (!sb) return;
+  if (curTrack() === "study"){
+    sb.innerHTML = STUDY_TABS.map(function(T){
+      const done = masteredCount(T.lv);
+      return `<button class="${state.level === T.lv ? "on" : ""}" onclick="state.level='${T.lv}';ls.set('app_level','${T.lv}');go('home')">
+        ${T.i} ${T.n}<span class="cnt">${done}/${(V[T.lv] || []).length}</span></button>`;
+    }).join("");
+  } else if (curTrack() === "conv"){
+    sb.innerHTML = (C2.levels || []).map(function(L){
+      const lv = L.id;
+      const done = convDoneCount(lv);
+      return `<button class="${convLv() === lv ? "on" : ""}" onclick="ls.set('conv_lv','${lv}');go('home')">
+        ${L.name}<span class="cnt">${done}/${L.count}</span></button>`;
+    }).join("") + `<button class="${state.view === "scenes" ? "on" : ""}" onclick="go('scenes')">🎭 상황 회화</button>`;
+  }
+  const gs = document.getElementById("goalSub");
+  if (gs) gs.textContent = (curTrack() === "conv" ? "회화 600표현" : "2,400단어") + " · 하루 " + dailyGoal() + (curTrack() === "conv" ? "개 표현" : "단어");
+}
+
+/* ---------------- 처음 화면 (트랙 고르기) ---------------- */
+function renderWelcome(){
+  document.getElementById("view").innerHTML = `
+  <div class="panel welcome">
+    <div style="font-size:42px">🐣</div>
+    <h2>반가워요!<br>어떤 영어를 배울까요?</h2>
+    <div class="lead">머리로 외우는 단어인지, 입으로 쓰는 회화인지<br>먼저 골라 주세요. 언제든 바꿀 수 있어요.</div>
+    <button class="wcard" onclick="welcomePick('study')">
+      <div class="wi">📚</div>
+      <b>내신·학습</b>
+      <span>초등 기초부터 수능까지 2,400단어 · 문법 · 리딩</span>
+      <div class="tags"><i>단어 3장 학습</i><i>문법 34강</i><i>리딩 지문</i></div>
+    </button>
+    <button class="wcard conv" onclick="welcomePick('conv')">
+      <div class="wi">💬</div>
+      <b>실생활 회화</b>
+      <span>원어민이 매일 쓰는 표현 600개 · 카페·공항·직장</span>
+      <div class="tags"><i>A1~B2</i><i>상황 대화</i><i>따라 말하기</i></div>
+    </button>
+    <div class="gnote" style="margin-top:6px">고르면 10문항 레벨테스트로 딱 맞는 리그를 찾아 드려요 · 건너뛰어도 괜찮아요</div>
+  </div>`;
+}
+function welcomePick(t){
+  ls.set("track", t);
+  if (t === "conv") ls.set("conv_lv", convLv());
+  go("place");
+}
+
+/* ---------------- 입문 레벨테스트 (10문항) ---------------- */
+const PLACE_Q = [
+  {q:"'사과'를 영어로 하면?", opts:["apple","banana","orange"], a:0},
+  {q:"빈칸에 알맞은 말은?  I ___ to school by bus.", opts:["go","goes","going"], a:0},
+  {q:"'그는 어제 영화를 봤다'를 영어로 알맞게 고르세요.", opts:["He watches a movie yesterday.","He watched a movie yesterday.","He is watching a movie yesterday."], a:1},
+  {q:"'How are you?'에 가장 알맞은 대답은?", opts:["I'm fine, thanks.","It's ten dollars.","Yes, I do."], a:0},
+  {q:"빈칸에 알맞은 말은?  She has lived here ___ 2010.", opts:["for","since","during"], a:1},
+  {q:"'It's up to you.'의 뜻으로 알맞은 것은?", opts:["너무 비싸요","네가 정해","지금 가야 해"], a:1},
+  {q:"빈칸에 알맞은 말은?  If I ___ you, I'd take the job.", opts:["am","was","were"], a:2},
+  {q:"빈칸에 알맞은 말은?  She is used to ___ up early.", opts:["get","getting","got"], a:1},
+  {q:"가장 자연스러운 부탁 표현은?", opts:["Give me a hand now.","Could you give me a hand?","You give me a hand."], a:1},
+  {q:"'That's beside the point.'의 뜻으로 알맞은 것은?", opts:["핵심에서 벗어난 말이야","바로 그거야","지나간 일이야"], a:0}
+];
+function renderPlace(){
+  state.place = state.place || {step:"intro", i:0, score:0, ans:null, hit:[]};
+  const P = state.place;
+  if (P.step === "intro"){
+    document.getElementById("view").innerHTML = `
+    <div class="panel">
+      <div class="row"><b style="font-family:Jua;font-size:19px">🎯 입문 레벨테스트</b><span class="badge b">10문항</span></div>
+      <div class="mini" style="margin-top:6px">쉬운 문제부터 어려운 문제까지 나와요. 실력에 맞는 리그를 찾아 드리니 편하게 풀어 보세요.</div>
+      <div class="tip" style="margin-top:12px"><b>어떻게 쓰나요?</b><br>정답이 없어도 괜찮아요. 3~4분이면 끝나고, 언제든 다시 볼 수 있어요.</div>
+      <div class="btnrow" style="margin-top:14px">
+        <button class="btn primary" onclick="state.place={step:'q',i:0,score:0,ans:null,hit:[]};renderPlace()">테스트 시작!</button>
+        <button class="btn ghost" onclick="skipPlace()">건너뛰기</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if (P.step === "result"){
+    const lv = P.resultLv || 1, t = lgTierOf(lv);
+    document.getElementById("view").innerHTML = `
+    <div class="panel pdone">
+      <div style="font-size:46px">${t.i}</div>
+      <div class="big">${lgName(lv)} 리그에 배정됐어요!</div>
+      <div class="mini" style="margin-top:6px">10문항 중 ${P.score}개 정답 · 여기서부터 차근차근 올라가요</div>
+      <div class="lgsteps" style="margin-top:14px">${[0,1,2].map(function(i){ return `<i class="${i < lgInTier(lv) ? "on" : ""}"></i>`; }).join("")}</div>
+      <div class="btnrow" style="margin-top:16px">
+        <button class="btn primary" onclick="go('home')">시작하기</button>
+        <button class="btn ghost" onclick="startPlace()">다시 보기</button>
+      </div>
+      <div class="gnote">보상으로 코인 100개를 드렸어요 🐷</div>
+    </div>`;
+    return;
+  }
+  const q = PLACE_Q[P.i];
+  const last = P.i >= PLACE_Q.length - 1;
+  document.getElementById("view").innerHTML = `
+    <div class="prog"><i style="width:${Math.round(P.i / PLACE_Q.length * 100)}%"></i></div>
+    <div class="panel">
+      <div class="row"><span class="badge">${P.i + 1} / ${PLACE_Q.length}</span><span class="mini">🎯 레벨테스트</span></div>
+      <div class="pq">${q.q}</div>
+      ${q.opts.map(function(o, i){ return `<button class="popt" onclick="placeAnswer(${i})">${o}</button>`; }).join("")}
+      <div id="pfb"></div>
+    </div>`;
+}
+function placeAnswer(i){
+  const P = state.place; if (!P || P.step !== "q") return;
+  const q = PLACE_Q[P.i];
+  const ok = i === q.a;
+  P.score += ok ? 1 : 0;
+  P.hit.push(ok);
+  playSfx(ok ? "ok" : "no");
+  document.querySelectorAll(".popt").forEach(function(b, k){
+    if (k === q.a) b.classList.add("ok");
+    else if (k === i) b.classList.add("no");
+  });
+  document.getElementById("pfb").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "정답이에요!" : "아쉬워요 · 정답: " + q.opts[q.a]}</div>`;
+  setTimeout(function(){
+    if (P.i >= PLACE_Q.length - 1) placeFinish();
+    else { P.i++; P.ans = null; renderPlace(); }
+  }, ok ? 500 : 900);
+}
+function placeFinish(){
+  const P = state.place;
+  const lv = Math.max(1, Math.min(LV_MAX, 1 + Math.round(P.score * 1.7)));
+  P.step = "result"; P.resultLv = lv;
+  ls.set("lg_xp", String((lv - 1) * XP_PER));
+  ls.set("placed", "1");
+  ls.set("coin", String(coinBal() + 100));
+  playSfx("fanfare"); sparks(20); confettiBurst(24);
+  renderPlace();
+  renderCoinChip();
+}
+function skipPlace(){
+  ls.set("placed", "skip");
+  state.place = null;
+  go("home");
+}
+function startPlace(){ state.place = {step:"intro", i:0, score:0, ans:null, hit:[]}; go("place"); }
+
+/* ---------------- 실생활 회화 학습 ---------------- */
+function convRows(lv){ return (C2.items && C2.items[lv]) || []; }
+function convDoneCount(lv){
+  let n = 0;
+  convRows(lv).forEach(function(it){ if (ls.get("w_" + it.id) === "done") n++; });
+  return n;
+}
+function convPlanKey(lv){ return "convplan_" + lv + "_" + today(); }
+function convPlan(lv){
+  let plan = ls.getJSON(convPlanKey(lv), null);
+  if (!plan || !Array.isArray(plan) || !plan.length){
+    const rows = convRows(lv).filter(function(it){ return ls.get("w_" + it.id) !== "done"; });
+    plan = rows.slice(0, Math.max(5, dailyGoal())).map(function(it){ return it.id; });
+    ls.setJSON(convPlanKey(lv), plan);
+  }
+  return plan;
+}
+function convSetDoneCount(lv){ return Object.keys(ls.getJSON("convset_" + lv + "_" + today(), {})).length; }
+function convPool(lv){
+  const map = {};
+  convRows(lv).forEach(function(it){ map[it.id] = it; });
+  return convPlan(lv).map(function(id){ return map[id]; }).filter(Boolean);
+}
+function convItemAt(lv, idx){ return convPool(lv)[idx] || null; }
+function renderConv(){
+  const lv = convLv();
+  const plan = convPool(lv);
+  const pool = plan.filter(function(x){ return ls.get("w_" + x.id) !== "done"; });
+  if (!plan.length || !pool.length){
+    const idx = ["a1","a2","b1","b2"].indexOf(lv);
+    const nextLv = idx >= 0 && idx < 3 ? ["a1","a2","b1","b2"][idx + 1] : "";
+    document.getElementById("view").innerHTML = backBtn() + `<div class="panel pdone"><div style="font-size:44px">🎉</div>
+      <div class="big">${lv.toUpperCase()} 표현을 모두 익혔어요!</div>
+      <div class="mini" style="margin-top:6px">${nextLv ? "다음 단계로 올라가 볼까요?" : "최고 단계예요. 상황 회화로 실력을 확인해 보세요."}</div>
+      <div class="btnrow">${nextLv ? `<button class="btn primary" onclick="ls.set('conv_lv','${nextLv}');go('conv')">${nextLv.toUpperCase()} 도전</button>` : ""}
+      <button class="btn ghost" onclick="go('scenes')">🎭 상황 회화</button>
+      <button class="btn ghost" onclick="go('home')">홈으로</button></div></div>`;
+    playSfx("complete"); sparks(18);
+    return;
+  }
+  if (state.pos >= pool.length) state.pos = 0;
+  const it = pool[state.pos];
+  if (!it) { state.pos = 0; return renderConv(); }
+  state.convItem = {
+    id: it.id, word: it.phrase, pos: it.tag, meaning: it.meaning,
+    sentence: it.sentence, ko: it.ko, tip: it.tip, _kind: "new", _conv: true
+  };
+  if (!state.mission) newMission();
+  savePos();
+  const M = state.mission;
+  const mastered = ls.get("w_" + it.id) === "done";
+  const dots = function(n){ return "●".repeat(Math.max(0, Math.min(3, n))) + "○".repeat(3 - Math.max(0, Math.min(3, n))); };
+  const srOK = state.srSupported !== false && !state.srBlocked;
+  const listeningWord = state.listening && state.listenKind !== "sentence";
+  const listeningSent = state.listening && state.listenKind === "sentence";
+  const doneToday = convSetDoneCount(lv);
+  const progress = Math.round(doneToday / Math.max(1, pool.length) * 100);
+
+  const wordStep = `
+    <div class="mstep ${M.wordReads >= 3 ? "done" : ""}">
+      <div class="mhead"><span class="n">${M.wordReads >= 3 ? "✓" : "1"}</span> 표현 읽기 <span class="tag">${M.wordReads}/3</span></div>
+      <div class="dotrow ${M.wordReads >= 3 ? "" : "off"}">${dots(M.wordReads)}</div>
+      ${srOK ? `
+        <button class="mic ${listeningWord ? "rec" : ""}" onclick="startListen('word')">${listeningWord ? "듣고 있어요…" : (M.wordReads >= 3 ? "🎤 한 번 더 읽기" : "🎤 표현 읽기")}</button>
+        <div class="heard">${listeningWord && state.heard ? "인식: <b>" + escHtml(state.heard) + "</b>" : "마이크를 누르고 표현을 읽어 보세요"}</div>
+      ` : `
+        <div class="listen"><button class="sbtn" onclick="snd('w_${it.id}')">🔊 표현 듣기</button><button class="sbtn" onclick="snd('w_${it.id}',0.78)">🐢 천천히</button></div>
+        <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead('word')">표현 따라 읽었어요 (${M.wordReads}/3)</button>`}
+    </div>`;
+
+  const sentStep = `
+    <div class="mstep ${M.sentReads >= 3 ? "done" : ""}">
+      <div class="mhead"><span class="n">${M.sentReads >= 3 ? "✓" : "2"}</span> 예문 읽기 <span class="tag">${M.sentReads}/3</span></div>
+      <div class="dotrow ${M.sentReads >= 3 ? "" : "off"}">${dots(M.sentReads)}</div>
+      ${srOK ? `
+        <button class="mic ${listeningSent ? "rec" : ""}" onclick="startListen('sentence')">${listeningSent ? "듣고 있어요…" : (M.sentReads >= 3 ? "🎤 한 번 더 읽기" : "🎤 예문 전체 읽기")}</button>
+        <div class="heard">${listeningSent && state.heard ? "인식: <b>" + escHtml(state.heard) + "</b>" : "예문을 끝까지 읽어 보세요"}</div>
+      ` : `
+        <div class="listen"><button class="sbtn" onclick="snd('s_${it.id}')">🔊 예문 듣기</button><button class="sbtn" onclick="snd('s_${it.id}',0.75)">🐢 천천히</button></div>
+        <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead('sentence')">예문 따라 읽었어요 (${M.sentReads}/3)</button>`}
+    </div>`;
+
+  const ready = M.wordReads >= 3 && M.sentReads >= 3;
+  const wTiles = M.wTiles.map(function(t, i){ return `<button class="tile ${M.wAnswer.includes(i) ? "used" : ""}" onclick="tapTile('w',${i})">${escHtml(t)}</button>`; }).join("");
+  const wAns = M.wAnswer.map(function(i){ return `<span class="tile" onclick="popTile('w')">${escHtml(M.wTiles[i])}</span>`; }).join("");
+  const p2 = `
+    <div class="panel">
+      <div class="row"><span class="badge b">2장 · 표현 조립</span><span class="mini">${state.pos + 1} / ${pool.length}</span></div>
+      <div class="quiz-ko">${escHtml(it.meaning)}</div>
+      <div class="mini" style="margin-top:4px">뜻에 맞게 표현 조각을 순서대로 눌러 보세요.</div>
+      <div class="answer ${M.wBad ? "shake" : ""}">${wAns || '<span class="mini" style="padding:6px">아래 조각을 순서대로 눌러 보세요</span>'}</div>
+      <div class="tiles">${M.wordDone ? "" : wTiles}</div>
+      ${M.wordDone ? '<div class="fb ok">표현 완성! 🎉</div>' : ""}
+      <div class="btnrow">
+        <button class="btn ghost" style="flex:0 0 96px" onclick="state.mission.pg=1;renderConv()">← 1장</button>
+        <button class="btn ${mastered ? "green" : "primary"}" ${M.wordDone ? "" : "disabled"} onclick="markConv('${it.id}')">${mastered ? "익혔어요 ✓" : "익혔어요"}</button>
+      </div>
+      <div class="gnote">${M.wordDone ? "다음 표현으로 넘어가요." : "조각을 모두 놓으면 익혔어요 버튼이 열려요."}</div>
+    </div>`;
+
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="prog"><i style="width:${progress}%"></i></div>
+    ${M.pg === 2 ? p2 : `
+    <div class="panel ccard">
+      <div class="row">
+        <span class="ctag">${escHtml(it.tag)} · ${lv.toUpperCase()}</span>
+        <span class="mini">${doneToday} / ${pool.length}</span>
+      </div>
+      <div class="cphrase" style="margin-top:8px">${escHtml(it.phrase)}</div>
+      <div class="cmean">${escHtml(it.meaning)}</div>
+      <div class="csent">${tapWords(it.sentence, it.phrase.split(" ")[0])}</div>
+      <div class="ko">${escHtml(it.ko)}</div>
+      <div class="listen">
+        <button class="sbtn" onclick="readAgain('w_${it.id}')">🔊 표현</button>
+        <button class="sbtn" onclick="readAgain('s_${it.id}')">🔊 예문</button>
+        <button class="sbtn" onclick="readAgain('s_${it.id}',0.75)">🐢 천천히</button>
+      </div>
+      <div class="tip"><b>이럴 때 써요</b><br>${escHtml(it.tip)}</div>
+      <div class="mission">${wordStep}${sentStep}</div>
+      <div class="btnrow">
+        <button class="btn primary" ${ready ? "" : "disabled"} onclick="state.mission.pg=2;renderConv()">2장 · 표현 조립 →</button>
+      </div>
+      <div class="gnote">${ready ? "좋아요! 이제 조각으로 표현을 만들어 봐요." : "표현 읽기·예문 읽기를 각 3번 마치면 다음 장이 열려요."}</div>
+    </div>`}`;
+  const akey = "c|" + lv + "|" + state.pos + "|" + it.id;
+  if ((M.pg || 1) === 1 && state.autoKey !== akey){
+    state.autoKey = akey;
+    clearTimeout(window._autoT);
+    window._autoT = setTimeout(function(){
+      if (state.view === "conv" && state.mission && (state.mission.pg || 1) === 1) autoReadWord(state.convItem);
+    }, 420);
+  }
+}
+function markConv(id){
+  const it = convItemAt(convLv(), state.pos);
+  if (!it) return;
+  ls.set("w_" + id, "done");
+  const s = ls.getJSON("convset_" + convLv() + "_" + today(), {});
+  s[id] = 1;
+  ls.setJSON("convset_" + convLv() + "_" + today(), s);
+  const rv = getRv(id) || {stage:0};
+  const st = Math.min(4, (rv.stage || 0) + 1);
+  setRv(id, st, addDays([0,1,3,7,14][st]));
+  coinSolve("cv_" + id);
+  addXp(3);
+  clearMission(id);
+  const total = convPool(convLv()).length;
+  const done = convSetDoneCount(convLv());
+  nextConv();
+  if (done >= total) setTimeout(function(){ convComplete(done); }, 240);
+}
+function nextConv(){
+  cancelAuto();
+  state.mission = null; state.heard = ""; state.autoKey = ""; state.convItem = null;
+  const pool = convPool(convLv());
+  let n = state.pos + 1;
+  while (n < pool.length && ls.get("w_" + pool[n].id) === "done") n++;
+  state.pos = n >= pool.length ? 0 : n;
+  playSfx("next");
+  renderConv();
+}
+
+function convComplete(n){
+  const el = document.getElementById("praise");
+  const sc = document.getElementById("praiseScore");
+  sc.textContent = "🎉"; sc.style.fontSize = "46px"; sc.style.letterSpacing = "0";
+  document.getElementById("praiseArt").innerHTML = avatarInline(charInfo(state.level).li + 1, 130);
+  document.getElementById("praiseMsg").textContent = "오늘 표현 " + n + "개 완성!";
+  document.getElementById("praiseSub").innerHTML = "상황 회화에서 써 보면 더 오래 기억나요 💛";
+  sparks(26); playSfx("complete");
+  el.classList.add("on");
+}
+function autoCheckpoint(){
+  const b = cpBucket();
+  if (b < 1 || !cpDue()) return;
+  if (ls.get("cp_auto") === String(b)) return;
+  ls.set("cp_auto", String(b));
+  setTimeout(function(){
+    if (state.view !== "words") return;
+    toast((cpDoneBucket() * 150 + 150) + "단어 도달! 종합 확인 테스트를 시작해요");
+    state.cp = null;
+    state.view = "checkpoint";
+    render();
+  }, 700);
+}
+
+/* ---------------- 상황 회화 (Scene) ---------------- */
+const SCENE_EMO = {a1:"☕", a2:"✈️", b1:"🏢", b2:"🎤"};
+function sceneDone(id){ return !!ls.getJSON("scene_" + id, null); }
+function renderScenes(){
+  const lv = convLv();
+  const list = (C2.scenes || []).filter(function(s){ return s.lv === lv; });
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="panel">
+      <div class="row"><b style="font-family:Jua;font-size:19px">🎭 상황 회화</b><span class="badge b">${lv.toUpperCase()}</span></div>
+      <div class="mini" style="margin-top:5px">실제 대화를 듣고, 빈칸과 대답을 골라 보세요. 표현이 진짜로 쓰이는 자리를 익혀요.</div>
+    </div>
+    ${list.map(function(s){
+      return `<button class="scenecard ${sceneDone(s.id) ? "done" : ""}" onclick="openScene('${s.id}')">
+        <span class="emo">${SCENE_EMO[s.lv] || "🎭"}</span>
+        <span style="flex:1;min-width:0"><b>${escHtml(s.place)} · ${escHtml(s.title)}</b><span>${escHtml(s.ko)}</span></span>
+        <span class="go" style="font-size:18px;color:var(--accent)">${sceneDone(s.id) ? "✓" : "›"}</span>
+      </button>`;
+    }).join("")}
+    <div class="gnote">대화를 다 듣고 문제 3개를 맞히면 코인과 경험치를 받아요.</div>`;
+}
+function openScene(id){
+  state.scene = {id: id, i: 0, ans: null, correct: 0};
+  go("scene");
+}
+function sceneById(id){ return (C2.scenes || []).find(function(s){ return s.id === id; }); }
+function renderScene(){
+  const S = state.scene; if (!S) return go("scenes");
+  const sc = sceneById(S.id); if (!sc) return go("scenes");
+  const q = sc.qs[S.i];
+  const playing = S.playing;
+  document.getElementById("view").innerHTML = `
+    <button class="back" onclick="go('scenes')">← 상황 회화</button>
+    <div class="panel">
+      <div class="row"><span class="ctag">${escHtml(sc.place)}</span><span class="mini">${S.i + 1} / ${sc.qs.length} 문제</span></div>
+      <b style="font-family:Jua;font-size:19px;display:block;margin-top:6px">${escHtml(sc.title)}</b>
+      <div class="mini">${escHtml(sc.ko)}</div>
+      <div style="margin-top:12px">
+        ${sc.turns.map(function(t, i){
+          const a = i % 2 === 0;
+          return `<div class="cbubble ${a ? "a" : "b"}"><span class="who">${escHtml(t.who)}</span>${escHtml(t.en)}
+            <div class="ko">${escHtml(t.ko)}</div>
+            <button onclick="snd('d_${sc.id}_${i}')">🔊</button></div>`;
+        }).join("")}
+      </div>
+      <div class="listen">
+        <button class="sbtn" onclick="playSceneAll('${sc.id}')">▶ 전체 듣기</button>
+        <button class="sbtn" onclick="stopAllAudio()">■ 멈춤</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="row"><span class="badge b">문제 ${S.i + 1}</span><span class="mini">맞은 개수 ${S.correct}</span></div>
+      <div class="pq">${escHtml(q.q)}</div>
+      ${q.opts.map(function(o, k){ return `<button class="opt" onclick="answerScene(${k})">${k + 1}. ${escHtml(o)}</button>`; }).join("")}
+      <div id="sfb"></div>
+    </div>`;
+}
+function playSceneAll(id){
+  const sc = sceneById(id); if (!sc) return;
+  playSeq(sc.turns.map(function(t, i){ return ["d_" + id + "_" + i]; }), 320);
+}
+function answerScene(k){
+  const S = state.scene; if (!S || S.ans != null) return;
+  const sc = sceneById(S.id); const q = sc.qs[S.i];
+  const ok = k === q.a;
+  S.ans = k;
+  if (ok){ S.correct++; playSfx("ok"); addXp(2); coinSolve("sc_" + sc.id + "_" + S.i); }
+  else { playSfx("no"); if (q.why) toast("해설: " + q.why); }
+  document.querySelectorAll(".opt").forEach(function(b, i){
+    if (i === q.a) b.classList.add("ok");
+    else if (i === k) b.classList.add("no");
+  });
+  document.getElementById("sfb").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "정답이에요!" : "아쉬워요 · 정답: " + escHtml(q.opts[q.a])}</div>
+    <div class="mini" style="margin-top:6px">${escHtml(q.why || "")}</div>
+    <div class="btnrow"><button class="btn primary" onclick="nextSceneQ()">${S.i + 1 >= sc.qs.length ? "결과 보기" : "다음 문제 →"}</button></div>`;
+}
+function nextSceneQ(){
+  const S = state.scene; const sc = sceneById(S.id);
+  if (S.i + 1 >= sc.qs.length){
+    const score = Math.round(S.correct / sc.qs.length * 100);
+    ls.setJSON("scene_" + sc.id, {score: score, at: today()});
+    if (score >= 67) addXp(10);
+    state.scene = null;
+    go("scenes");
+    setTimeout(function(){ showPraise(score, {fail: "괜찮아요!", failSub: "대화를 한 번 더 듣고 도전해 봐요."}); }, 120);
+    return;
+  }
+  S.i++; S.ans = null; renderScene();
+}
+
+/* ---------------- 필수 복습 ---------------- */
+function mustList(){ const a = ls.getJSON("must", []); return Array.isArray(a) ? a : []; }
+function mustAdd(id){
+  if (!id) return;
+  const a = mustList();
+  if (a.indexOf(id) >= 0) return;
+  a.unshift(id);
+  ls.setJSON("must", a.slice(0, 200));
+}
+function mustRemove(id){ ls.setJSON("must", mustList().filter(function(x){ return x !== id; })); }
+function idToItem(id){
+  const lv = id.split("_")[0];
+  if (lv === "e1" || lv === "m1" || lv === "m3" || lv === "h2"){
+    const row = (V[lv] || []).find(function(r){ return r.id === id; });
+    if (row) return {id: row.id, word: row.word, meaning: row.meaning, sentence: row.sentence, ko: row.ko, tip: row.tip, pos: row.pos, _conv: false};
+  }
+  const c = (C2.items[lv] || []).find(function(r){ return r.id === id; });
+  if (c) return {id: c.id, word: c.phrase, meaning: c.meaning, sentence: c.sentence, ko: c.ko, tip: c.tip, pos: c.tag, _conv: true};
+  return null;
+}
+function renderMust(){
+  const ids = mustList().map(idToItem).filter(Boolean);
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="panel">
+      <div class="row"><b style="font-family:Jua;font-size:19px">🔁 필수 복습</b><span class="badge r">${ids.length}개</span></div>
+      <div class="mini" style="margin-top:5px">틀리거나 어려웠던 단어·표현이에요. 다 맞힐 때까지 계속 나와요.</div>
+    </div>
+    ${ids.length ? `<div class="panel">
+      <div class="btnrow" style="margin-top:0"><button class="btn primary" onclick="startReview()">복습 시작 (${ids.length}문제)</button></div>
+    </div>` : `<div class="panel"><b>복습할 것이 없어요! 🎉</b><div class="mini" style="margin-top:6px">새 단어·표현을 배우다 틀리면 여기에 자동으로 쌓여요.</div></div>`}
+    <div class="panel">
+      <b style="font-size:13.5px">복습 목록</b>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        ${ids.slice(0, 60).map(function(it){ return `<span class="badge">${escHtml(it.word)}</span>`; }).join("") || '<span class="mini">비어 있어요</span>'}
+      </div>
+    </div>`;
+}
+function startReview(){
+  const items = mustList().map(idToItem).filter(Boolean);
+  if (!items.length) return;
+  state.rev = {items: shuffle(items), i: 0, answered: false, correct: 0, total: items.length};
+  go("review");
+}
+function renderReview(){
+  const R = state.rev; if (!R) return startReview();
+  if (R.i >= R.items.length){
+    const done = R.correct;
+    document.getElementById("view").innerHTML = backBtn() + `
+      <div class="panel pdone">
+        <div style="font-size:44px">🔁</div>
+        <div class="big">복습 한 바퀴 끝!</div>
+        <div class="mini" style="margin-top:6px">${R.total}개 중 ${done}개 정답 · 남은 복습 ${mustList().length}개</div>
+        <div class="btnrow" style="margin-top:14px">${mustList().length ? '<button class="btn primary" onclick="startReview()">한 번 더</button>' : ""}
+        <button class="btn ghost" onclick="go('home')">홈으로</button></div>
+      </div>`;
+    playSfx("complete");
+    return;
+  }
+  const it = R.items[R.i];
+  if (!R.opts){
+    const pool = [];
+    [it].forEach(function(){});
+    const all = [];
+    ["m1","m3","h2","e1"].forEach(function(lv){ (V[lv] || []).forEach(function(r){ all.push(r.meaning); }); });
+    ["a1","a2","b1","b2"].forEach(function(lv){ convRows(lv).forEach(function(r){ all.push(r.meaning); }); });
+    const others = shuffle(all.filter(function(m){ return m !== it.meaning; })).slice(0, 3);
+    R.opts = shuffle([it.meaning].concat(others));
+    R.ans = R.opts.indexOf(it.meaning);
+  }
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="prog"><i style="width:${Math.round(R.i / R.items.length * 100)}%"></i></div>
+    <div class="panel">
+      <div class="row"><span class="badge r">필수 복습</span><span class="mini">${R.i + 1} / ${R.items.length}</span></div>
+      <div class="word" style="font-size:32px;margin-top:8px">${escHtml(it.word)}</div>
+      <div class="mini">${escHtml(it.pos || "")}</div>
+      <div class="mini" style="margin:8px 0 2px">뜻을 고르세요</div>
+      ${R.opts.map(function(o, i){ return `<button class="opt" onclick="answerReview(${i})">${i + 1}. ${escHtml(o)}</button>`; }).join("")}
+      <div id="rfb"></div>
+    </div>`;
+}
+function answerReview(k){
+  const R = state.rev; if (!R || R.answered) return;
+  const it = R.items[R.i];
+  const ok = k === R.ans;
+  R.answered = true;
+  if (ok){
+    R.correct++; playSfx("ok"); mustRemove(it.id); addXp(1);
+  } else { playSfx("no"); toast("정답: " + it.meaning); }
+  document.querySelectorAll(".opt").forEach(function(b, i){
+    if (i === R.ans) b.classList.add("ok");
+    else if (i === k) b.classList.add("no");
+  });
+  document.getElementById("rfb").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "정확해요! 복습 목록에서 지웠어요" : "다음에 또 만나요 · 정답은 " + escHtml(it.meaning)}</div>
+    <div class="btnrow"><button class="btn primary" onclick="nextReview()">다음 →</button></div>`;
+}
+function nextReview(){
+  const R = state.rev; R.i++; R.answered = false; R.opts = null; R.ans = null;
+  renderReview();
+}
+
+/* ---------------- 150단어 종합 확인 테스트 ---------------- */
+function learnedStudyIds(){
+  const out = [];
+  ["e1","m1","m3","h2"].forEach(function(lv){
+    (V[lv] || []).forEach(function(it){ if (ls.get("w_" + it.id) === "done" || ls.get("q_" + it.id) === "ok") out.push(it); });
+  });
+  return out;
+}
+function cpBucket(){ return Math.floor(learnedStudyIds().length / 150); }
+function cpDoneBucket(){ return Math.max(0, +(ls.get("cp_done") || 0)); }
+function cpDue(){ return cpBucket() > cpDoneBucket(); }
+function buildCheckpoint(){
+  const learned = learnedStudyIds();
+  const pool = shuffle(learned).slice(0, Math.min(30, learned.length));
+  return pool.map(function(it){
+    const all = learned.filter(function(x){ return x.id !== it.id; });
+    const others = shuffle(all).slice(0, 3).map(function(x){ return x.meaning; });
+    const opts = shuffle([it.meaning].concat(others));
+    return {id: it.id, word: it.word, opts: opts, ans: opts.indexOf(it.meaning)};
+  });
+}
+function renderCheckpoint(){
+  if (!state.cp) state.cp = {items: buildCheckpoint(), i: 0, correct: 0, answered: false, wrong: []};
+  const T = state.cp;
+  if (!T.items.length){
+    document.getElementById("view").innerHTML = backBtn() + `<div class="panel">먼저 단어를 150개 익히면 열려요. 지금 <b>${learnedStudyIds().length}개</b> 익혔어요.</div>`;
+    return;
+  }
+  if (T.i >= T.items.length){ return renderCheckpointResult(); }
+  const q = T.items[T.i];
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="prog"><i style="width:${Math.round(T.i / T.items.length * 100)}%"></i></div>
+    <div class="panel">
+      <div class="row"><span class="badge b">${cpBucket() * 150}단어 점검</span><span class="mini">${T.i + 1} / ${T.items.length}</span></div>
+      <div class="word" style="font-size:30px;margin-top:8px">${escHtml(q.word)}</div>
+      <div class="mini" style="margin:8px 0 2px">뜻을 고르세요</div>
+      ${q.opts.map(function(o, i){ return `<button class="opt" onclick="answerCheckpoint(${i})">${i + 1}. ${escHtml(o)}</button>`; }).join("")}
+      <div id="cfb"></div>
+    </div>`;
+}
+function answerCheckpoint(k){
+  const T = state.cp; if (!T || T.answered) return;
+  const q = T.items[T.i];
+  const ok = k === q.ans;
+  T.answered = true;
+  if (ok){ T.correct++; playSfx("ok"); addXp(1); }
+  else { T.wrong.push(q); mustAdd(q.id); playSfx("no"); }
+  document.querySelectorAll(".opt").forEach(function(b, i){
+    if (i === q.ans) b.classList.add("ok");
+    else if (i === k) b.classList.add("no");
+  });
+  document.getElementById("cfb").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "정답이에요!" : "아쉬워요 · 정답은 " + escHtml(q.opts[q.ans])}</div>
+    <div class="btnrow"><button class="btn primary" onclick="nextCheckpoint()">다음 →</button></div>`;
+}
+function nextCheckpoint(){ const T = state.cp; T.i++; T.answered = false; renderCheckpoint(); }
+function renderCheckpointResult(){
+  const T = state.cp;
+  const score = Math.round(T.correct / T.items.length * 100);
+  const passed = score >= 80;
+  if (passed) ls.set("cp_done", String(Math.max(cpDoneBucket(), cpBucket())));
+  if (passed) addXp(30);
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="panel pdone">
+      <div style="font-size:46px">${passed ? "🏅" : "💪"}</div>
+      <div class="big">${passed ? "통과! " + (cpDoneBucket() * 150) + "단어 점검 완료" : "조금만 더!"}</div>
+      <div class="mini" style="margin-top:6px">${score}점 · ${T.correct} / ${T.items.length} 정답</div>
+      <div class="mini" style="margin-top:8px">틀린 ${T.wrong.length}개는 필수 복습에 넣었어요.</div>
+      <div class="btnrow" style="margin-top:14px">
+        <button class="btn primary" onclick="state.cp=null;renderCheckpoint()">다시 도전</button>
+        <button class="btn ghost" onclick="go('review')">틀린 것 복습</button>
+        <button class="btn ghost" onclick="go('home')">홈으로</button>
+      </div>
+    </div>`;
+  playSfx(passed ? "complete" : "no");
+  if (passed){ sparks(20); confettiBurst(28); }
+}
+
+/* ---------------- 캐릭터 하우스 ---------------- */
+function hR(x, y, w, h, r, fill, extra){ return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"${extra ? " " + extra : ""}/>`; }
+function hC(cx, cy, r, fill, extra){ return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"${extra ? " " + extra : ""}/>`; }
+/* 방 좌표계 340 x 270 : 벽 0~190, 바닥 190~270 */
+const HOUSE_FLOOR = hR(0, 188, 340, 84, 0, "#E9D8C2") +
+  `<g stroke="#D8C3A8" stroke-width="1.4" opacity=".55">${[0,1,2,3,4,5,6,7].map(function(i){ return `<path d="M${i*48-10} 270 L${i*58+30} 188"/>`; }).join("")}</g>` +
+  hR(0, 186, 340, 5, 0, "#D9C5AC");
+
+const HOUSE = {
+  wall: [
+    {id:"wall_cream", n:"크림 벽지", p:0, art: hR(0,0,340,190,0,"#FFF6E8") + `<g opacity=".35">${[[40,60],[280,50],[150,30],[250,120],[70,140]].map(function(q){ return hC(q[0],q[1],2.2,"#E9D3B4"); }).join("")}</g>`},
+    {id:"wall_mint", n:"민트 벽지", p:120, art: hR(0,0,340,190,0,"#E6F6F0") + `<g stroke="#CFEDE3" stroke-width="7" opacity=".8">${[20,60,100,140,180].map(function(y){ return `<path d="M0 ${y} H340"/>`; }).join("")}</g>`},
+    {id:"wall_pink", n:"핑크 도트 벽지", p:150, art: hR(0,0,340,190,0,"#FFF0F5") + `<g opacity=".75">${[0,1,2,3,4,5].map(function(i){ return [0,1,2,3].map(function(j){ return hC(30+i*56, 26+j*50, 4, "#FFD6E4"); }).join(""); }).join("")}</g>`},
+    {id:"wall_sky", n:"구름 벽지", p:180, art: hR(0,0,340,190,0,"#E8F3FF") + `<g fill="#FFFFFF" opacity=".9">${[[60,50],[240,80],[150,140],[290,150]].map(function(q){ return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="26" ry="12"/><ellipse cx="${q[0]+16}" cy="${q[1]-7}" rx="17" ry="10"/>`; }).join("")}</g>`},
+    {id:"wall_brick", n:"벽돌 벽지", p:220, art: hR(0,0,340,190,0,"#F2E1D4") + `<g fill="#E5C6B2">${[0,1,2,3,4].map(function(j){ return [0,1,2,3,4,5,6].map(function(i){ const off = j%2?26:0; return hR(i*52+off, j*38+6, 46, 30, 4, "#E8CAB6"); }).join(""); }).join("")}</g>`}
+  ],
+  rug: [
+    {id:"rug_beige", n:"베이지 러그", p:0, art: `<ellipse cx="170" cy="236" rx="120" ry="28" fill="#F6E7D2"/><ellipse cx="170" cy="236" rx="120" ry="28" fill="none" stroke="#E8D3B8" stroke-width="3"/>`},
+    {id:"rug_heart", n:"핑크 하트 러그", p:90, art: `<ellipse cx="170" cy="236" rx="118" ry="27" fill="#FFE3EC"/><g fill="#FFB3CB">${[[110,232],[150,240],[196,228],[232,238]].map(function(q){ return `<path d="M${q[0]} ${q[1]} c-3-5-10-3-10 2 0 4 6 7 10 10 4-3 10-6 10-10 0-5-7-7-10-2z"/>`; }).join("")}</g>`},
+    {id:"rug_check", n:"민트 체크 러그", p:110, art: `<rect x="54" y="208" width="232" height="56" rx="14" fill="#E4F6EF"/><g stroke="#CBEBDD" stroke-width="6">${[80,120,160,200,240].map(function(x){ return `<path d="M${x} 208 V264"/>`; }).join("")}${[222,238,254].map(function(y){ return `<path d="M54 ${y} H286"/>`; }).join("")}</g>`},
+    {id:"rug_star", n:"별무늬 러그", p:130, art: `<rect x="52" y="206" width="236" height="58" rx="16" fill="#E8E6FF"/><g fill="#C9C2FF">${[[90,228],[140,244],[190,222],[240,240],[268,224]].map(function(q){ return `<path d="M${q[0]} ${q[1]-8} l2.6 6 6.4 .5 -4.9 4.2 1.5 6.3 -5.6-3.4 -5.6 3.4 1.5-6.3 -4.9-4.2 6.4-.5z"/>`; }).join("")}</g>`}
+  ],
+  window: [
+    {id:"win_round", n:"둥근 창", p:0, art: `<g>${hC(64,70,40,"#CFEBFF")}${hC(64,70,40,"none","stroke='#FFFFFF' stroke-width='6'")}<path d="M64 30 V110 M24 70 H104" stroke="#FFFFFF" stroke-width="4"/>${hC(52,58,7,"#FFFFFF",'opacity=".9"')}</g>`},
+    {id:"win_arch", n:"아치 창", p:140, art: `<g><path d="M28 100 V54 a36 36 0 0 1 72 0 V100 Z" fill="#D3ECFF"/><path d="M28 100 V54 a36 36 0 0 1 72 0 V100" fill="none" stroke="#FFFFFF" stroke-width="6"/><path d="M64 22 V100 M28 66 H100" stroke="#FFFFFF" stroke-width="4"/></g>`}
+  ],
+  curtain: [
+    {id:"cur_lace", n:"화이트 레이스 커튼", p:0, art: `<g fill="#FFFFFF" opacity=".95"><path d="M16 24 h22 c-6 26 -8 54 -4 96 h-18 z"/><path d="M90 24 h22 c4 42 2 70 -4 96 h-18 z"/></g><path d="M10 22 H118" stroke="#E6E1F5" stroke-width="5" stroke-linecap="round"/>`},
+    {id:"cur_pink", n:"핑크 커튼", p:110, art: `<g fill="#FFD6E4"><path d="M14 24 h24 c-8 28 -10 56 -6 98 H14 z"/><path d="M90 24 h24 c6 42 4 70 -2 98 H90 z"/></g><path d="M8 22 H120" stroke="#F3B9CD" stroke-width="5" stroke-linecap="round"/><g fill="#FFF" opacity=".7">${[[26,60],[26,90],[104,60],[104,90]].map(function(q){ return hC(q[0],q[1],2.6,"#FFF"); }).join("")}</g>`},
+    {id:"cur_blue", n:"블루 커튼", p:120, art: `<g fill="#CFE4FF"><path d="M14 24 h24 c-8 28 -10 56 -6 98 H14 z"/><path d="M90 24 h24 c6 42 4 70 -2 98 H90 z"/></g><path d="M8 22 H120" stroke="#A9C8F0" stroke-width="5" stroke-linecap="round"/>`}
+  ],
+  chandelier: [
+    {id:"chan_classic", n:"클래식 샹들리에", p:160, art: `<path d="M170 0 V20" stroke="#C9A96A" stroke-width="3"/><path d="M146 34 h48" stroke="#C9A96A" stroke-width="4" stroke-linecap="round"/><g>${[146,158,170,182,194].map(function(x,i){ return `<path d="M${x} 34 v${12+(i%2)*4}" stroke="#E3D3A8" stroke-width="2"/>` + hC(x, 50+(i%2)*4, 4, "#FFF3C4", 'stroke="#F2D98F" stroke-width="1"'); }).join("")}</g>`},
+    {id:"chan_star", n:"별 조명", p:180, art: `<path d="M170 0 V16" stroke="#B7A6E8" stroke-width="3"/><g fill="#FFF0A8">${[[148,34],[170,44],[192,34]].map(function(q){ return `<path d="M${q[0]} ${q[1]-9} l2.8 6.6 7 .6 -5.4 4.6 1.7 6.9 -6.1-3.7 -6.1 3.7 1.7-6.9 -5.4-4.6 7-.6z" stroke="#F5D96B" stroke-width="1"/>`; }).join("")}</g>`},
+    {id:"chan_balloon", n:"풍선 조명", p:200, art: `<path d="M170 0 V14" stroke="#B7A6E8" stroke-width="2.4"/><g>${[[150,36,"#FFC7DC"],[170,44,"#C7E4FF"],[190,36,"#FFF0B8"]].map(function(q){ return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="10" ry="12" fill="${q[2]}"/><path d="M${q[0]} ${q[1]+12} v8" stroke="#E7DEF7" stroke-width="1.4"/>`; }).join("")}</g>`}
+  ],
+  picture: [
+    {id:"pic_sea", n:"바다 그림", p:100, art: `${hR(240,46,62,52,4,"#FFFFFF","stroke='#E7DECB' stroke-width='3'")}${hR(246,52,50,40,2,"#BFE6FF")}<path d="M246 78 h50 v14 h-50z" fill="#8ED0F5"/><circle cx="284" cy="62" r="5" fill="#FFE08A"/>`},
+    {id:"pic_cat", n:"고양이 액자", p:120, art: `${hR(240,46,62,52,4,"#FFF8F2","stroke='#E7DECB' stroke-width='3'")}${hC(271,74,15,"#FFD9B0")}<path d="M258 62 l4 10 8-6z M284 62 l-4 10 -8-6z" fill="#FFD9B0"/>${hC(266,72,2,"#4A3A2A")}${hC(276,72,2,"#4A3A2A")}<path d="M268 80 q3 3 6 0" stroke="#4A3A2A" stroke-width="1.6" fill="none"/>`},
+    {id:"pic_family", n:"가족 사진", p:140, art: `${hR(238,44,66,56,4,"#FFFFFF","stroke='#E7DECB' stroke-width='3'")}<g>${[[252,80,"#FFC7DC"],[268,78,"#BFD8FF"],[284,82,"#FFE7A8"]].map(function(q,i){ return hC(q[0],q[1],9,q[2]) + hC(q[0],q[1]-11,4.5,"#FFE0C8"); }).join("")}</g>`}
+  ],
+  bed: [
+    {id:"bed_cloud", n:"구름 침대", p:150, art: `${hR(8,150,98,66,10,"#FFFFFF","stroke='#E7E1F5' stroke-width='2'")}${hR(8,150,98,20,10,"#EFF2FF")}${hR(18,134,32,22,8,"#FFFFFF","stroke='#E7E1F5' stroke-width='2'")}<g fill="#E7EDFF" opacity=".9">${[[30,176],[54,184],[80,176]].map(function(q){ return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="15" ry="9"/>`; }).join("")}</g>`},
+    {id:"bed_pink", n:"핑크 침대", p:170, art: `${hR(8,150,98,66,10,"#FFE3EC","stroke='#FFC7DA' stroke-width='2'")}${hR(8,150,98,20,10,"#FFF0F5")}${hR(18,134,32,22,8,"#FFFFFF","stroke='#FFC7DA' stroke-width='2'")}<path d="M20 150 h74" stroke="#FFC7DA" stroke-width="3"/>`},
+    {id:"bed_wood", n:"원목 침대", p:190, art: `${hR(8,150,98,66,8,"#EBD6B9","stroke='#D3B892' stroke-width='2'")}${hR(12,146,90,18,6,"#FFFFFF")}${hR(18,132,34,20,6,"#FFF6E8","stroke='#D3B892' stroke-width='2'")}${hR(8,210,98,8,4,"#C9A97F")}`}
+  ],
+  desk: [
+    {id:"desk_wood", n:"나무 책상", p:140, art: `${hR(226,182,100,10,4,"#D9B98C")}${hR(232,192,8,44,2,"#C9A97F")}${hR(312,192,8,44,2,"#C9A97F")}<g>${hR(248,158,20,24,2,"#8FB6FF")}${hR(272,164,14,18,2,"#FFB3CB")}</g><path d="M320 146 v36" stroke="#8A7A62" stroke-width="3"/>${hC(320,144,3.4,"#FFE08A")}`},
+    {id:"desk_white", n:"하얀 책상", p:160, art: `${hR(226,182,100,10,4,"#FFFFFF","stroke='#E7E1F5' stroke-width='2'")}${hR(232,192,8,44,2,"#F1EEFA")}${hR(312,192,8,44,2,"#F1EEFA")}<g>${hR(250,160,26,22,3,"#E8F3FF")}${hR(282,168,12,14,3,"#FFE3EC")}</g>`}
+  ],
+  sofa: [
+    {id:"sofa_mint", n:"민트 소파", p:170, art: `${hR(122,178,104,52,14,"#BFEBDD")}${hR(122,178,104,16,10,"#D9F5EB")}${hR(126,196,20,34,8,"#A9E0CF")}${hR(202,196,20,34,8,"#A9E0CF")}<g>${hC(150,214,8,"#8FD3BE")}${hC(190,214,8,"#8FD3BE")}</g>`},
+    {id:"sofa_pink", n:"핑크 소파", p:180, art: `${hR(122,178,104,52,14,"#FFD6E4")}${hR(122,178,104,16,10,"#FFE8EF")}${hR(126,196,20,34,8,"#FFC2D6")}${hR(202,196,20,34,8,"#FFC2D6")}<g>${hC(150,214,8,"#FFB0C9")}${hC(190,214,8,"#FFB0C9")}</g>`},
+    {id:"sofa_yellow", n:"노랑 소파", p:180, art: `${hR(122,178,104,52,14,"#FFE7A8")}${hR(122,178,104,16,10,"#FFF2CC")}${hR(126,196,20,34,8,"#FFD97A")}${hR(202,196,20,34,8,"#FFD97A")}<g>${hC(150,214,8,"#FFD05C")}${hC(190,214,8,"#FFD05C")}</g>`}
+  ],
+  plant: [
+    {id:"plant_monstera", n:"몬스테라 화분", p:120, art: `${hR(302,214,28,30,6,"#E6C6A8")}${hR(302,214,28,8,4,"#D3B18F")}<g stroke="#5BA97E" stroke-width="3" fill="#7BC49A"><path d="M316 214 v-34"/><ellipse cx="306" cy="184" rx="10" ry="14"/><ellipse cx="326" cy="176" rx="9" ry="13"/></g>`},
+    {id:"plant_cactus", n:"선인장 화분", p:100, art: `${hR(306,222,22,22,5,"#F3D9C4")}<g fill="#79BE8C">${hR(313,192,9,32,5,"#79BE8C")}${hR(304,200,8,14,4,"#8FCFA0")}${hR(323,204,8,12,4,"#8FCFA0")}</g>${hC(317,190,4,"#FFC7DC")}`},
+    {id:"plant_cherry", n:"벚꽃 화분", p:140, art: `${hR(304,218,26,26,6,"#F6E3D2")}<path d="M317 218 v-26" stroke="#A98157" stroke-width="3"/><g fill="#FFC7DC">${[[306,188],[317,180],[328,190],[312,198],[322,200]].map(function(q){ return hC(q[0],q[1],6,"#FFC7DC"); }).join("")}</g>`}
+  ],
+  lamp: [
+    {id:"lamp_floor", n:"플로어 램프", p:130, art: `<path d="M132 214 V150" stroke="#C9A96A" stroke-width="3"/>${hR(120,214,26,6,3,"#C9A96A")}<path d="M118 148 h30 l-6-20 h-18z" fill="#FFF0C4" stroke="#EBD79C" stroke-width="2"/>`},
+    {id:"lamp_star", n:"별 램프", p:150, art: `<path d="M132 214 V158" stroke="#B7A6E8" stroke-width="3"/>${hR(120,214,26,6,3,"#B7A6E8")}<path d="M132 138 l4 9 10 .8 -7.6 6.4 2.4 9.8 -8.8-5.2 -8.8 5.2 2.4-9.8 -7.6-6.4 10-.8z" fill="#FFF0A8" stroke="#F2DA79" stroke-width="1.5"/>`},
+    {id:"lamp_mush", n:"버섯 램프", p:160, art: `<path d="M132 214 V168" stroke="#E9B7A0" stroke-width="5"/>${hR(120,214,26,6,3,"#E9B7A0")}<path d="M114 168 a18 14 0 0 1 36 0z" fill="#FFCFC0" stroke="#F0AF9B" stroke-width="2"/><g fill="#FFF">${hC(124,160,2.4,"#FFF")}${hC(138,156,2,"#FFF")}</g>`}
+  ],
+  pet: [
+    {id:"pet_cat", n:"고양이 쿠션", p:90, art: `${hR(178,240,48,24,12,"#FFE3C9")}<g fill="#FFD1A8">${hC(196,236,10,"#FFD1A8")}${hC(210,238,9,"#FFD1A8")}</g><path d="M190 228 l3 8 7-5z M202 228 l-3 8 -7-5z" fill="#FFD1A8"/>${hC(194,234,1.6,"#6B5240")}${hC(203,234,1.6,"#6B5240")}`},
+    {id:"pet_dog", n:"강아지 쿠션", p:100, art: `${hR(178,240,48,24,12,"#FFE9D2")}<g fill="#E9C39A">${hC(196,234,10,"#E9C39A")}${hC(212,236,9,"#E9C39A")}</g><ellipse cx="204" cy="228" rx="13" ry="10" fill="#F3D6B4"/>${hC(199,226,1.5,"#5A4632")}${hC(209,226,1.5,"#5A4632")}${hC(204,231,2.2,"#5A4632")}`},
+    {id:"pet_bear", n:"곰 쿠션", p:110, art: `${hR(178,240,48,24,12,"#FFF0DC")}<g fill="#E0C3A0">${hC(194,228,7,"#E0C3A0")}${hC(214,228,7,"#E0C3A0")}</g>${hC(204,234,13,"#EBCBA8")}${hC(199,232,1.6,"#5A4632")}${hC(209,232,1.6,"#5A4632")}${hC(204,239,2.4,"#8A6A4A")}`}
+  ]
+};
+const HOUSE_CATS = [
+  {k:"wall", n:"벽지", i:"🧱"}, {k:"rug", n:"카펫", i:"🧶"}, {k:"chandelier", n:"조명", i:"💡"},
+  {k:"curtain", n:"커튼", i:"🪟"}, {k:"window", n:"창문", i:"🖼️"}, {k:"bed", n:"침대", i:"🛏️"},
+  {k:"desk", n:"책상", i:"🗄️"}, {k:"sofa", n:"소파", i:"🛋️"}, {k:"plant", n:"화분", i:"🪴"},
+  {k:"lamp", n:"스탠드", i:"🕯️"}, {k:"picture", n:"액자", i:"🖼️"}, {k:"pet", n:"반려동물 쿠션", i:"🐾"}
+];
+const HOUSE_ALL = [];
+HOUSE_CATS.forEach(function(c){ (HOUSE[c.k] || []).forEach(function(it){ it.cat = c.k; it.house = 1; HOUSE_ALL.push(it); }); });
+function houseState(){ const h = ls.getJSON("house", {}); return (h && typeof h === "object") ? h : {}; }
+function houseOwned(){
+  const o = ls.getJSON("owned", {}) || {};
+  HOUSE_ALL.forEach(function(it){ if (it.p === 0) o[it.id] = 1; });
+  return o;
+}
+function houseOn(cat){
+  const h = houseState();
+  if (h[cat] && HOUSE[cat] && HOUSE[cat].some(function(x){ return x.id === h[cat]; })) return h[cat];
+  const free = (HOUSE[cat] || []).find(function(x){ return x.p === 0; });
+  return free ? free.id : ((HOUSE[cat] || [])[0] || {}).id;
+}
+function houseCount(){ let n = 0; HOUSE_ALL.forEach(function(it){ if (houseOwned()[it.id]) n++; }); return n; }
+function equippeHouse(id){
+  const it = HOUSE_ALL.find(function(x){ return x.id === id; }); if (!it) return;
+  const own = houseOwned(), h = houseState();
+  if (houseOn(it.cat) === id){ toast(it.n + " 기본으로 되돌렸어요"); h[it.cat] = ((HOUSE[it.cat] || []).find(function(x){ return x.p === 0; }) || {}).id; ls.setJSON("house", h); playSfx("equip"); renderHouse(); return; }
+  if (!own[id]){
+    const bal = coinBal();
+    if (bal < it.p){ toast("코인이 " + (it.p - bal) + "개 부족해요"); playSfx("no"); return; }
+    ls.set("coin", String(bal - it.p));
+    own[id] = 1; ls.setJSON("owned", own);
+    h[it.cat] = id; ls.setJSON("house", h);
+    playSfx("buy"); toast(it.n + " 구매 완료! 방에 놓았어요"); addXp(3);
+    renderCoinChip(); renderHouse(); return;
+  }
+  h[it.cat] = id; ls.setJSON("house", h); playSfx("equip");
+  toast(it.n + " 놓았어요"); renderHouse();
+}
+function roomSvg(size){
+  const h = houseState();
+  const pickArt = function(cat){ const id = houseOn(cat); const it = (HOUSE[cat] || []).find(function(x){ return x.id === id; }); return it ? it.art : ""; };
+  const lvLook = charInfo(state.level).li + 1;
+  return `<svg viewBox="0 0 340 270" width="${size || 340}" role="img" aria-label="내 캐릭터 하우스">
+    ${pickArt("wall")}
+    <path d="M0 188 H340 V270 H0z" fill="#EFE0CB"/>
+    ${HOUSE_FLOOR}
+    ${pickArt("window")}${pickArt("curtain")}${pickArt("picture")}${pickArt("chandelier")}
+    ${pickArt("rug")}${pickArt("bed")}${pickArt("desk")}${pickArt("sofa")}${pickArt("lamp")}${pickArt("plant")}${pickArt("pet")}
+    <g>${avatarSvg(gender(), lvLook, 74).replace("<svg ", '<svg x="140" y="132" ')}</g>
+    <ellipse cx="177" cy="238" rx="30" ry="6" fill="#000" opacity=".10"/>
+  </svg>`;
+}
+function renderHouse(){
+  const on = houseState();
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="panel" style="padding:12px">
+      <div class="row"><b style="font-family:Jua;font-size:19px">🏡 ${escHtml(charName())}의 하우스</b><span class="badge">🐷 ${coinBal()}</span></div>
+      <div class="mini" style="margin-top:3px">가구 ${houseCount()} / ${HOUSE_ALL.length}종 보유 · 코인으로 사서 방에 놓아 보세요</div>
+      <div class="housewrap" style="margin-top:10px">${roomSvg()}</div>
+      <div class="btnrow"><button class="btn primary" onclick="go('hshop')">🛋️ 가구 상점</button>
+        <button class="btn ghost" onclick="go('char')">내 캐릭터</button></div>
+    </div>
+    <div class="panel">
+      <b style="font-size:13.5px">지금 방에 있는 것</b>
+      <div class="wornlist" style="margin-top:8px">
+        ${HOUSE_CATS.map(function(c){
+          const it = HOUSE_ALL.find(function(x){ return x.id === on[c.k]; }) || HOUSE_ALL.find(function(x){ return x.id === houseOn(c.k); });
+          return `<button class="wornrow" onclick="state.hcat='${c.k}';go('hshop')"><span>${c.i} ${c.n}</span><b>${it ? escHtml(it.n) : "기본"}</b><span class="go">›</span></button>`;
+        }).join("")}
+      </div>
+    </div>`;
+}
+function renderHouseShop(){
+  state.hcat = state.hcat || "wall";
+  const cat = state.hcat;
+  const list = HOUSE[cat] || [];
+  const own = houseOwned(), bal = coinBal();
+  document.getElementById("view").innerHTML = `
+    <button class="back" onclick="go('house')">← 내 하우스</button>
+    <div class="panel" style="padding:12px">
+      <div class="row"><b style="font-family:Jua;font-size:18px">🛋️ 가구 상점</b><span class="badge">🐷 ${bal} 코인</span></div>
+      <div class="mini" style="margin-top:4px">방에 하나씩 놓아요 · 같은 자리 가구는 바꿔 끼워요</div>
+      <div class="cats" style="margin-top:9px">${HOUSE_CATS.map(function(c){ return `<button class="cat ${c.k === cat ? "on" : ""}" onclick="state.hcat='${c.k}';renderHouseShop()">${c.i} ${c.n}</button>`; }).join("")}</div>
+    </div>
+    <div class="hgrid">
+      ${list.map(function(it){
+        const on = houseOn(cat) === it.id;
+        const has = !!own[it.id];
+        return `<div class="hitem">
+          <div class="prev"><svg viewBox="0 0 340 270">${hR(0,0,340,270,0,"#F7F4EE")}${it.cat === "wall" ? it.art : ""}${it.cat === "wall" ? "" : HOUSE_FLOOR}${it.cat === "wall" ? "" : it.art}</svg></div>
+          <div class="nm">${escHtml(it.n)}</div>
+          <div class="pr">${it.p === 0 ? "무료" : (has ? "보유" : it.p + " 코인")}</div>
+          <button class="ibtn ${on ? "on" : (has ? "own" : (it.p <= bal ? "buy" : "no"))}" onclick="equippeHouse('${it.id}')">${on ? "놓는 중" : (has ? "놓기" : (it.p <= bal ? it.p + "코인 구매" : "코인 부족"))}</button>
+        </div>`;
+      }).join("")}
+    </div>
+    <div class="gnote">문제를 풀 때마다 코인이 쌓여요. 레벨이 오르면 코인을 더 받아요.</div>`;
+}
+
+/* ---------------- 홈 화면 ---------------- */
+function leagueCard(){
+  const lv = lgLevel(), t = lgTierOf(lv), inTier = lgInTier(lv);
+  const pct = lv >= LV_MAX ? 100 : Math.round((lgXp() % XP_PER) / XP_PER * 100);
+  return `<div class="lgcard">
+    <div class="tier">
+      <div class="tbadge">${t.i}</div>
+      <div style="flex:1;min-width:0">
+        <div class="tname">${lgName(lv)} 리그</div>
+        <div class="tsub">${lv >= LV_MAX ? "최고 리그! 🎉" : "다음 리그까지 " + (XP_PER - (lgXp() % XP_PER)) + " XP"}</div>
+      </div>
+      <div style="text-align:right"><div style="font-family:Jua;font-size:19px">${lgXp()}</div><div class="mini" style="font-size:10px">XP</div></div>
+    </div>
+    <div class="lgbar"><i style="width:${pct}%"></i></div>
+    <div class="lgrow"><span>${t.n} ${inTier}단계</span><span>${lgXp()} / ${lv * XP_PER} XP</span></div>
+    <div class="lgsteps">${[0,1,2].map(function(i){ return `<i class="${i < inTier ? "on" : ""}"></i>`; }).join("")}</div>
+  </div>`;
+}
+function homeStudyHtml(){
+  const lvl = state.level;
+  const set = todaySet(lvl);
+  const ci = charInfo(lvl);
+  const ni = newIndex(lvl);
+  const doneToday = setDoneCount(lvl);
+  const totalSet = set.news.length + set.review.length;
+  const testRes = ls.getJSON(`test_${lvl}_${today()}`, null);
+  const L = LEVELS[ci.li], nextL = LEVELS[ci.li + 1];
+  const tab = STUDY_TABS.find(function(t){ return t.lv === lvl; }) || STUDY_TABS[1];
+  const must = mustList().length;
+  const due = cpDue();
+  const nextCp = (cpDoneBucket() + 1) * 150;
+  const learned = learnedStudyIds().length;
+  const hasGR = lvl !== "e1";
+  return `
+  ${leagueCard()}
+  <div class="banner" style="margin-top:12px">
+    <div>
+      <b>${doneToday >= totalSet && totalSet > 0 ? "오늘 목표 완료! 🎉" : "오늘도 화이팅!"}</b>
+      <span>${tab.i} ${tab.n} · ${doneToday >= totalSet && totalSet > 0 ? totalSet + "단어를 모두 외웠어요" : "오늘 " + totalSet + "단어 · 3장씩 차근차근"}</span>
+    </div>
+    <div class="bemo">${doneToday >= totalSet && totalSet > 0 ? "🌈" : "🐣"}</div>
+  </div>
+  <div class="panel">
+    <div class="hero">
+      <div class="avatarBox">${avatarInline(ci.li + 1, 92)}</div>
+      <div class="txt">
+        <div class="lvname">${escHtml(charName())} <span class="badge b">${lgTierOf(lgLevel()).i} ${lgName(lgLevel())}</span></div>
+        <div class="mini" style="margin-top:2px">${tab.n} · 외운 단어 <b>${ci.mastered}</b> / ${V[lvl].length} · 전체 ${learned}개</div>
+        <div class="bar"><i style="width:${ci.pct}%"></i></div>
+        <div class="kv"><span>${ci.pct}%</span><span>${nextL ? "다음 옷 단계까지 " + Math.max(0, Math.round((nextL.min - ci.pct) / 100 * V[lvl].length)) + "단어" : "최고 단계"}</span></div>
+        <div class="chips">${LEVELS.map(function(x, i){ return `<span class="chip ${i <= ci.li ? "" : "off"}">${x.i} ${x.n}</span>`; }).join("")}</div>
+      </div>
+    </div>
+  </div>
+  ${due ? `<button class="must" style="width:100%;text-align:left;cursor:pointer" onclick="state.cp=null;go('checkpoint')">
+      <span class="emo">📝</span><span style="flex:1"><b>${nextCp}단어 종합 확인 테스트가 열렸어요!</b><span>30문제 · 80점 넘으면 통과</span></span><span class="go">›</span></button>` : ""}
+  ${must ? `<button class="must" style="width:100%;text-align:left;cursor:pointer;margin-top:9px" onclick="go('review')">
+      <span class="emo">🔁</span><span style="flex:1"><b>필수 복습 ${must}개</b><span>틀린 단어는 다 맞힐 때까지 다시 나와요</span></span><span class="go">›</span></button>` : ""}
+  <div class="panel" style="margin-top:12px">
+    <div class="row"><b style="font-family:Jua;font-size:15px">오늘의 세트</b><span class="badge">${doneToday} / ${totalSet}</span></div>
+    <div class="kv" style="margin-top:6px"><span>복습 <b>${set.review.length}개</b></span>
+      <span>새 단어 <b>${set.news.length}개</b></span>
+      <span>누적 <b>${Math.min(ni, V[lvl].length)} / ${V[lvl].length}</b></span></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${totalSet ? Math.round(doneToday / totalSet * 100) : 0}%"></i></div>
+    <div class="mini">틀린 단어는 필수 복습에 자동으로 쌓여요.</div>
+  </div>
+  <div class="cards">
+    <button class="task ${doneToday >= totalSet && totalSet > 0 ? "done" : ""}" onclick="go('words')">
+      <span class="emo">🃏</span><span><b>오늘 단어 외우기</b><span class="s">${totalSet}개 · 단어·예문 읽기 + 조립 미션</span></span><span class="go">›</span></button>
+    <button class="task ${testRes ? "done" : ""}" onclick="go('test')">
+      <span class="emo">📝</span><span><b>오늘 단어 시험</b><span class="s">${testRes ? "오늘 " + testRes.score + "점 · " + testRes.correct + "/" + testRes.total : "빈칸 · 첫 글자 힌트 · 뜻 고르기"}</span></span><span class="go">›</span></button>
+    ${hasGR ? `<button class="task" onclick="go('grammar')"><span class="emo">📘</span><span><b>오늘의 문법 ${Math.min(+(ls.get("gcur_" + lvl) || 0) + 1, 17)}강</b><span class="s">${G[lvl][Math.min(+(ls.get("gcur_" + lvl) || 0), 16)].title}</span></span><span class="go">›</span></button>
+    <button class="task" onclick="go('reading')"><span class="emo">📖</span><span><b>오늘의 리딩</b><span class="s">${RD[lvl][blockIndex(lvl)].passages.length}지문 · 주제/제목/일치/이어질 문장</span></span><span class="go">›</span></button>` : ""}
+    <button class="task" onclick="go('house')">
+      <span class="emo">🏡</span><span><b>내 캐릭터 하우스</b><span class="s">가구 ${houseCount()}종 · 코인 ${coinBal()}</span></span><span class="go">›</span></button>
+    <button class="task" onclick="go('shop')">
+      <span class="emo">🛍️</span><span><b>꾸미기 상점</b><span class="s">🐷 ${coinBal()}코인 · 내 캐릭터 옷 ${ITEM_TOTAL}종</span></span><span class="go">›</span></button>
+  </div>`;
+}
+function homeConvHtml(){
+  const lv = convLv();
+  const L = (C2.levels || []).find(function(x){ return x.id === lv; }) || {name: "A1", title: "입문 회화", count: 150};
+  const pool = convPool(lv);
+  const done = convSetDoneCount(lv);
+  const total = convDoneCount(lv);
+  const scenes = (C2.scenes || []).filter(function(s){ return s.lv === lv; });
+  const sceneDoneN = scenes.filter(function(s){ return sceneDone(s.id); }).length;
+  const must = mustList().length;
+  return `
+  ${leagueCard()}
+  <div class="panel ccard" style="margin-top:12px">
+    <div class="row"><span class="ctag">${L.name} · ${L.title}</span><span class="badge b">${total} / ${L.count}</span></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:10px">
+      <div class="avatarBox">${avatarInline(charInfo(state.level).li + 1, 78)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="lvname">오늘의 표현 <b>${done}</b> / ${pool.length || 5}</div>
+        <div class="mini">카페·공항·직장에서 바로 쓰는 원어민 표현</div>
+        <div class="bar" style="margin-top:8px"><i style="width:${pool.length ? Math.round(done / pool.length * 100) : 0}%"></i></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" onclick="go('conv')">${done ? "이어서 배우기" : "오늘 표현 배우기"}</button>
+    </div>
+    <div class="gnote">표현 읽기 → 예문 읽기 → 표현 조립 순서로 익히고, 상황 회화에서 써 봐요.</div>
+  </div>
+  ${must ? `<button class="must" style="width:100%;text-align:left;cursor:pointer" onclick="go('review')">
+      <span class="emo">🔁</span><span style="flex:1"><b>필수 복습 ${must}개</b><span>틀린 표현은 다 맞힐 때까지 다시 나와요</span></span><span class="go">›</span></button>` : ""}
+  <div class="cards" style="margin-top:12px">
+    <button class="task" onclick="go('scenes')">
+      <span class="emo">🎭</span><span><b>상황 회화</b><span class="s">${scenes.length}개 상황 · ${sceneDoneN}개 완료 · 대화 듣고 문제 풀기</span></span><span class="go">›</span></button>
+    <button class="task" onclick="go('conv')">
+      <span class="emo">💬</span><span><b>표현 카드</b><span class="s">${L.name} 표현 ${L.count}개 · 음성 3회 읽기</span></span><span class="go">›</span></button>
+    <button class="task" onclick="go('house')">
+      <span class="emo">🏡</span><span><b>내 캐릭터 하우스</b><span class="s">가구 ${houseCount()}종 · 코인 ${coinBal()}</span></span><span class="go">›</span></button>
+    <button class="task" onclick="go('shop')">
+      <span class="emo">🛍️</span><span><b>꾸미기 상점</b><span class="s">🐷 ${coinBal()}코인 · 내 캐릭터 옷 ${ITEM_TOTAL}종</span></span><span class="go">›</span></button>
+  </div>`;
+}
+function homeHtml(){
+  return curTrack() === "conv" ? homeConvHtml() : homeStudyHtml();
 }
 
 /* ================= 라우터 ================= */
@@ -3000,7 +4130,11 @@ function go(view){
   state.showMean = true;
   state.test = null; state.grammar = null; state.reading = null;
   state.passageIdx = 0; state.revealKo = false;
-  state.mission = null; state.heard = "";
+  state.mission = null; state.heard = ""; state.convItem = null;
+  if (view === "conv"){ state.pos = 0; state.autoKey = ""; }
+  if (view === "checkpoint") state.cp = null;
+  if (view === "place" && !state.place) state.place = {step:"intro", i:0, score:0, ans:null, hit:[]};
+  if (view === "scene" && !state.scene) state.scene = null;
   if (view === "words") state.autoKey = "";
   cancelAuto();
   render();
@@ -3011,8 +4145,17 @@ function render(){
   renderCoinChip();
   renderTracks();
   const v = document.getElementById("view");
-  if (state.view === "home") v.innerHTML = homeHtml();
+  if (state.view === "welcome") renderWelcome();
+  else if (state.view === "place") renderPlace();
+  else if (state.view === "home") v.innerHTML = homeHtml();
   else if (state.view === "words") renderWords();
+  else if (state.view === "conv") renderConv();
+  else if (state.view === "scenes") renderScenes();
+  else if (state.view === "scene") renderScene();
+  else if (state.view === "review") renderReview();
+  else if (state.view === "checkpoint") renderCheckpoint();
+  else if (state.view === "house") renderHouse();
+  else if (state.view === "hshop") renderHouseShop();
   else if (state.view === "test") renderTest();
   else if (state.view === "grammar") renderGrammar();
   else if (state.view === "reading") renderReading();
@@ -3023,6 +4166,7 @@ function render(){
 }
 document.getElementById("meBtn").onclick = () => go("char");
 srCheck();
+if (!curTrack()){ state.level = studyLv(); state.view = "welcome"; }
 render();
 </script>
 </body>
