@@ -118,6 +118,7 @@
     buildBookGrid('ot');
     bindEvents();
     setView(state.view, true);
+    syncSheetA11y();
     if (!LS.get(KEY + 'hintDismissed', false)) {
       $('#hintbar').classList.add('show');
       setTimeout(function () { $('#hintbar').classList.remove('show'); }, 9000);
@@ -138,7 +139,7 @@
   /* ---------------- toolbar ---------------- */
   function buildTools() {
     var wrap = $('#toolsScroll');
-    wrap.innerHTML = TOOLS.map(function (t, i) {
+    wrap.innerHTML = '<button class="tool dict" data-kind="dict" title="뜻·지도 모드로 돌아가기">✋ 사전</button><span class="tool sep"></span>' + TOOLS.map(function (t, i) {
       if (t.k === 'sep') return '<span class="tool sep"></span>';
       if (t.k === 'hl') return '<button class="tool" data-kind="hl" data-color="' + t.color + '">' +
         '<i class="sw ' + t.color + '"></i>' + t.label + '</button>';
@@ -159,6 +160,7 @@
     state.tool = t;
     var key = toolKey(t);
     $$('.tool', $('#toolsScroll')).forEach(function (b) {
+      if (b.dataset.kind === 'dict') { b.classList.toggle('active', !state.tool); return; }
       var bk = b.dataset.kind === 'hl' ? 'hl:' + b.dataset.color
         : b.dataset.kind === 'sym' ? 'sym:' + b.dataset.sym : b.dataset.kind;
       b.classList.toggle('active', bk === key);
@@ -727,7 +729,7 @@
   function drawMarkers(p, level) {
     if (!MAP.group) return;
     MAP.group.clearLayers();
-    var radius = level === 1 ? 70 : level === 2 ? 900 : 99999;
+    var radius = level === 1 ? 70 : level === 2 ? 450 : 99999;
     var list = PLACES.filter(function (q) {
       return q.id !== p.id && (level === 3 || haversine(p, q) <= radius);
     });
@@ -768,11 +770,11 @@
 
     $('#placeInfo').innerHTML =
       '<div class="pi-head"><h4>' + esc(p.ko) + '</h4><span>' + esc(p.en) + '</span></div>' +
-      '<div class="pi-kind">' + (KIND_KO[p.kind] || p.kind) + ' · ' + esc(p.id) + '</div>' +
+      '<div class="pi-kind">' + (KIND_KO[p.kind] || p.kind) + '</div>' +
       '<p class="pi-desc">' + esc(p.desc) + '</p>' +
       '<p class="pi-ref">📖 ' + esc(p.ref) + '</p>' +
       '<div class="pi-coord">' + p.lat.toFixed(4) + '° N, ' + p.lng.toFixed(4) + '° E</div>' +
-      (vchips ? '<div class="pi-verses">' + vchips + '</div>' : '') +
+      (vchips ? '<div class="nearby-title">이 본문에서</div><div class="pi-verses">' + vchips + '</div>' : '') +
       '<div class="nearby-title">가까운 지명</div><div class="nearby">' + nhtml + '</div>';
   }
 
@@ -954,28 +956,37 @@
     if (!raw) return [];
     var text = String(raw).replace(/\r/g, '').replace(/\u00a0/g, ' ').trim();
     if (!text) return [];
-    text = text.replace(/\[[A-Za-z0-9]{1,3}\]/g, '').replace(/\{[A-Za-z0-9]{1,3}\}/g, '').replace(/[†‡]/g, '');
-    var re = /(?:^|[\n]|\s)(\d{1,3})[\.\)]?\s+/g, m, marks = [], expected = 1;
+    text = text.replace(/\[[A-Za-z0-9]{1,3}\]/g, '').replace(/\{[A-Za-z0-9]{1,3}\}/g, '').replace(/[\u2020\u2021]/g, '');
+    var re = /(?:^|[\n]|\s)(\d{1,3})[\.\)]?\s+/g, m, cands = [];
     while ((m = re.exec(text))) {
-      var n = parseInt(m[1], 10);
-      if (n === expected) {
-        var numAt = m.index + m[0].indexOf(m[1]);
-        marks.push({ n: n, start: numAt, end: m.index + m[0].length });
-        expected++;
-      }
+      cands.push({ n: parseInt(m[1], 10), start: m.index + m[0].indexOf(m[1]), end: m.index + m[0].length });
     }
-    if (marks.length >= 2) {
-      var out = [];
-      for (var i = 0; i < marks.length; i++) {
-        var s = marks[i].end;
-        var e = i + 1 < marks.length ? marks[i + 1].start : text.length;
-        var body = text.slice(s, e).replace(/\s+/g, ' ').trim();
-        if (body) out.push({ n: marks[i].n, text: body });
+    // 가장 긴 연속 절 번호 묶음을 찾는다 (1절부터 시작하지 않아도 됨)
+    var best = [];
+    for (var i = 0; i < cands.length; i++) {
+      var run = [cands[i]];
+      for (var j = i + 1; j < cands.length; j++) {
+        if (cands[j].n === run[run.length - 1].n + 1) run.push(cands[j]);
+        else if (cands[j].n > run[run.length - 1].n + 1) break;
       }
-      return out;
+      if (run.length > best.length) best = run;
+    }
+    if (best.length >= 2) {
+      var out = [];
+      for (var k = 0; k < best.length; k++) {
+        var s0 = best[k].end;
+        var e0 = k + 1 < best.length ? best[k + 1].start : text.length;
+        var body = text.slice(s0, e0).replace(/\s+/g, ' ').trim();
+        if (body) out.push({ n: best[k].n, text: body });
+      }
+      if (out.length) return out;
+    }
+    // 한 절만 있는 경우: 맨 앞 번호를 그 절 번호로 사용
+    if (cands.length === 1 && /^\s*\d{1,3}[\.\)]?\s+/.test(text)) {
+      return [{ n: cands[0].n, text: text.slice(cands[0].end).replace(/\s+/g, ' ').trim() }];
     }
     var paras = text.split(/\n\s*\n/).map(function (p) { return p.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
-    if (paras.length > 1) return paras.map(function (p, i) { return { n: i + 1, text: p }; });
+    if (paras.length > 1) return paras.map(function (p, i2) { return { n: i2 + 1, text: p }; });
     return [{ n: 1, text: text.replace(/\s+/g, ' ') }];
   }
 
@@ -1106,11 +1117,20 @@
   /* ============================================================
      시트
      ============================================================ */
+  function syncSheetA11y() {
+    $$('.sheet').forEach(function (s) {
+      var open = s.classList.contains('open');
+      s.setAttribute('aria-hidden', open ? 'false' : 'true');
+      if (open) s.removeAttribute('inert'); else s.setAttribute('inert', '');
+    });
+  }
+
   function openSheet(id) {
     closeSheet();
     var el = $('#' + id);
     if (!el) return;
     el.classList.add('open');
+    syncSheetA11y();
     $('.sheet-backdrop').classList.add('show');
     document.body.style.overflow = 'hidden';
     if (id === 'mapSheet' && MAP.map) {
@@ -1119,6 +1139,7 @@
   }
   function closeSheet() {
     $$('.sheet.open').forEach(function (s) { s.classList.remove('open'); });
+    syncSheetA11y();
     $('.sheet-backdrop').classList.remove('show');
     document.body.style.overflow = '';
   }
@@ -1147,6 +1168,7 @@
     $('#toolsScroll').addEventListener('click', function (e) {
       var b = e.target.closest('.tool');
       if (!b || b.classList.contains('sep')) return;
+      if (b.dataset.kind === 'dict') { setTool(null); return; }
       if (b.dataset.kind === 'hl') setTool({ k: 'hl', color: b.dataset.color, label: { yellow: '노랑', pink: '분홍', blue: '하늘', green: '연두' }[b.dataset.color] });
       else if (b.dataset.kind === 'sym') setTool({ k: 'sym', sym: b.dataset.sym, label: { '△': '하나님', '✝': '예수님', '🕊': '성령님', '♥': '사랑', '⏰': '때', '📍': '장소', '⚡': '대조' }[b.dataset.sym] });
       else setTool({ k: 'erase' });
