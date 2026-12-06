@@ -310,6 +310,10 @@ window.DBA = (function () {
       repeats: repeats,
       places: places,
       contrasts: contrasts,
+      /* 화면 쪽에서 쓰는 단수 키 (카테고리 이름과 맞춤) */
+      repeat: repeats,
+      place: places,
+      contrast: contrasts,
       totalWords: totalWords,
       koOnly: koOnly,
       seqByV: koOnly ? koSeqByV : seqByV,
