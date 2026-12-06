@@ -8,7 +8,7 @@
 <title>Daily Bread · 프리셉트 귀납적 성경공부</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%234e6242'/%3E%3Cpath d='M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z' fill='%23f6f0e2'/%3E%3Cpath d='M20 14.7v14' stroke='%234e6242' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261206f">
+<link rel="stylesheet" href="css/style.css?v=20261206g">
 </head>
 <body>
 
@@ -78,38 +78,11 @@
     <span class="chev">›</span>
   </button>
 
-  <section class="notes card" id="notes">
-    <div class="notes-head">
-      <div>
-        <h2>묵상 노트</h2>
-        <p class="notes-sub">OIA · 관찰 · 해석 · 적용</p>
-      </div>
-      <span class="save-state" id="saveState">자동 저장</span>
-    </div>
-
-    <label class="field">
-      <span class="flabel"><i>1</i> 관찰 <em>Observation</em></span>
-      <textarea id="obs" rows="3" placeholder="무엇을 보았나요? 반복되는 단어, 인물, 장소, 대조되는 표현을 적어 보세요."></textarea>
-    </label>
-    <div class="guide-box" id="guideBox" hidden></div>
-    <label class="field">
-      <span class="flabel"><i>2</i> 해석 <em>Interpretation</em></span>
-      <textarea id="int" rows="3" placeholder="문맥 속에서 무엇을 뜻하나요? 하나님은 어떤 분으로 드러나시나요?"></textarea>
-    </label>
-    <label class="field">
-      <span class="flabel"><i>3</i> 적용 <em>Application</em></span>
-      <textarea id="app" rows="3" placeholder="오늘 나의 삶에는 어떻게 적용할까요?"></textarea>
-    </label>
-    <label class="field">
-      <span class="flabel"><i>4</i> 오늘의 기도 <em>Prayer</em></span>
-      <textarea id="prayer" rows="3" placeholder="이 말씀으로 드리는 기도를 적어 보세요."></textarea>
-    </label>
-
-    <div class="notes-actions">
-      <button class="btn primary" id="btnSaveNote">오늘 기록 저장</button>
-      <button class="btn" id="btnNotesList">기록 보기 <span class="cnt" id="noteCount">0</span></button>
-    </div>
-  </section>
+  <button class="notedock-open" id="btnOpenDock" aria-controls="notesDock" aria-expanded="false">
+    <span class="nd-ico" aria-hidden="true">📝</span>
+    <span><b>묵상 노트</b> · 본문을 보며 관찰 · 해석 · 적용을 바로 적어요</span>
+    <span class="chev" aria-hidden="true">›</span>
+  </button>
 
   <footer class="foot">
     <p><b>Daily Bread</b> · 매일의 양식</p>
@@ -240,19 +213,6 @@
   </div>
 </div>
 
-<!-- ================= 기록 목록 ================= -->
-<div class="sheet sheet-tall" id="notesSheet" role="dialog" aria-modal="true" aria-labelledby="notesTitle">
-  <div class="sheet-grip"></div>
-  <div class="sheet-head">
-    <div>
-      <div class="sheet-title" id="notesTitle">묵상 기록</div>
-      <div class="sheet-sub" id="notesSub">날짜별로 저장된 노트</div>
-    </div>
-    <button class="x" data-close-sheet aria-label="닫기">✕</button>
-  </div>
-  <div class="sheet-body" id="notesListBody"></div>
-</div>
-
 <!-- ================= 도움말 ================= -->
 <div class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <div class="sheet-grip"></div>
@@ -268,20 +228,80 @@
     <div class="help-item"><span>5</span><div><b>🔍 프리셉트 자동 분석</b><p>본문 위 카드에서 <b>인물(분홍) · 반복어(노랑) · 장소(연두) · 대조(하늘)</b> 칩을 누르면 본문 전체에 그 색이 칠해집니다. <b>모두 켜기</b>로 한눈에 색깔 지도를 볼 수 있어요.</p></div></div>
     <div class="help-item"><span>6</span><div><b>📖 해석 가이드</b><p>본문 제목 아래 <b>시대·맥락 배지</b>, 묵상 노트의 <b>이 장의 해석 가이드</b>가 핵심 주제·대조와 반복·하나님의 모습·묵상 질문을 정리해 줍니다.</p></div></div>
     <div class="help-item"><span>7</span><div><b>🃏 말씀 카드</b><p>절 오른쪽 <b>🃏</b>를 누르면 그 절이 양피지 카드 이미지로 만들어져 저장·공유할 수 있어요.</p></div></div>
+    <div class="help-item"><span>8</span><div><b>📝 묵상 노트 도크</b><p>화면 아래 <b>📝 묵상 노트</b> 바를 누르면 노트가 화면 아래에 고정됩니다. 위에서 말씀을 읽으며 아래에 바로 적을 수 있고, <b>① 관찰</b> 칸은 켜 둔 분석 칩과 내 마킹을 <b>✨ 하이라이트 정리 넣기</b>로 한 번에 정리해 줍니다.</p></div></div>
     <p class="tiny center">본문과 노트는 이 기기(브라우저)에 저장됩니다.</p>
   </div>
 </div>
 
+<!-- ================= 묵상 노트 고정 도크 (분할 화면) ================= -->
+<section class="notesdock" id="notesDock" aria-label="묵상 노트">
+  <button class="dock-handle" id="dockHandle" aria-expanded="false" aria-controls="dockBody">
+    <span class="dh-grip" aria-hidden="true"></span>
+    <span class="dh-ico" aria-hidden="true">📝</span>
+    <span class="dh-label">묵상 노트 열기</span>
+    <span class="dh-hint" id="dockHint"></span>
+    <span class="dh-chev" id="dockChev" aria-hidden="true">▲</span>
+  </button>
+  <div class="dock-body" id="dockBody">
+    <div class="dock-head">
+      <div class="dock-tabs" id="dockTabs" role="tablist" aria-label="묵상 노트 칸">
+        <button type="button" data-pane="obs" class="on" role="tab" aria-selected="true">① 관찰</button>
+        <button type="button" data-pane="int" role="tab" aria-selected="false">② 해석</button>
+        <button type="button" data-pane="app" role="tab" aria-selected="false">③ 적용</button>
+        <button type="button" data-pane="prayer" role="tab" aria-selected="false">④ 기도</button>
+        <button type="button" data-pane="guide" role="tab" aria-selected="false">📖 가이드</button>
+        <button type="button" data-pane="list" role="tab" aria-selected="false">기록 <span class="cnt" id="noteCount">0</span></button>
+      </div>
+      <div class="dock-tools">
+        <button type="button" class="dockbtn" id="dockSize" title="노트를 화면 가득 크게 엽니다">전체 크게</button>
+        <button type="button" class="dockbtn" id="dockFold">접기</button>
+      </div>
+    </div>
+    <div class="dock-panes" id="dockPanes">
+      <div class="dpane on" data-pane="obs">
+        <div class="dpane-head">
+          <span class="flabel"><i>1</i> 관찰 <em>Observation</em></span>
+          <button type="button" class="obs-fill" id="btnObsFill" title="지금 켜진 분석 칩과 내 마킹을 정리해 관찰 칸에 넣습니다">✨ 하이라이트 정리 넣기</button>
+        </div>
+        <p class="obs-status" id="obsStatus" hidden></p>
+        <textarea id="obs" aria-label="관찰" placeholder="무엇을 보았나요? 반복되는 단어, 인물, 장소, 대조되는 표현을 적어 보세요."></textarea>
+      </div>
+      <div class="dpane" data-pane="int">
+        <div class="dpane-head"><span class="flabel"><i>2</i> 해석 <em>Interpretation</em></span></div>
+        <textarea id="int" aria-label="해석" placeholder="문맥 속에서 무엇을 뜻하나요? 하나님은 어떤 분으로 드러나시나요?"></textarea>
+      </div>
+      <div class="dpane" data-pane="app">
+        <div class="dpane-head"><span class="flabel"><i>3</i> 적용 <em>Application</em></span></div>
+        <textarea id="app" aria-label="적용" placeholder="오늘 나의 삶에는 어떻게 적용할까요?"></textarea>
+      </div>
+      <div class="dpane" data-pane="prayer">
+        <div class="dpane-head"><span class="flabel"><i>4</i> 오늘의 기도 <em>Prayer</em></span></div>
+        <textarea id="prayer" aria-label="오늘의 기도" placeholder="이 말씀으로 드리는 기도를 적어 보세요."></textarea>
+      </div>
+      <div class="dpane guide-pane" data-pane="guide">
+        <div class="guide-box" id="guideBox" hidden></div>
+        <p class="dpane-empty">이 본문에는 아직 해석 가이드가 없어요.</p>
+      </div>
+      <div class="dpane list-pane" data-pane="list"><div id="notesListBody"></div></div>
+    </div>
+    <div class="dock-foot">
+      <span class="save-state" id="saveState">자동 저장</span>
+      <span class="df-spacer"></span>
+      <button class="btn small primary" id="btnSaveNote">오늘 기록 저장</button>
+    </div>
+  </div>
+</section>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/dict.js?v=20261206f"></script>
-<script src="js/books.js?v=20261206f"></script>
-<script src="js/bible-offline.js?v=20261206f"></script>
-<script src="js/places.js?v=20261206f"></script>
-<script src="js/lexicon.js?v=20261206f"></script>
-<script src="js/context.js?v=20261206f"></script>
-<script src="js/analysis.js?v=20261206f"></script>
+<script src="lib/dict.js?v=20261206g"></script>
+<script src="js/books.js?v=20261206g"></script>
+<script src="js/bible-offline.js?v=20261206g"></script>
+<script src="js/places.js?v=20261206g"></script>
+<script src="js/lexicon.js?v=20261206g"></script>
+<script src="js/context.js?v=20261206g"></script>
+<script src="js/analysis.js?v=20261206g"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=20261206f"></script>
+<script src="js/app.js?v=20261206g"></script>
 </body>
 </html>

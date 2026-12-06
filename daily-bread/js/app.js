@@ -342,6 +342,7 @@
   }
 
   function openPassage(p, verse) {
+    if (state.passage) flushDraft();
     state.passage = p;
     state.marks = LS.get(KEY + 'marks.' + p.id, {});
     state.units = {};
@@ -349,6 +350,7 @@
     setTool(null);
     renderPassage();
     applyHeader();
+    loadObsMeta();
     loadDraft();
     updateNoteCount();
     if (verse) {
@@ -584,10 +586,12 @@
     }
     var m = DBA ? DBA.analyze(p, state.tokenIndex, state.koText) : null;
     state.preset.data = m;
-    state.preset.active = { people: {}, repeat: {}, place: {}, contrast: {} };
+    state.preset.active = restorePresetActive(m);
     renderPresetChips(m);
     renderGuideBox(ctx, m);
+    updateChipStates();
     applyPresetHighlights();
+    updatePresetSummary(m);
   }
 
   function chipHtml(cat, it) {
@@ -644,6 +648,107 @@
     var list = (state.preset.data && state.preset.data[cat]) || [];
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
+  }
+
+  /* ---------------- 켜 둔 칩 · 내 마킹 → 관찰 요약 ---------------- */
+  var SUM_LABEL = { people: '인물', repeat: '반복 핵심어', place: '장소', contrast: '대조' };
+  var HL_KO = { yellow: '노랑', pink: '분홍', blue: '하늘', green: '연두' };
+  var HL_ORDER = ['yellow', 'pink', 'blue', 'green'];
+
+  function symLabel(sym) {
+    for (var i = 0; i < TOOLS.length; i++) {
+      var t = TOOLS[i];
+      if (t.k === 'sym' && t.sym === sym) return t.sym + t.label;
+    }
+    return sym;
+  }
+
+  function verseRef(v) {
+    var p = state.passage;
+    if (p && p.chapter) return p.chapter + ':' + v;
+    if (p && p.refKo) {
+      var mm = String(p.refKo).match(/(\d+)\s*장/);
+      if (mm) return mm[1] + ':' + v;
+    }
+    return v + '절';
+  }
+
+  function buildMarkSummary() {
+    var groups = [], byLabel = {};
+    function bucket(label, rank) {
+      if (!byLabel[label]) { byLabel[label] = { label: label, rank: rank, items: [] }; groups.push(byLabel[label]); }
+      return byLabel[label];
+    }
+    Object.keys(state.marks).forEach(function (key) {
+      var mk = state.marks[key];
+      if (!mk) return;
+      var v = 0, idx = 0, word = '';
+      if (key.indexOf('v:') === 0) {
+        v = +key.slice(2) || 0;
+      } else {
+        var xy = (key.split(':')[1] || '').split('-');
+        v = +xy[0] || 0;
+        idx = +xy[1] || 0;
+        var u = state.units[key];
+        word = u && u.text ? u.text : '';
+      }
+      var txt = verseRef(v) + (word ? ' ' + word : '');
+      function push(label, rank) {
+        var b = bucket(label, rank);
+        for (var i = 0; i < b.items.length; i++) if (b.items[i].txt === txt) return;
+        b.items.push({ v: v, idx: idx, txt: txt });
+      }
+      if (mk.sym) push(symLabel(mk.sym), (function () {
+        for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].k === 'sym' && TOOLS[i].sym === mk.sym) return i;
+        return 90;
+      })());
+      if (mk.hl) push(HL_KO[mk.hl] || mk.hl, 20 + Math.max(0, HL_ORDER.indexOf(mk.hl)));
+    });
+    if (!groups.length) return '';
+    groups.sort(function (a, b) { return a.rank - b.rank; });
+    return groups.map(function (g) {
+      g.items.sort(function (a, b) { return a.v - b.v || a.idx - b.idx; });
+      var shown = g.items.slice(0, 8).map(function (x) { return x.txt; });
+      var more = g.items.length - shown.length;
+      return g.label + ': ' + shown.join(', ') + (more > 0 ? ' 외 ' + more + '개' : '');
+    }).join(' / ');
+  }
+
+  function buildObservationSummary() {
+    var lines = [];
+    var m = state.preset.data;
+    if (m) {
+      PRESET_ORDER.forEach(function (cat) {
+        var ids = Object.keys(state.preset.active[cat] || {});
+        if (!ids.length) return;
+        var items = ids.map(function (id) { return findPresetItem(cat, id); })
+          .filter(function (it) { return !!it; });
+        if (!items.length) return;
+        items.sort(function (a, b) {
+          return (b.count || 0) - (a.count || 0) || String(a.label).localeCompare(String(b.label));
+        });
+        lines.push('[' + SUM_LABEL[cat] + '] ' + items.map(function (it) {
+          return it.label + (it.count ? ' (×' + it.count + ')' : '');
+        }).join(', '));
+      });
+    }
+    var marks = buildMarkSummary();
+    if (marks) lines.push('[내 마킹] ' + marks);
+    return lines.join('\n');
+  }
+
+  function presetActiveKey() { return KEY + 'preset.' + (state.passage ? state.passage.id : 'none'); }
+  function savePresetActive() { if (state.passage) LS.set(presetActiveKey(), state.preset.active); }
+  function restorePresetActive(m) {
+    var saved = LS.get(presetActiveKey(), null);
+    var out = { people: {}, repeat: {}, place: {}, contrast: {} };
+    if (!saved) return out;
+    PRESET_ORDER.forEach(function (cat) {
+      Object.keys(saved[cat] || {}).forEach(function (id) {
+        if (findPresetItem(cat, id)) out[cat][id] = 1;
+      });
+    });
+    return out;
   }
 
   function matchNeedles(item) {
@@ -726,6 +831,8 @@
     updateChipStates();
     applyPresetHighlights();
     updatePresetSummary(state.preset.data);
+    savePresetActive();
+    refreshObservationAuto();
   }
 
   function setAllPresets(on) {
@@ -738,6 +845,8 @@
     updateChipStates();
     applyPresetHighlights();
     updatePresetSummary(m);
+    savePresetActive();
+    refreshObservationAuto();
     toast(on ? '프리셋 색깔을 모두 켰어요' : '하이라이트를 초기화했어요');
   }
 
@@ -828,6 +937,7 @@
     if (m.hl || m.sym) state.marks[key] = m; else delete state.marks[key];
     LS.set(KEY + 'marks.' + state.passage.id, state.marks);
     paintKey(key);
+    refreshObservationAuto();
     return state.marks[key] || null;
   }
 
@@ -1418,8 +1528,92 @@
      ============================================================ */
   var NOTE_FIELDS = ['obs', 'int', 'app', 'prayer'];
   var draftTimer = null;
+  var obsMeta = { auto: '', locked: false };
 
   function draftKey() { return KEY + 'draft.' + (state.passage ? state.passage.id : 'none'); }
+  function obsMetaKey() { return KEY + 'obsmeta.' + (state.passage ? state.passage.id : 'none'); }
+
+  function loadObsMeta() {
+    var m = LS.get(obsMetaKey(), null);
+    obsMeta = { auto: (m && m.auto) || '', locked: !!(m && m.locked) };
+  }
+  function saveObsMeta() { LS.set(obsMetaKey(), obsMeta); }
+
+  function updateObsStatus() {
+    var el = $('#obsStatus');
+    var hint = $('#dockHint');
+    if (el) {
+      if (obsMeta.locked) {
+        el.hidden = false;
+        el.className = 'obs-status locked';
+        el.textContent = '직접 고친 관찰이에요. ✨ 버튼을 누르면 최신 하이라이트 정리를 다시 넣어요.';
+      } else if (obsMeta.auto) {
+        el.hidden = false;
+        el.className = 'obs-status';
+        el.textContent = '분석 칩과 내 마킹을 자동으로 정리해 두었어요. 칩을 바꾸면 바로 다시 정리돼요.';
+      } else {
+        el.hidden = true;
+        el.textContent = '';
+      }
+    }
+    if (hint) {
+      var show = !obsMeta.locked && !!obsMeta.auto;
+      hint.textContent = show ? '관찰 자동 정리됨' : '';
+      hint.classList.toggle('show', show);
+    }
+  }
+
+  function saveDraftNow() {
+    if (!state.passage) return;
+    clearTimeout(draftTimer);
+    LS.set(draftKey(), currentDraft());
+    setSaveState('저장됨 · ' + timeStr());
+  }
+
+  /* 켜진 분석 칩 + 내 마킹 → ① 관찰 요약 텍스트 */
+  function refreshObservationAuto() {
+    if (!state.passage || obsMeta.locked) return;
+    var sum = buildObservationSummary();
+    obsMeta.auto = sum;
+    saveObsMeta();
+    var el = $('#obs');
+    if (el) el.value = sum;
+    saveDraftNow();
+    updateObsStatus();
+  }
+
+  function insertObservationSummary() {
+    if (!state.passage) return;
+    var sum = buildObservationSummary();
+    if (!sum) { toast('먼저 분석 칩을 켜거나 본문에 마킹해 보세요'); return; }
+    var el = $('#obs');
+    var base = el.value;
+    if (obsMeta.auto && base.indexOf(obsMeta.auto) >= 0) base = base.replace(obsMeta.auto, '');
+    base = base.replace(/\n{3,}/g, '\n\n').trim();
+    if (!obsMeta.locked || !base) {
+      el.value = sum;
+      obsMeta.locked = false;
+    } else {
+      el.value = base + '\n\n' + sum;
+      obsMeta.locked = true;
+    }
+    obsMeta.auto = sum;
+    saveObsMeta();
+    saveDraftNow();
+    updateObsStatus();
+    toast(obsMeta.locked ? '관찰 칸에 하이라이트 정리를 더했어요' : '관찰 칸을 하이라이트로 정리했어요');
+  }
+
+  function onObsInput() {
+    if (!state.passage) return;
+    var el = $('#obs');
+    if (!el) return;
+    if (!obsMeta.locked && el.value !== obsMeta.auto) {
+      obsMeta.locked = true;
+      saveObsMeta();
+      updateObsStatus();
+    }
+  }
 
   function currentDraft() {
     var d = {};
@@ -1433,6 +1627,7 @@
     var d = LS.get(draftKey(), {});
     NOTE_FIELDS.forEach(function (f) { $('#' + f).value = d[f] || ''; });
     setSaveState('자동 저장');
+    updateObsStatus();
   }
 
   function flushDraft() {
@@ -1488,7 +1683,8 @@
   function renderNotesList() {
     var list = LS.get(KEY + 'notes', []);
     var body = $('#notesListBody');
-    $('#notesSub').textContent = list.length ? list.length + '개의 기록' : '날짜별로 저장된 노트';
+    if (!body) return;
+    updateNoteCount();
     if (!list.length) {
       body.innerHTML = '<p class="empty">아직 저장된 기록이 없어요.<br>오늘의 묵상 노트를 남겨 보세요.</p>';
       return;
@@ -1519,6 +1715,93 @@
       '<button class="btn" data-delnote="' + n.id + '">삭제</button></div>';
     var back = $('#ndBack');
     if (back) back.addEventListener('click', renderNotesList);
+  }
+
+  /* ============================================================
+     묵상 노트 고정 도크 (분할 화면)
+     ============================================================ */
+  function setDock(open, silent) {
+    var d = $('#notesDock');
+    if (!d) return;
+    d.classList.toggle('open', !!open);
+    var h = $('#dockHandle');
+    if (h) {
+      h.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var lb = $('.dh-label', h);
+      if (lb) lb.textContent = open ? '묵상 노트' : '묵상 노트 열기';
+    }
+    var ob = $('#btnOpenDock');
+    if (ob) ob.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!silent) LS.set(KEY + 'dockOpen', !!open);
+    if (open) {
+      switchDockTab(LS.get(KEY + 'dockTab', 'obs'));
+      updateObsStatus();
+    }
+  }
+
+  function switchDockTab(name) {
+    if (!name) name = 'obs';
+    var tabs = $('#dockTabs');
+    if (!tabs) return;
+    $$('button[data-pane]', tabs).forEach(function (b) {
+      var on = b.dataset.pane === name;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var hit = false;
+    $$('#dockPanes .dpane').forEach(function (p) {
+      var on = p.dataset.pane === name;
+      p.classList.toggle('on', on);
+      if (on) hit = true;
+    });
+    if (!hit) {
+      var first = $('#dockPanes .dpane');
+      if (first) first.classList.add('on');
+    }
+    LS.set(KEY + 'dockTab', name);
+    if (name === 'list') renderNotesList();
+  }
+
+  function setDockTall(on) {
+    var d = $('#notesDock');
+    if (!d) return;
+    d.classList.toggle('tall', !!on);
+    var b = $('#dockSize');
+    if (b) {
+      b.textContent = on ? '보통 크기' : '전체 크게';
+      b.setAttribute('title', on ? '노트를 보통 크기로 줄입니다' : '노트를 화면 가득 크게 엽니다');
+    }
+  }
+
+  function bindDock() {
+    var h = $('#dockHandle');
+    if (h) h.addEventListener('click', function () {
+      var d = $('#notesDock');
+      setDock(!(d && d.classList.contains('open')));
+    });
+    var fold = $('#dockFold');
+    if (fold) fold.addEventListener('click', function () { setDock(false); });
+    var size = $('#dockSize');
+    if (size) size.addEventListener('click', function () {
+      var d = $('#notesDock');
+      setDockTall(!(d && d.classList.contains('tall')));
+    });
+    var open = $('#btnOpenDock');
+    if (open) open.addEventListener('click', function () {
+      setDock(true);
+      switchDockTab('obs');
+      var obs = $('#obs');
+      if (obs) setTimeout(function () { obs.focus(); }, 260);
+    });
+    var tabs = $('#dockTabs');
+    if (tabs) tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-pane]');
+      if (b) switchDockTab(b.dataset.pane);
+    });
+    var fill = $('#btnObsFill');
+    if (fill) fill.addEventListener('click', insertObservationSummary);
+    var obs = $('#obs');
+    if (obs) obs.addEventListener('input', onObsInput);
   }
 
   /* ============================================================
@@ -1857,7 +2140,8 @@
     /* 노트 */
     NOTE_FIELDS.forEach(function (f) { $('#' + f).addEventListener('input', scheduleDraft); });
     $('#btnSaveNote').addEventListener('click', saveNote);
-    $('#btnNotesList').addEventListener('click', function () { renderNotesList(); openSheet('notesSheet'); });
+    bindDock();
+    setDock(LS.get(KEY + 'dockOpen', false) === true, true);
     $('#notesListBody').addEventListener('click', function (e) {
       var d = e.target.closest('[data-note]');
       if (d) { showNoteDetail(d.dataset.note); return; }
