@@ -636,6 +636,13 @@
   .kb-k.kb-enter{flex:1.3 1 0;border-color:transparent;color:#fff;
     background:linear-gradient(140deg,var(--accent),var(--accent-2));
     box-shadow:0 3px 0 rgba(110,139,255,.35);font-family:Pretendard,sans-serif;font-size:14px}
+  @media (max-width:420px){
+    .kb{padding:6px;gap:5px}
+    .kb-row{gap:4px}
+    .kb-k{height:40px;font-size:13.5px;border-radius:10px}
+    .kb-k.kb-del{font-size:15px}
+    .ansbox{min-height:50px;font-size:20px;padding:6px 10px}
+  }
   @media (prefers-color-scheme: dark){
     .kb-k.kb-del{background:#3A1E28;border-color:#53303C}
     .kb-k.kb-space{background:#243247;border-color:#31415A;color:#9FB4D6}
