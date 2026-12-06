@@ -1128,7 +1128,7 @@ function avatarSvg(g, lv, size, lookOverride){
   const w = size || 120, h = Math.round(w * 170 / 120);
   const girl = g === "girl";
   const look = lookOverride || equippedLook();
-  const pick = (cat) => { const id = look[cat] || (typeof defaultItemId === "function" ? defaultItemId(cat) : ""); const it = id ? ITEMS[id] : null; return (it && it.cat === cat) ? it : null; };
+  const pick = (cat) => { const id = look[cat] || (typeof defaultItemId === "function" ? defaultItemId(cat, g) : ""); const it = id ? ITEMS[id] : null; return (it && it.cat === cat) ? it : null; };
   const art = (cat) => { const it = pick(cat); return it ? (it.art || "") : ""; };
   const uid = "av" + (++AV_UID) + "_";
   const hairIt = pick("hair");
@@ -1860,8 +1860,8 @@ const SHOP = {
 const ITEMS = {};
 SHOP_CATS.forEach(function(c){ SHOP[c.k].forEach(function(it){ it.cat = c.k; ITEMS[it.id] = it; }); });
 const ITEM_TOTAL = Object.keys(ITEMS).length;
-function defaultItemId(cat){
-  const g = (typeof gender === "function") ? gender() : "boy";
+function defaultItemId(cat, who){
+  const g = who || ((typeof gender === "function") ? gender() : "boy");
   if (cat === "bottom") return g === "girl" ? "bottom_skirt" : "bottom_jeans";
   const list = SHOP[cat] || []; return list.length ? list[0].id : "";
 }
