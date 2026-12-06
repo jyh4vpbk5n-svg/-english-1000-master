@@ -360,8 +360,12 @@ window.DBA = (function () {
       : '이 장에서 하나님(또는 예수님)이 직접 말하시거나 행하시는 부분을 표시해 보세요. 그 문장이 이 장의 하나님을 보여 줍니다.';
 
     var q = [];
-    if (rep.length) q.push('‘' + cap(rep[0].label) + '’가 ' + rep[0].count + '번 반복됩니다. 이 단어가 문맥마다 어떤 뜻으로 쓰이며, 반복될수록 무엇이 강조됩니까?');
-    if (contrastKey) q.push('‘' + contrastKey + '’로 갈라지는 두 편은 무엇이며, 본문은 어느 쪽을 권하고 있습니까?');
+    if (rep.length) {
+      var also = rep[1] ? ' ‘' + cap(rep[1].label) + '’(' + rep[1].count + '회)도 함께 나옵니다.' : '';
+      q.push('이 장에서 ‘' + cap(rep[0].label) + '’(' + rep[0].count + '회)가 반복됩니다.' + also +
+        ' 왜 이 표현을 강조했는지, 반복될 때마다 뜻이 어떻게 깊어지는지 적어 보세요.');
+    }
+    if (contrastKey) q.push('‘' + contrastKey + '’로 갈라지는 두 편(대조)은 무엇이며, 왜 이 대조를 강조했는지 적어 보세요.');
     if (peo.length) q.push('본문의 인물(' + peo.slice(0, 2).map(function (p) { return p.ko || p.label; }).join(', ') + ') 가운데 내가 가장 닮은 사람은 누구이며, 그 사람에게 하나님이 하시는 말씀은 무엇입니까?');
     if (!q.length) q.push('이 장에서 가장 마음에 남는 한 절은 무엇이며, 그 이유는 무엇입니까?', '이 본문이 오늘 나의 삶에 요구하는 한 가지는 무엇입니까?');
     q = q.slice(0, 3);

@@ -342,6 +342,7 @@
   }
 
   function openPassage(p, verse) {
+    if (narr.playing || narr.paused) narrStop(true);
     if (state.passage) flushDraft();
     state.passage = p;
     state.marks = LS.get(KEY + 'marks.' + p.id, {});
@@ -589,6 +590,7 @@
     state.preset.active = restorePresetActive(m);
     renderPresetChips(m);
     renderGuideBox(ctx, m);
+    renderInterpPrompt(ctx, m);
     updateChipStates();
     applyPresetHighlights();
     updatePresetSummary(m);
@@ -878,6 +880,170 @@
   }
 
   /* ============================================================
+     ② 해석 탭 — 이 장에서 살펴볼 구체적 해석 질문
+     · 장별 가이드(context.js)의 질문과 달리, 지금 본문에서 실제로 반복되는
+       영어 표현·대조 쌍을 콕 집어 질문을 만든다. 내장 40개 장이 아니어도 동작.
+     ============================================================ */
+  var CIRCLED = ['①', '②', '③', '④'];
+
+  /* 단어의 한글 뜻 (내장 성경 사전 → 기초 영한 사전 순) */
+  function koGloss(word) {
+    var w = String(word || '').toLowerCase();
+    if (!w) return '';
+    var mean = '';
+    var e = LEX[w];
+    if (e && e.m) mean = String(e.m);
+    if (!mean && window.LOOKUP_WORD) {
+      try {
+        var r = window.LOOKUP_WORD(w);
+        if (r && r.mean) mean = String(r.mean);
+      } catch (err) {}
+    }
+    if (!mean) return '';
+    if (mean.indexOf(' / ') >= 0) {
+      var segs = mean.split(' / ');
+      var pick = segs.filter(function (s) { return /^명\s/.test(s); })[0] || segs[0];
+      mean = pick;
+    }
+    mean = mean.replace(/^(명|형|동|부|전|접|대|감|수|조|의|관|대명)\s+/, '');
+    mean = mean.split(/[\/,;·]/)[0].trim();
+    return mean;
+  }
+
+  function kwText(term, gloss) {
+    var t = '<b class="ip-kw">' + esc(term) + '</b>';
+    if (gloss) t += '(' + esc(gloss) + ')';
+    return '‘' + t + '’';
+  }
+
+  /* 절 안에서 반복되는 3~5단어 표현 찾기 (예: according to their kinds) */
+  function repeatedPhrase(passage, model) {
+    if (!passage || !passage.verses) return null;
+    var tops = {};
+    var reps = ((model && model.repeats) || []).slice(0, 6);
+    reps.forEach(function (r) { tops[r.label] = 1; });
+    if (!reps.length) return null;
+    var STOP = (DBA && DBA.stopwords) || {};
+    function content(w) { return w.length >= 3 && !STOP[w] && !/^\d+$/.test(w); }
+    var counts = {};
+    passage.verses.forEach(function (row) {
+      var ws = String(row[1] || '').toLowerCase()
+        .replace(/[\u2019']s\b/g, '')
+        .replace(/[^a-z'\- ]+/g, ' ')
+        .split(/\s+/).filter(Boolean);
+      for (var n = 5; n >= 3; n--) {
+        for (var i = 0; i + n <= ws.length; i++) {
+          var ph = ws.slice(i, i + n);
+          if (!content(ph[n - 1])) continue;   // 표현은 핵심어로 끝나야 함
+          var key = ph.join(' ');
+          counts[key] = (counts[key] || 0) + 1;
+        }
+      }
+    });
+    var best = null;
+    Object.keys(counts).forEach(function (k) {
+      var c = counts[k];
+      if (c < 3) return;
+      var ws = k.split(' ');
+      if (!ws.some(function (w) { return tops[w] && content(w); })) return;
+      var score = c * ws.length;
+      if (!best || score > best.score || (score === best.score && ws.length > best.words)) {
+        best = { text: k, count: c, words: ws.length, score: score };
+      }
+    });
+    return best;
+  }
+
+  function needleCount(model, needles) {
+    var seqByV = (model && model.seqByV) || {};
+    var n = 0;
+    Object.keys(seqByV).forEach(function (v) {
+      var seq = seqByV[v] || [];
+      (needles || []).forEach(function (ph) {
+        for (var i = 0; i + ph.length <= seq.length; i++) {
+          var ok = true;
+          for (var k = 0; k < ph.length; k++) if (seq[i + k] !== ph[k]) { ok = false; break; }
+          if (ok) { n++; i += ph.length - 1; }
+        }
+      });
+    });
+    return n;
+  }
+
+  function interpQuestions(ctx, model, passage) {
+    var out = [];
+    var reps = ((model && model.repeats) || []).filter(function (r) { return r.count >= 2; });
+    var cons = (model && model.contrasts) || [];
+
+    /* ① 반복: 실제 반복 표현과 횟수를 그대로 보여 준다 */
+    var phrase = repeatedPhrase(passage, model);
+    if (phrase) {
+      var pw = phrase.text.split(' ');
+      var last = pw[pw.length - 1];
+      var second = reps.filter(function (r) { return r.label !== last; })[0];
+      var tail = second ? ' ' + kwText(second.label, koGloss(second.label)) + ' ' + second.count + '회도 함께 눈여겨보세요.' : '';
+      out.push(kwText(phrase.text, koGloss(last)) + ' ' + phrase.count + '회가 반복됩니다.' + tail +
+        ' 이 표현이 되풀이될 때마다 무엇이 강조되는지 적어 보세요.');
+    } else if (reps.length) {
+      var named = reps.slice(0, 2).map(function (r) {
+        return kwText(r.label, koGloss(r.label)) + ' ' + r.count + '회';
+      }).join(', ');
+      out.push(named + '가 반복됩니다. 이 단어들이 문맥마다 어떤 뜻으로 쓰이며, 반복될수록 무엇이 강조되는지 적어 보세요.');
+    }
+
+    /* ② 대조: 실제 대조 쌍/접속사의 횟수를 밝힌다 */
+    if (cons.length) {
+      /* ‘들었으나 → 이르노니’ 같은 수사적 대조 → 대조 쌍 → 그 밖의 접속사 순으로 고른다 */
+      var c = cons.filter(function (x) { return x.id === 'heard-tell'; })[0] ||
+              cons.filter(function (x) { return x.pair; })[0] || cons[0];
+      if (c.pair) {
+        var en = '';
+        if (c.needles && model && model.seqByV) {
+          var hits = c.needles.map(function (ph) { return { w: ph.join(' '), n: needleCount(model, [ph]) }; })
+            .filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 2);
+          if (hits.length) en = ' <span class="ip-en">(' + hits.map(function (x) { return esc(x.w) + ' ' + x.n + '회'; }).join(' / ') + ')</span>';
+        }
+        out.push(kwText(c.label) + '의 대조가 이 장에 드러납니다.' + en +
+          ' 갈라지는 두 편은 각각 무엇을 뜻하며, 본문은 어느 쪽을 권하나요?');
+      } else {
+        out.push(kwText(c.label, koGloss(c.label)) + ' ' + c.count + '회 — 이 말이 앞뒤 문장을 갈라놓습니다.' +
+          ' 무엇과 무엇이 대조되며, 강조되는 쪽은 어느 쪽인가요?');
+      }
+    }
+
+    /* ③ 이 장만의 질문: 장별 가이드 질문 → 자동 질문 */
+    var gq = ((ctx && ctx.guide && ctx.guide.q) || []).slice();
+    if (gq.length) out.push(esc(gq[0]));
+    else if (model) out.push(esc((DBA.autoGuide(model, ctx || {}).q || [])[0] || ''));
+
+    /* 질문이 하나뿐이면 보충 */
+    if (out.length < 2) {
+      if (gq.length > 1) out.push(esc(gq[1]));
+      else out.push('이 장에서 하나님(또는 예수님)이 하시는 말과 행동은 무엇이며, 그것이 그분을 어떤 분으로 보여 주나요?');
+    }
+    return out.slice(0, 3);
+  }
+
+  function renderInterpPrompt(ctx, model) {
+    var box = $('#intPrompt');
+    var list = $('#intPromptList');
+    if (!box || !list) return;
+    var p = state.passage;
+    var qs = interpQuestions(ctx || {}, model, p);
+    if (!qs.length) { box.hidden = true; list.innerHTML = ''; return; }
+    box.hidden = false;
+    list.innerHTML = qs.map(function (q, i) {
+      return '<li><i aria-hidden="true">' + (CIRCLED[i] || '·') + '</i><span>' + q + '</span></li>';
+    }).join('');
+    var ref = $('#intPromptRef');
+    if (ref) ref.textContent = (p && (p.refKo || p.ref)) ? (p.refKo || p.ref) : '';
+    var fold = LS.get(KEY + 'ipFold', false) === true;
+    box.classList.toggle('folded', fold);
+    var fb = $('#ipFold');
+    if (fb) { fb.textContent = fold ? '펼치기' : '접기'; fb.setAttribute('aria-expanded', fold ? 'false' : 'true'); }
+  }
+
+  /* ============================================================
      마킹
      ============================================================ */
   function unitKeyFromEl(el) {
@@ -1045,6 +1211,223 @@
     });
   }
 
+  /* ============================================================
+     말씀 듣기 (TTS 낭독)
+     · 보기 모드에 맞춰 절마다 한글(ko-KR) → 영어(en-US) 순서로 읽는다.
+     · 장 이동·정지·단어 발음 재생 시 즉시 멈춘다.
+     ============================================================ */
+  var narr = {
+    items: [], i: -1, playing: false, paused: false,
+    rate: 1, token: 0, curV: 0
+  };
+  var narrVoiceCache = {};
+
+  function narrVoicesFor(lang) {
+    if (!('speechSynthesis' in window)) return [];
+    var vs = [];
+    try { vs = speechSynthesis.getVoices() || []; } catch (e) { return []; }
+    var tag = lang.slice(0, 2).toLowerCase();
+    return vs.filter(function (v) {
+      return String(v.lang || '').replace('_', '-').toLowerCase().indexOf(tag) === 0;
+    });
+  }
+
+  function pickNarrVoice(lang) {
+    if (narrVoiceCache[lang]) return narrVoiceCache[lang];
+    var list = narrVoicesFor(lang);
+    if (!list.length) return null;
+    var exact = lang.toLowerCase();
+    var same = list.filter(function (v) {
+      return String(v.lang || '').replace('_', '-').toLowerCase() === exact;
+    });
+    var pool = same.length ? same : list;
+    var pref = lang.indexOf('ko') === 0
+      ? ['yuna', 'sora', 'google', 'heami', 'sunhi', 'korean']
+      : ['samantha', 'ava', 'allison', 'google us english', 'aria', 'jenny', 'guy', 'david', 'alex'];
+    for (var i = 0; i < pref.length; i++) {
+      for (var j = 0; j < pool.length; j++) {
+        if (String(pool[j].name || '').toLowerCase().indexOf(pref[i]) >= 0) {
+          narrVoiceCache[lang] = pool[j];
+          return pool[j];
+        }
+      }
+    }
+    narrVoiceCache[lang] = pool[0];
+    return pool[0];
+  }
+
+  if ('speechSynthesis' in window) {
+    if (speechSynthesis.addEventListener) {
+      speechSynthesis.addEventListener('voiceschanged', function () { narrVoiceCache = {}; });
+    }
+  }
+
+  function narrItems(view, fromV) {
+    var p = state.passage;
+    if (!p || !p.verses) return [];
+    var out = [];
+    p.verses.forEach(function (row) {
+      var v = row[0];
+      var en = String(row[1] || '').trim();
+      var ko = String(row[2] || '').trim();
+      if (view === 'ko') {
+        if (ko) out.push({ v: v, lang: 'ko-KR', text: ko });
+      } else if (view === 'en') {
+        if (en) out.push({ v: v, lang: 'en-US', text: en });
+      } else {
+        if (ko) out.push({ v: v, lang: 'ko-KR', text: ko });
+        if (en) out.push({ v: v, lang: 'en-US', text: en });
+      }
+    });
+    if (fromV) {
+      var at = -1;
+      for (var i = 0; i < out.length; i++) { if (out[i].v >= fromV) { at = i; break; } }
+      if (at > 0) out = out.slice(at);
+    }
+    return out;
+  }
+
+  function narrHighlight(v) {
+    $$('#reader .verse.narr-cur').forEach(function (el) { el.classList.remove('narr-cur'); });
+    var el = reader.querySelector('.verse[data-v="' + v + '"]');
+    if (!el) return;
+    el.classList.add('narr-cur');
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    catch (e) { try { el.scrollIntoView(false); } catch (e2) {} }
+  }
+
+  function updateNarrUI() {
+    var row = $('#narrRow');
+    var play = $('#btnNarrPlay');
+    if (!row || !play) return;
+    var active = !!(narr.playing || narr.paused);
+    var tx = play.querySelector('.nb-tx');
+    if (tx) tx.textContent = narr.paused ? '이어 듣기' : '말씀 듣기';
+    play.classList.toggle('on', !!narr.playing);
+    play.setAttribute('aria-pressed', narr.playing ? 'true' : 'false');
+    row.classList.toggle('active', active);
+    var pause = $('#btnNarrPause');
+    var stop = $('#btnNarrStop');
+    if (pause) {
+      pause.disabled = !narr.playing;
+      pause.classList.toggle('on', !!narr.paused);
+    }
+    if (stop) stop.disabled = !active;
+    var stat = $('#narrStat');
+    if (stat) {
+      stat.textContent = narr.paused ? (narr.curV + '절에서 멈춤') : (narr.playing ? (narr.curV + '절 듣는 중') : '');
+    }
+  }
+
+  function narrSay(i) {
+    if (!narr.playing) return;
+    if (i >= narr.items.length) { narrFinished(); return; }
+    narr.i = i;
+    var it = narr.items[i];
+    narr.curV = it.v;
+    narrHighlight(it.v);
+    updateNarrUI();
+    var u;
+    try { u = new SpeechSynthesisUtterance(it.text); }
+    catch (e) { toast('낭독을 시작하지 못했어요'); narrStop(true); return; }
+    u.lang = it.lang;
+    u.rate = narr.rate;
+    u.pitch = 1;
+    var v = pickNarrVoice(it.lang);
+    if (v) u.voice = v;
+    var my = ++narr.token;
+    u.onend = function () {
+      if (my !== narr.token || !narr.playing) return;
+      narrSay(i + 1);
+    };
+    u.onerror = function (e) {
+      if (my !== narr.token || !narr.playing) return;
+      var err = e && e.error;
+      if (err === 'interrupted' || err === 'canceled') return;
+      narrSay(i + 1);
+    };
+    try { speechSynthesis.speak(u); }
+    catch (e) { toast('낭독을 재생하지 못했어요'); narrStop(true); }
+  }
+
+  function narrStart(fromV) {
+    if (!('speechSynthesis' in window)) { toast('이 브라우저에서는 낭독을 재생할 수 없어요'); return; }
+    var items = narrItems(state.view, fromV || 0);
+    if (!items.length) { toast('읽을 본문이 없어요'); return; }
+    narr.token++;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    narr.items = items;
+    narr.i = 0;
+    narr.playing = true;
+    narr.paused = false;
+    narr.curV = items[0].v;
+    narrSay(0);
+    updateNarrUI();
+  }
+
+  function narrPause() {
+    if (!narr.playing) return;
+    narr.playing = false;
+    narr.paused = true;
+    narr.token++;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    updateNarrUI();
+    toast('낭독을 잠시 멈췄어요');
+  }
+
+  function narrResume() {
+    if (!narr.paused) return;
+    narr.paused = false;
+    narr.playing = true;
+    narr.token++;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    narrSay(narr.i >= 0 ? narr.i : 0);
+    updateNarrUI();
+  }
+
+  function narrStop(quiet) {
+    narr.token++;
+    narr.playing = false;
+    narr.paused = false;
+    narr.i = -1;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    $$('#reader .verse.narr-cur').forEach(function (el) { el.classList.remove('narr-cur'); });
+    updateNarrUI();
+    if (!quiet) toast('낭독을 멈췄어요');
+  }
+
+  function narrFinished() {
+    narr.token++;
+    narr.playing = false;
+    narr.paused = false;
+    narr.i = -1;
+    $$('#reader .verse.narr-cur').forEach(function (el) { el.classList.remove('narr-cur'); });
+    updateNarrUI();
+    toast('이 장을 다 읽었어요');
+  }
+
+  function narrSetRate(r) {
+    narr.rate = r;
+    LS.set(KEY + 'narrRate', r);
+    $$('#narrRate button').forEach(function (b) {
+      b.classList.toggle('on', +b.dataset.rate === r);
+    });
+    if (narr.playing) {
+      narr.token++;
+      try { speechSynthesis.cancel(); } catch (e) {}
+      narrSay(Math.max(0, narr.i));
+    }
+  }
+
+  narr.rate = (function () {
+    var r = +LS.get(KEY + 'narrRate', 1);
+    return (r === 0.8 || r === 1 || r === 1.2) ? r : 1;
+  })();
+
+  window.addEventListener('pagehide', function () {
+    try { speechSynthesis.cancel(); } catch (e) {}
+  });
+
   var speakVoice = null;
   function pickVoice() {
     if (!('speechSynthesis' in window)) return null;
@@ -1063,6 +1446,7 @@
   }
   function speak(text, rate) {
     if (!('speechSynthesis' in window)) { toast('이 브라우저에서는 발음을 재생할 수 없어요'); return; }
+    if (narr.playing || narr.paused) narrStop(true);
     try {
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);
@@ -1507,11 +1891,15 @@
      ============================================================ */
   function setView(v, silent) {
     if (['both', 'en', 'ko'].indexOf(v) < 0) v = 'both';
+    var narrWasActive = !!(narr.playing || narr.paused);
+    var narrAt = narr.curV;
     state.view = v;
     reader.classList.remove('view-both', 'view-en', 'view-ko');
     reader.classList.add('view-' + v);
     $$('#viewSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.view === v); });
     if (!silent) LS.set(KEY + 'view', v);
+    /* 낭독 중에 보기 모드를 바꾸면 바뀐 모드로 지금 절부터 다시 읽는다 */
+    if (narrWasActive && !silent && state.passage) narrStart(narrAt || 0);
   }
 
   function goVerse(v) {
@@ -2018,6 +2406,25 @@
       if (b) setView(b.dataset.view);
     });
 
+    /* 말씀 듣기 */
+    var nPlay = $('#btnNarrPlay');
+    if (nPlay) nPlay.addEventListener('click', function () {
+      if (narr.paused) narrResume();
+      else if (narr.playing) narrStart(narr.curV);
+      else narrStart(0);
+    });
+    var nPause = $('#btnNarrPause');
+    if (nPause) nPause.addEventListener('click', narrPause);
+    var nStop = $('#btnNarrStop');
+    if (nStop) nStop.addEventListener('click', function () { narrStop(false); });
+    var nRate = $('#narrRate');
+    if (nRate) {
+      $$('button[data-rate]', nRate).forEach(function (b) {
+        b.classList.toggle('on', +b.dataset.rate === narr.rate);
+        b.addEventListener('click', function () { narrSetRate(+b.dataset.rate); });
+      });
+    }
+
     /* 도구 */
     $('#toolsScroll').addEventListener('click', function (e) {
       var b = e.target.closest('.tool');
@@ -2048,7 +2455,10 @@
       }
       if (pl) { var u = state.units[unitKeyFromEl(pl)]; if (u && u.placeId) { openSheet('mapSheet'); showPlace(u.placeId, 1); } return; }
       if (wd) { openWord(unitKeyFromEl(wd)); return; }
-      if (vn) toast('위의 표시 도구를 고른 뒤 절 번호를 누르면 구절 전체가 마킹돼요');
+      if (vn) {
+        if (narr.playing || narr.paused) { narrStart(+vn.dataset.v); return; }
+        toast('위의 표시 도구를 고른 뒤 절 번호를 누르면 구절 전체가 마킹돼요');
+      }
     });
 
     /* 프리셋 패널 */
@@ -2073,6 +2483,16 @@
       }
     }
     document.addEventListener('click', function (e) {
+      var ipf = e.target.closest('#ipFold');
+      if (ipf) {
+        var ip = $('#intPrompt');
+        if (!ip) return;
+        var fold = ip.classList.toggle('folded');
+        ipf.textContent = fold ? '펼치기' : '접기';
+        ipf.setAttribute('aria-expanded', fold ? 'false' : 'true');
+        LS.set(KEY + 'ipFold', fold);
+        return;
+      }
       var f = e.target.closest('#gbFold');
       if (!f) return;
       var body = $('#gbBody');

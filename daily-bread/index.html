@@ -8,7 +8,7 @@
 <title>Daily Bread · 프리셉트 귀납적 성경공부</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%234e6242'/%3E%3Cpath d='M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z' fill='%23f6f0e2'/%3E%3Cpath d='M20 14.7v14' stroke='%234e6242' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261206h">
+<link rel="stylesheet" href="css/style.css?v=20261206j">
 </head>
 <body>
 
@@ -46,6 +46,18 @@
         <button data-view="both" class="on">한영 교차</button>
         <button data-view="en">영어만</button>
         <button data-view="ko">한글만</button>
+      </div>
+    </div>
+    <div class="narr-row" id="narrRow" role="group" aria-label="말씀 듣기">
+      <button type="button" class="nbtn play" id="btnNarrPlay" aria-pressed="false"><span class="nb-ico" aria-hidden="true">▶</span><span class="nb-tx">말씀 듣기</span></button>
+      <button type="button" class="nbtn" id="btnNarrPause" disabled><span class="nb-ico" aria-hidden="true">⏸</span><span class="nb-tx">일시정지</span></button>
+      <button type="button" class="nbtn" id="btnNarrStop" disabled><span class="nb-ico" aria-hidden="true">⏹</span><span class="nb-tx">정지</span></button>
+      <span class="nstat" id="narrStat" aria-live="polite"></span>
+      <span class="nspacer"></span>
+      <div class="nrate" id="narrRate" role="group" aria-label="낭독 속도">
+        <button type="button" data-rate="0.8">0.8x</button>
+        <button type="button" data-rate="1" class="on">1.0x</button>
+        <button type="button" data-rate="1.2">1.2x</button>
       </div>
     </div>
   </section>
@@ -229,6 +241,7 @@
     <div class="help-item"><span>6</span><div><b>📖 해석 가이드</b><p>본문 제목 아래 <b>시대·맥락 배지</b>, 묵상 노트의 <b>이 장의 해석 가이드</b>가 핵심 주제·대조와 반복·하나님의 모습·묵상 질문을 정리해 줍니다.</p></div></div>
     <div class="help-item"><span>7</span><div><b>🃏 말씀 카드</b><p>절 오른쪽 <b>🃏</b>를 누르면 그 절이 양피지 카드 이미지로 만들어져 저장·공유할 수 있어요.</p></div></div>
     <div class="help-item"><span>8</span><div><b>📝 묵상 노트 도크</b><p>화면 아래 <b>📝 묵상 노트</b> 바를 누르면 노트가 화면 아래에 고정됩니다. 위에서 말씀을 읽으며 아래에 바로 적을 수 있고, <b>① 관찰</b> 칸은 켜 둔 분석 칩과 내 마킹을 <b>✨ 하이라이트 정리 넣기</b>로 한 번에 정리해 줍니다.</p></div></div>
+    <div class="help-item"><span>9</span><div><b>▶ 말씀 듣기</b><p>제목 아래 <b>▶ 말씀 듣기</b>를 누르면 보기 모드에 맞춰 읽어 줍니다 — 한영 교차는 절마다 <b>한글 → 영어</b>, 영어만·한글만은 그 언어만 읽어요. <b>0.8x · 1.0x · 1.2x</b>로 속도를 바꿀 수 있고, 읽는 절은 은은하게 표시되며 따라 내려갑니다. 낭독 중에 <b>절 번호</b>를 누르면 그 절부터 다시 들려드려요.</p></div></div>
     <p class="tiny center">본문과 노트는 이 기기(브라우저)에 저장됩니다.</p>
   </div>
 </div>
@@ -268,7 +281,17 @@
       </div>
       <div class="dpane" data-pane="int">
         <div class="dpane-head"><span class="flabel"><i>2</i> 해석 <em>Interpretation</em></span></div>
-        <textarea id="int" aria-label="해석" placeholder="문맥 속에서 무엇을 뜻하나요? 하나님은 어떤 분으로 드러나시나요?"></textarea>
+        <div class="int-prompt" id="intPrompt" hidden>
+          <div class="ip-head">
+            <span class="ip-ico" aria-hidden="true">🧭</span>
+            <b>이 장에서 살펴볼 해석 질문</b>
+            <span class="ip-ref" id="intPromptRef"></span>
+            <button type="button" class="ip-fold" id="ipFold" aria-expanded="true">접기</button>
+          </div>
+          <ol class="ip-list" id="intPromptList"></ol>
+          <p class="ip-foot">📖 <b>가이드</b> 탭에 이 장의 핵심 주제와 하나님의 모습이 정리돼 있어요.</p>
+        </div>
+        <textarea id="int" aria-label="해석" placeholder="위 질문과 본문 문맥을 바탕으로, 반복·대조 표현이 뜻하는 바와 하나님이 어떤 분이신지 적어 보세요."></textarea>
       </div>
       <div class="dpane" data-pane="app">
         <div class="dpane-head"><span class="flabel"><i>3</i> 적용 <em>Application</em></span></div>
@@ -294,14 +317,14 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/dict.js?v=20261206h"></script>
-<script src="js/books.js?v=20261206h"></script>
-<script src="js/bible-offline.js?v=20261206h"></script>
-<script src="js/places.js?v=20261206h"></script>
-<script src="js/lexicon.js?v=20261206h"></script>
-<script src="js/context.js?v=20261206h"></script>
-<script src="js/analysis.js?v=20261206h"></script>
+<script src="lib/dict.js?v=20261206j"></script>
+<script src="js/books.js?v=20261206j"></script>
+<script src="js/bible-offline.js?v=20261206j"></script>
+<script src="js/places.js?v=20261206j"></script>
+<script src="js/lexicon.js?v=20261206j"></script>
+<script src="js/context.js?v=20261206j"></script>
+<script src="js/analysis.js?v=20261206j"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=20261206h"></script>
+<script src="js/app.js?v=20261206j"></script>
 </body>
 </html>

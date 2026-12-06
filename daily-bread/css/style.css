@@ -590,8 +590,7 @@ h1,h2,h3,h4,p{margin:0}
 .page-nav{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   margin:16px 0 4px;padding-top:13px;border-top:1px solid rgba(217,203,174,.85);
-}
-.pn-btn{border:1px solid var(--line);background:rgba(255,253,247,.75);border-radius:999px;padding:7px 12px;font-size:11.5px;color:#6b6350;white-space:nowrap}
+}.pn-btn{border:1px solid var(--line);background:rgba(255,253,247,.75);border-radius:999px;padding:7px 12px;font-size:11.5px;color:#6b6350;white-space:nowrap}
 .pn-btn:disabled{opacity:.32}
 .pn-num{font-family:var(--serif);font-size:12.5px;color:#7a715f;text-align:center}
 .pn-num b{color:var(--olive);font-size:14px;font-weight:700}
@@ -605,6 +604,36 @@ h1,h2,h3,h4,p{margin:0}
 }
 .vcard:hover,.vcard:focus-visible{opacity:.95;background:rgba(176,139,87,.14)}
 @media (hover:none){.vcard{opacity:.45}}
+
+/* ---------- 말씀 듣기 (TTS 낭독) ---------- */
+.narr-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px}
+.nbtn{
+  display:inline-flex;align-items:center;gap:4px;
+  border:1px solid var(--line);background:rgba(255,253,247,.82);color:#5f5949;
+  border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:600;line-height:1.2;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.nbtn .nb-ico{font-size:10px;line-height:1}
+.nbtn.play{border-color:rgba(78,98,66,.45);color:var(--olive);background:linear-gradient(180deg,rgba(200,226,172,.42),rgba(200,226,172,.18))}
+.nbtn.on{background:#4e6242;border-color:#4e6242;color:#fff}
+.nbtn:disabled{opacity:.36}
+.nbtn:active{transform:translateY(1px)}
+.nstat{font-size:10.5px;color:var(--muted);min-height:12px}
+.nspacer{flex:1 1 auto}
+.nrate{display:inline-flex;background:rgba(217,203,174,.4);border-radius:999px;padding:2px;gap:1px}
+.nrate button{
+  border:0;background:none;font-size:10.5px;color:#6b6350;
+  padding:3px 7px;border-radius:999px;line-height:1.3;
+}
+.nrate button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(70,58,34,.12)}
+.verse.narr-cur{
+  background:linear-gradient(90deg,rgba(249,227,154,.42),rgba(249,227,154,.10));
+  border-radius:8px;
+  box-shadow:inset 3px 0 0 var(--olive),0 0 0 1px rgba(78,98,66,.14);
+}
+.reader.bible-page .verse.narr-cur{padding-left:4px;padding-right:4px}
+.reader.bible-page .verse.narr-cur .ko{color:#2b3a2f}
+.verse{scroll-margin:90px 0}
 
 /* ---------- 말씀 카드 시트 ---------- */
 .sheet-card{max-height:94vh;height:auto}
@@ -726,6 +755,30 @@ body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 
 .dock-foot{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;flex:0 0 auto;border-top:1px solid rgba(217,203,174,.6);background:rgba(253,248,236,.7)}
 .df-spacer{flex:1 1 auto}
+
+/* ② 해석 탭 — 이 장에서 살펴볼 구체적 해석 질문 */
+.int-prompt{
+  flex:0 0 auto;margin:0 0 7px;padding:8px 10px 7px;
+  background:linear-gradient(180deg,rgba(249,227,154,.34),rgba(253,248,236,.92));
+  border:1px solid rgba(176,139,87,.4);border-left:3px solid var(--gold-d,#b08b57);
+  border-radius:11px;
+}
+.ip-head{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ip-head b{font-family:var(--serif);font-size:12.5px;color:#6b5222;letter-spacing:.1px}
+.ip-ico{font-size:13px}
+.ip-ref{font-size:10px;color:var(--gold-d,#b08b57);background:rgba(176,139,87,.14);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.ip-ref:empty{display:none}
+.ip-fold{margin-left:auto;border:0;background:none;color:var(--olive);font-size:10.5px;padding:2px 0}
+.ip-list{margin:5px 0 0;padding:0;list-style:none}
+.ip-list li{display:flex;gap:5px;font-size:12px;line-height:1.6;color:var(--ink-2);margin:0 0 4px}
+.ip-list li:last-child{margin-bottom:0}
+.ip-list li i{flex:0 0 auto;font-style:normal;font-weight:700;color:var(--gold-d,#b08b57);font-size:11px;line-height:1.78}
+.ip-list li span{flex:1 1 auto}
+.ip-kw{color:#5b4a1e;font-weight:700}
+.ip-en{font-size:10.5px;color:var(--muted)}
+.ip-foot{margin:5px 0 0;font-size:10px;color:var(--muted);line-height:1.4}
+.int-prompt.folded .ip-list,.int-prompt.folded .ip-foot{display:none}
+.int-prompt.folded{padding-bottom:8px}
 
 @media (min-width:960px){
   .notesdock{max-width:820px;height:46vh;height:46dvh;max-height:520px}
