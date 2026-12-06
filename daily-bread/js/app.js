@@ -247,6 +247,7 @@
     var book = byNr(bookNr);
     if (!book) return;
     ch = Math.max(1, Math.min(book.chapters, ch | 0 || 1));
+    if (narr.playing || narr.paused) narrStop(true);   // 장을 옮기면 낭독을 바로 멈춘다
     flushDraft();
     closeSheet();
     setLoading(true);
