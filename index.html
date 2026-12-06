@@ -2614,6 +2614,36 @@ function posKey(lvl){ return "wpos_" + lvl + "_" + today(); }
 function savedPos(lvl){ return Math.max(0, +(ls.get(posKey(lvl)) || 0)); }
 function savePos(){ ls.set(posKey(state.level), String(Math.max(0, state.pos))); }
 
+/* ---- 오늘 어디까지 외웠는지 (다시 들어와도 하던 다음 단어부터) ---- */
+/* 오늘 이미 끝낸 단어: setdone 기록 + 오늘 '새 단어'인데 이미 외워 둔 단어.
+   복습 단어는 예전에 외웠어도 오늘 한 번 더 봐야 하므로 건너뛰지 않는다. */
+function doneWordIdsToday(lvl){
+  const s = ls.getJSON(setDoneKey(lvl), {});
+  const done = {};
+  Object.keys(s).forEach(function(id){ done[id] = 1; });
+  const set = todaySet(lvl);
+  (set.news || []).forEach(function(id){ if (ls.get("w_" + id) === "done") done[id] = 1; });
+  return done;
+}
+function firstUndoneWordPos(lvl){
+  const pool = wordPool(lvl);
+  if (!pool.length) return 0;
+  const done = doneWordIdsToday(lvl);
+  for (let i = 0; i < pool.length; i++) if (!done[pool[i].id]) return i;
+  return 0;
+}
+/* 저장된 위치가 오늘 세트 안에 있고 아직 안 끝낸 단어면 그대로,
+   위치가 어긋났거나 그 단어를 이미 외웠으면 오늘 첫 미완료 단어부터 */
+function resumeWordPos(lvl){
+  const pool = wordPool(lvl);
+  if (!pool.length) return 0;
+  const done = doneWordIdsToday(lvl);
+  const p = savedPos(lvl);
+  if (p < pool.length && !done[pool[p].id]) return p;
+  for (let i = 0; i < pool.length; i++) if (!done[pool[i].id]) return i;
+  return 0;
+}
+
 function missionState(){ return state.mission || {wordReads:0, sentReads:0, wordDone:false, sentDone:false, pg:1}; }
 function restoreOrder(tiles, pieces){
   const used = [], ans = [];
@@ -2687,7 +2717,7 @@ function renderWords(){
   const lvl = state.level;
   const pool = wordPool(lvl);
   if(!pool.length){ document.getElementById("view").innerHTML = backBtn()+`<div class="panel">오늘 세트가 비었어요. 내일 다시 만나요!</div>`; return; }
-  if(state.pos >= pool.length) state.pos = 0;
+  if(state.pos >= pool.length) state.pos = firstUndoneWordPos(lvl);
   if(!state.mission) newMission();
   savePos();
   const it = pool[state.pos], M = state.mission;
@@ -2860,8 +2890,12 @@ function popTile(kind){
 }
 function nextWord(){
   cancelAuto();
-  state.pos++;
-  if(state.pos>=wordPool(state.level).length) state.pos=0;
+  const pool = wordPool(state.level);
+  const done = doneWordIdsToday(state.level);
+  let n = state.pos + 1;
+  while (n < pool.length && done[pool[n].id]) n++;      /* 이미 외운 단어는 건너뛴다 */
+  state.pos = n >= pool.length ? firstUndoneWordPos(state.level) : n;
+  if (state.pos >= pool.length) state.pos = 0;
   state.mission = null; state.heard = ""; state.autoKey = "";
   savePos();
   playSfx("next");
@@ -3743,11 +3777,25 @@ function convPool(lv){
   return convPlan(lv).map(function(id){ return map[id]; }).filter(Boolean);
 }
 function convItemAt(lv, idx){ return convPool(lv)[idx] || null; }
+/* plan 안에서 아직 안 끝낸 표현의 위치 (없으면 -1) */
+function convUndoneIdx(plan){
+  for (let i = 0; i < plan.length; i++) if (ls.get("w_" + plan[i].id) !== "done") return i;
+  return -1;
+}
+/* 지금 위치부터 다음 미완료 표현으로. 뒤에 없으면 오늘 계획의 첫 미완료 표현부터 */
+function convResumeIdx(plan, from){
+  if (!plan.length) return 0;
+  const s = Math.max(0, Math.min(+from || 0, plan.length - 1));
+  for (let i = s; i < plan.length; i++) if (ls.get("w_" + plan[i].id) !== "done") return i;
+  const f = convUndoneIdx(plan);
+  return f < 0 ? 0 : f;
+}
 function renderConv(){
   const lv = convLv();
   const plan = convPool(lv);
-  const pool = plan.filter(function(x){ return ls.get("w_" + x.id) !== "done"; });
-  if (!plan.length || !pool.length){
+  /* 다시 들어오면(홈 → 실생활 회화) 1번이 아니라 아직 안 끝낸 첫 표현부터 이어서 나온다 */
+  const firstLeft = convUndoneIdx(plan);
+  if (!plan.length || firstLeft < 0){
     const idx = ["a1","a2","b1","b2"].indexOf(lv);
     const nextLv = idx >= 0 && idx < 3 ? ["a1","a2","b1","b2"][idx + 1] : "";
     document.getElementById("view").innerHTML = backBtn() + `<div class="panel pdone"><div style="font-size:44px">🎉</div>
@@ -3759,15 +3807,14 @@ function renderConv(){
     playSfx("complete"); sparks(18);
     return;
   }
-  if (state.pos >= pool.length) state.pos = 0;
-  const it = pool[state.pos];
-  if (!it) { state.pos = 0; return renderConv(); }
+  state.pos = convResumeIdx(plan, state.pos);
+  const it = plan[state.pos];
+  if (!it) { state.pos = firstLeft; return renderConv(); }
   state.convItem = {
     id: it.id, word: it.phrase, pos: it.tag, meaning: it.meaning,
     sentence: it.sentence, ko: it.ko, tip: it.tip, _kind: "new", _conv: true
   };
   if (!state.mission) newMission();
-  savePos();
   const M = state.mission;
   const mastered = ls.get("w_" + it.id) === "done";
   const dots = function(n){ return "●".repeat(Math.max(0, Math.min(3, n))) + "○".repeat(3 - Math.max(0, Math.min(3, n))); };
@@ -3775,7 +3822,7 @@ function renderConv(){
   const listeningWord = state.listening && state.listenKind !== "sentence";
   const listeningSent = state.listening && state.listenKind === "sentence";
   const doneToday = convSetDoneCount(lv);
-  const progress = Math.round(doneToday / Math.max(1, pool.length) * 100);
+  const progress = Math.round(doneToday / Math.max(1, plan.length) * 100);
 
   const wordStep = `
     <div class="mstep ${M.wordReads >= 3 ? "done" : ""}">
@@ -3795,7 +3842,7 @@ function renderConv(){
   const wAns = M.wAnswer.map(function(i){ return `<span class="tile" onclick="popTile('w')">${escHtml(M.wTiles[i])}</span>`; }).join("");
   const p2 = `
     <div class="panel">
-      <div class="row"><span class="badge b">2장 · 표현 조립</span><span class="mini">${state.pos + 1} / ${pool.length}</span></div>
+      <div class="row"><span class="badge b">2장 · 표현 조립</span><span class="mini">${doneToday} / ${plan.length}</span></div>
       <div class="quiz-ko">${escHtml(it.meaning)}</div>
       <div class="mini" style="margin-top:4px">뜻에 맞게 표현 조각을 순서대로 눌러 보세요.</div>
       <div class="answer ${M.wBad ? "shake" : ""}">${wAns || '<span class="mini" style="padding:6px">아래 조각을 순서대로 눌러 보세요</span>'}</div>
@@ -3814,7 +3861,7 @@ function renderConv(){
     <div class="panel ccard">
       <div class="row">
         <span class="ctag">${escHtml(it.tag)} · ${lv.toUpperCase()}</span>
-        <span class="mini">${doneToday} / ${pool.length}</span>
+        <span class="mini">${doneToday} / ${plan.length}</span>
       </div>
       <div class="cphrase" style="margin-top:8px">${escHtml(it.phrase)}</div>
       <div class="cmean">${escHtml(it.meaning)}</div>
@@ -3862,10 +3909,11 @@ function markConv(id){
 function nextConv(){
   cancelAuto();
   state.mission = null; state.heard = ""; state.autoKey = ""; state.convItem = null;
-  const pool = convPool(convLv());
+  const plan = convPool(convLv());
   let n = state.pos + 1;
-  while (n < pool.length && ls.get("w_" + pool[n].id) === "done") n++;
-  state.pos = n >= pool.length ? 0 : n;
+  while (n < plan.length && ls.get("w_" + plan[n].id) === "done") n++;
+  state.pos = n >= plan.length ? convResumeIdx(plan, 0) : n;
+  if (state.pos < 0) state.pos = 0;
   playSfx("next");
   renderConv();
 }
@@ -4482,12 +4530,13 @@ function homeHtml(){
 /* ================= 라우터 ================= */
 function go(view){
   state.view = view;
-  state.pos = view === "words" ? savedPos(state.level) : 0;
+  state.pos = view === "words" ? resumeWordPos(state.level) : 0;
   state.showMean = true;
   state.test = null; state.grammar = null; state.reading = null;
   state.passageIdx = 0; state.revealKo = false;
   state.mission = null; state.heard = ""; state.convItem = null;
-  if (view === "conv"){ state.pos = 0; state.autoKey = ""; }
+  /* 회화도 1번이 아니라 오늘 계획 중 아직 안 끝낸 첫 표현부터 (renderConv가 한 번 더 보정) */
+  if (view === "conv"){ state.pos = convResumeIdx(convPool(convLv()), 0); state.autoKey = ""; }
   if (view === "checkpoint") state.cp = null;
   if (view === "place" && !state.place) state.place = {step:"intro", i:0, score:0, ans:null, hit:[]};
   if (view === "scene" && !state.scene) state.scene = null;
