@@ -513,6 +513,7 @@
 .wcard.conv .wi{background:#FFEAF1}
 .wcard b{display:block;font-family:Jua,sans-serif;font-size:18px;margin-top:6px}
 .wcard span{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:2px}
+.wcard .wtxt{flex:1;min-width:0}
 .wcard .tags{margin-top:9px;display:flex;gap:5px;flex-wrap:wrap}
 .wcard .tags i{font-style:normal;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;
   background:var(--accent-soft);color:var(--accent)}
@@ -3279,15 +3280,19 @@ function renderWelcome(){
     <div class="lead">머리로 외우는 단어인지, 입으로 쓰는 회화인지<br>먼저 골라 주세요. 언제든 바꿀 수 있어요.</div>
     <button class="wcard" onclick="welcomePick('study')">
       <div class="wi">📚</div>
-      <b>내신·학습</b>
-      <span>초등 기초부터 수능까지 2,400단어 · 문법 · 리딩</span>
-      <div class="tags"><i>단어 3장 학습</i><i>문법 34강</i><i>리딩 지문</i></div>
+      <div class="wtxt">
+        <b>내신·학습</b>
+        <span>초등 기초부터 수능까지 2,400단어 · 문법 · 리딩</span>
+        <div class="tags"><i>단어 3장 학습</i><i>문법 34강</i><i>리딩 지문</i></div>
+      </div>
     </button>
     <button class="wcard conv" onclick="welcomePick('conv')">
       <div class="wi">💬</div>
-      <b>실생활 회화</b>
-      <span>원어민이 매일 쓰는 표현 600개 · 카페·공항·직장</span>
-      <div class="tags"><i>A1~B2</i><i>상황 대화</i><i>따라 말하기</i></div>
+      <div class="wtxt">
+        <b>실생활 회화</b>
+        <span>원어민이 매일 쓰는 표현 600개 · 카페·공항·직장</span>
+        <div class="tags"><i>A1~B2</i><i>상황 대화</i><i>따라 말하기</i></div>
+      </div>
     </button>
     <div class="gnote" style="margin-top:6px">고르면 10문항 레벨테스트로 딱 맞는 리그를 찾아 드려요 · 건너뛰어도 괜찮아요</div>
   </div>`;
