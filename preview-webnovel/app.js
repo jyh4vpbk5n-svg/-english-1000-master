@@ -35,6 +35,8 @@
     places: [], placeCustom: '',
     chars: [], events: [], customEvents: [],
     twists: [], tones: [], pov: '', len: '', epLen: '', ending: '', motive: '',
+    narr: 'webnovel', end: 'p', narrCustom: '', author: '', authorCustom: '',
+    endMood: '', endMoodCustom: '', theme: '', themeCustom: '',
     voiceDict: [], plan: 0, dirty: false
   };
 
@@ -68,6 +70,15 @@
     S.twists = getArr('twists') || ['신분 반전'];
     S.tones = getArr('tones') || ['달달', '사이다'];
     S.pov = getStr('pov', '1인칭 주인공');
+    S.narr = getStr('narr', 'webnovel');
+    S.end = getStr('end', 'p');
+    S.narrCustom = getStr('narrCustom', '');
+    S.author = getStr('author', '');
+    S.authorCustom = getStr('authorCustom', '');
+    S.endMood = getStr('endMood', '');
+    S.endMoodCustom = getStr('endMoodCustom', '');
+    S.theme = getStr('theme', '');
+    S.themeCustom = getStr('themeCustom', '');
     S.len = getStr('len', '중편 100~300화');
     S.epLen = getStr('epLen', '화당 5~7천 자 (웹소설 표준)');
     S.ending = getStr('ending', '해피엔딩(결혼·가족)');
@@ -167,12 +178,30 @@
   }
 
   /* ══════════ ① 장르 ══════════ */
+  function uiGet(k, d) { try { var v = sessionStorage.getItem('ui.' + k); return v === null ? d : v; } catch (e) { return d; } }
+  function uiSet(k, v) { try { sessionStorage.setItem('ui.' + k, String(v)); } catch (e) {} }
+
   function renderGenres() {
     var box = $('#genreBox');
     box.innerHTML = '';
-    D.genres.forEach(function (g) {
+    var cur = parseInt(uiGet('genreGroup', '0'), 10) || 0;
+    var tabs = el('div', 'subtabs');
+    D.genres.forEach(function (g, i) {
+      var b = el('button', 'subtab' + (cur === i ? ' on' : ''), g.group);
+      b.type = 'button';
+      b.onclick = function () { uiSet('genreGroup', i); renderGenres(); };
+      tabs.appendChild(b);
+    });
+    var allBtn = el('button', 'subtab' + (cur === 99 ? ' on' : ''), '전체');
+    allBtn.type = 'button';
+    allBtn.onclick = function () { uiSet('genreGroup', 99); renderGenres(); };
+    tabs.appendChild(allBtn);
+    box.appendChild(tabs);
+
+    D.genres.forEach(function (g, i) {
+      if (cur !== 99 && cur !== i) return;
       var sec = el('div', 'group');
-      sec.appendChild(el('h3', null, g.group));
+      if (cur === 99) sec.appendChild(el('h3', null, g.group));
       var row = chipsRow(g.items, function (n) { return S.genres.indexOf(n) >= 0; }, function (n) {
         toggle(S.genres, n); putArr('genres', S.genres); touch();
         renderGenres(); renderResult();
@@ -556,11 +585,24 @@
     var box = $('#eventBox'); box.innerHTML = '';
     var custom = S.customEvents.filter(function (x) { return !D.events.some(function (e) { return e.n === x; }); });
     var row = el('div', 'chips');
-    D.events.forEach(function (e) {
+    var allEv = uiGet('eventAll', '0') === '1';
+    var shown = allEv ? D.events : D.events.slice(0, 12);
+    shown.forEach(function (e) {
       var b = chip(e.n, S.events.indexOf(e.n) >= 0);
       b.onclick = function () { toggle(S.events, e.n); putArr('events', S.events); touch(); renderWhat(); renderResult(); };
       row.appendChild(b);
     });
+    // 이미 고른 사건이 접힌 목록에 있으면 함께 보여준다
+    D.events.slice(12).forEach(function (e) {
+      if (allEv || S.events.indexOf(e.n) < 0) return;
+      var b = chip(e.n, true);
+      b.onclick = function () { toggle(S.events, e.n); putArr('events', S.events); touch(); renderWhat(); renderResult(); };
+      row.appendChild(b);
+    });
+    var moreEv = el('button', 'chip add', allEv ? '접기' : '전체 ' + (D.events.length) + '개 보기');
+    moreEv.type = 'button';
+    moreEv.onclick = function () { uiSet('eventAll', allEv ? '0' : '1'); renderWhat(); };
+    row.appendChild(moreEv);
     custom.forEach(function (n) {
       var b = chip(n, S.events.indexOf(n) >= 0, 'custom');
       b.onclick = function () { toggle(S.events, n); putArr('events', S.events); touch(); renderWhat(); renderResult(); };
@@ -604,11 +646,6 @@
       toggle(S.tones, n); putArr('tones', S.tones); touch(); renderHow(); renderResult();
     }));
 
-    var pvBox = $('#povBox'); pvBox.innerHTML = '';
-    pvBox.appendChild(chipsRow(D.povs, function (n) { return S.pov === n; }, function (n) {
-      S.pov = (S.pov === n) ? '' : n; putStr('pov', S.pov); touch(); renderHow(); renderResult();
-    }));
-
     var lnBox = $('#lenBox'); lnBox.innerHTML = '';
     lnBox.appendChild(chipsRow(D.lengths.map(function (l) { return l.n; }), function (n) { return S.len === n; }, function (n) {
       S.len = (S.len === n) ? '' : n; putStr('len', S.len); touch(); renderHow(); renderResult();
@@ -628,9 +665,297 @@
     var en = D.endings.filter(function (x) { return x.n === S.ending; })[0];
     $('#endingHint').textContent = en ? en.note : '';
 
+    var mb = $('#endMoodBox');
+    if (mb) {
+      mb.innerHTML = '';
+      mb.appendChild(chipsRow(D.endMoods.map(function (x) { return x.n; }), function (n) { return S.endMood === n; }, function (n) {
+        S.endMood = (S.endMood === n) ? '' : n; putStr('endMood', S.endMood); touch(); renderHow(); renderResult();
+      }, { custom: function (v) {
+        S.endMoodCustom = v; S.endMood = 'custom'; putStr('endMoodCustom', v); putStr('endMood', 'custom');
+        touch(); renderHow(); renderResult();
+      }, placeholder: '결말 정서 직접 입력 (예: 씁쓸한 웃음)' }));
+      if (S.endMood === 'custom' && S.endMoodCustom) {
+        var cm = chip(S.endMoodCustom + ' ✕', true, 'custom');
+        cm.onclick = function () { S.endMoodCustom = ''; S.endMood = ''; putStr('endMoodCustom', ''); putStr('endMood', ''); renderHow(); renderResult(); };
+        mb.querySelector('.chips').appendChild(cm);
+      }
+      var mh = $('#endMoodHint');
+      if (mh) {
+        var mo = moodObj();
+        mh.textContent = mo ? mo.d + ' — 마지막 장면: ' + mo.line : '결말의 정서를 고르면 1~4안의 마지막 장면 힌트가 달라집니다.';
+      }
+    }
+
+    var tb = $('#themeBox');
+    if (tb) {
+      tb.innerHTML = '';
+      var groups = {};
+      var order = [];
+      D.themes.forEach(function (x) {
+        if (!groups[x.g]) { groups[x.g] = []; order.push(x.g); }
+        groups[x.g].push(x);
+      });
+      var tcur = parseInt(uiGet('themeGroup', '0'), 10) || 0;
+      var ttabs = el('div', 'subtabs');
+      order.forEach(function (g, i) {
+        var b = el('button', 'subtab' + (tcur === i ? ' on' : ''), g);
+        b.type = 'button';
+        b.onclick = function () { uiSet('themeGroup', i); renderHow(); };
+        ttabs.appendChild(b);
+      });
+      tb.appendChild(ttabs);
+      var sel = order[tcur] || order[0];
+      var gs = el('div', 'tgroup');
+      var row = el('div', 'chips');
+      (groups[sel] || []).forEach(function (x) {
+        var b = chip(x.n, S.theme === x.n, 'theme');
+        b.title = x.d;
+        b.onclick = function () {
+          S.theme = (S.theme === x.n) ? '' : x.n; putStr('theme', S.theme); touch(); renderHow(); renderResult();
+        };
+        row.appendChild(b);
+      });
+      gs.appendChild(row);
+      tb.appendChild(gs);
+      var customRow = el('div', 'chips');
+      var addT = el('button', 'chip add', '+ 직접 입력');
+      addT.type = 'button';
+      addT.onclick = function () {
+        openCustom(customRow, addT, function (v) {
+          S.themeCustom = v; S.theme = 'custom'; putStr('themeCustom', v); putStr('theme', 'custom');
+          touch(); renderHow(); renderResult();
+        }, '주제 직접 입력 (예: 아버지가 미안해할 것 같아서)');
+      };
+      customRow.appendChild(addT);
+      if (S.theme === 'custom' && S.themeCustom) {
+        var cm2 = chip(S.themeCustom + ' ✕', true, 'custom');
+        cm2.onclick = function () { S.themeCustom = ''; S.theme = ''; putStr('themeCustom', ''); putStr('theme', ''); renderHow(); renderResult(); };
+        customRow.appendChild(cm2);
+      }
+      tb.appendChild(customRow);
+      var th = $('#themeHint');
+      if (th) {
+        var to = themeObj();
+        th.textContent = to ? '주제 문장: ' + to.line + ' · 갈등 축: ' + to.conflict : '핵심 메시지를 고르면 로그라인 옆에 주제 문장과 갈등 축이 붙습니다.';
+      }
+    }
+
     var m = $('#motive');
     if (document.activeElement !== m) m.value = S.motive;
     $('#motiveCount').textContent = (S.motive || '').length + ' / 60';
+  }
+
+  /* ══════════ 문체 · 어미 · 시점 ══════════ */
+  function narrKey() {
+    var k = S.narr;
+    if (k === 'custom') return 'literary';
+    return k || 'webnovel';
+  }
+  function endIndex() { return { p: 0, l: 1, c: 2, y: 3 }[S.end] || 0; }
+  function narrLabel() {
+    if (S.narr === 'custom') return S.narrCustom || '직접 입력 문체';
+    var o = D.narr.filter(function (x) { return x.key === S.narr; })[0];
+    return o ? o.icon + ' ' + o.n : '속도감 있는 웹소설체';
+  }
+  function endLabel() {
+    var o = D.ends.filter(function (x) { return x.key === S.end; })[0];
+    return o ? o.n : '~했다';
+  }
+  function pred(key, ei) {
+    var a = D.pred[key];
+    if (!a) return '';
+    return a[typeof ei === 'number' ? ei : endIndex()] || a[0];
+  }
+  function moodObj() {
+    if (!S.endMood) return null;
+    if (S.endMood === 'custom') {
+      return { n: S.endMoodCustom || '직접 입력', d: '직접 정한 정서', line: (S.endMoodCustom || '조용한 여운') + ' — 그 정서로 마지막 장면을 닫는다.' };
+    }
+    return D.endMoods.filter(function (x) { return x.n === S.endMood; })[0] || null;
+  }
+  function themeObj() {
+    if (!S.theme) return null;
+    if (S.theme === 'custom') {
+      return { n: S.themeCustom || '직접 입력', d: '직접 정한 주제', line: S.themeCustom || '이 이야기가 남기려는 한 문장', conflict: '주인공이 믿는 것과 세상이 요구하는 것' };
+    }
+    return D.themes.filter(function (x) { return x.n === S.theme; })[0] || null;
+  }
+  function authorObj() {
+    if (!S.author) return null;
+    if (S.author === 'custom') {
+      var fallback = (D.narrClose[narrKey()] || D.narrClose.webnovel);
+      return {
+        id: 'custom', name: S.authorCustom || '내가 고른 작가', works: '',
+        formula: '직접 지정한 작가', style: '—', device: '—',
+        close: fallback, sample: ''
+      };
+    }
+    return D.authors.filter(function (a) { return a.id === S.author; })[0] || null;
+  }
+  function sayOf(c) {
+    if (c && c.voice && D.voiceSay[c.voice]) return D.voiceSay[c.voice];
+    return '여기서 끝낼 생각은 없어요.';
+  }
+  function povSubject(c) {
+    if (S.pov === '1인칭 주인공' || S.pov === '1인칭 관찰자') return '나는';
+    return j(nameOf(c), '은는');
+  }
+  function fillScene(tpl, ctx) {
+    ctx = ctx || {};
+    var c = ctx.char || prot();
+    var p = currentPlace();
+    var placeTxt = ctx.place || placeP();
+    return String(tpl)
+      .replace(/\{TIME\}/g, ctx.time || seasonP() || momentP() || (p ? p.short : '그날'))
+      .replace(/\{PLACE\}/g, placeTxt)
+      .replace(/\{SUBJ\}/g, povSubject(c))
+      .replace(/\{NAME_SUBJ\}/g, j(nameOf(c), '이가'))
+      .replace(/\{NAME_OBJ\}/g, j(nameOf(c), '을를'))
+      .replace(/\{NAME\}/g, nameOf(c))
+      .replace(/\{SAY\}/g, ctx.say || sayOf(c))
+      .replace(/\{EVENT\}/g, eventName())
+      .replace(/\{HOOK\}/g, twistShort() || '아무도 모르는 일')
+      .replace(/\{P:([^}]+)\}/g, function (_, k) { return pred(k); });
+  }
+  function sceneLines(ctx) {
+    ctx = ctx || {};
+    var c = ctx.char || prot();
+    var tpls = D.sceneTpl[narrKey()] || D.sceneTpl.webnovel;
+    var out = tpls.map(function (t) { return fillScene(t, ctx); });
+    if (S.pov === '1인칭 관찰자' && !ctx.noExtra) {
+      out.splice(2, 0, '나는 ' + j(nameOf(c), '을를') + ' 오래 ' + pred('바라보다') + '.');
+    } else if (S.pov === '전지적 작가' && !ctx.noExtra) {
+      var pt = ctx.partner || partner();
+      if (pt) out.push('그러나 ' + j(nameOf(pt), '은는') + ' 그 밤의 일을 아직 ' + (endIndex() === 2 ? '모른다' : endIndex() === 3 ? '몰라요' : '몰랐다') + '.');
+    }
+    var au = authorObj();
+    if (au && !ctx.noAuthor) out.push(au.sample);
+    return out;
+  }
+  function renderNarr() {
+    var nb = $('#narrBox'); nb.innerHTML = '';
+    var items = D.narr.map(function (x) { return x.icon + ' ' + x.n; });
+    nb.appendChild(chipsRow(items, function (n) {
+      var o = D.narr.filter(function (x) { return (x.icon + ' ' + x.n) === n; })[0];
+      return !!o && S.narr === o.key && !(S.narr === 'custom');
+    }, function (n) {
+      var o = D.narr.filter(function (x) { return (x.icon + ' ' + x.n) === n; })[0];
+      if (!o) return;
+      S.narr = (S.narr === o.key) ? '' : o.key;
+      if (S.narr === '') S.narr = 'webnovel';
+      putStr('narr', S.narr); touch(); renderNarr(); renderResult();
+    }, { custom: function (v) {
+      S.narrCustom = v; S.narr = 'custom'; putStr('narrCustom', v); putStr('narr', 'custom');
+      touch(); renderNarr(); renderResult();
+    }, placeholder: '문체 직접 입력 (예: 번역체)' }));
+    if (S.narr === 'custom' && S.narrCustom) {
+      var cc = chip(S.narrCustom + ' ✕', true, 'custom');
+      cc.onclick = function () { S.narrCustom = ''; S.narr = 'webnovel'; putStr('narrCustom', ''); putStr('narr', S.narr); renderNarr(); renderResult(); };
+      nb.querySelector('.chips').appendChild(cc);
+    }
+    $('#narrHint').textContent = S.narr === 'custom'
+      ? '직접 적은 문체는 기본 문학체 결에 얹어 문장을 만듭니다.'
+      : '같은 설정도 문체에 따라 문장이 통째로 달라집니다.';
+
+    var eb = $('#endBox'); eb.innerHTML = '';
+    eb.appendChild(chipsRow(D.ends.map(function (x) { return x.n; }), function (n) {
+      var o = D.ends.filter(function (x) { return x.n === n; })[0];
+      return !!o && S.end === o.key;
+    }, function (n) {
+      var o = D.ends.filter(function (x) { return x.n === n; })[0];
+      if (!o) return;
+      S.end = o.key; putStr('end', S.end); touch(); renderNarr(); renderResult();
+    }));
+
+    // 거장 스타일
+    var ab = $('#authorBox');
+    if (ab) {
+      ab.innerHTML = '';
+      var agroups = {};
+      var aorder = [];
+      D.authors.forEach(function (a) {
+        var g = a.g || '기타';
+        if (!agroups[g]) { agroups[g] = []; aorder.push(g); }
+        agroups[g].push(a);
+      });
+      var acur = parseInt(uiGet('authorGroup', '0'), 10) || 0;
+      var atabs = el('div', 'subtabs');
+      aorder.forEach(function (g, i) {
+        var b = el('button', 'subtab' + (acur === i ? ' on' : ''), g);
+        b.type = 'button';
+        b.onclick = function () { uiSet('authorGroup', i); renderNarr(); };
+        atabs.appendChild(b);
+      });
+      ab.appendChild(atabs);
+      var arow = el('div', 'chips');
+      var list = agroups[aorder[acur]] || [];
+      list.forEach(function (a) {
+        var b = chip(a.name, S.author === a.id, 'author');
+        b.title = a.works + ' — ' + a.formula;
+        b.onclick = function () {
+          S.author = (S.author === a.id) ? '' : a.id;
+          putStr('author', S.author); touch(); renderNarr(); renderResult();
+        };
+        arow.appendChild(b);
+      });
+      var none = chip('없음', !S.author);
+      none.onclick = function () { S.author = ''; putStr('author', ''); touch(); renderNarr(); renderResult(); };
+      arow.appendChild(none);
+
+      var addA = el('button', 'chip add', '+ 직접 입력');
+      addA.type = 'button';
+      addA.onclick = function () {
+        openCustom(arow, addA, function (v) {
+          S.authorCustom = v; S.author = 'custom';
+          putStr('authorCustom', v); putStr('author', 'custom');
+          touch(); renderNarr(); renderResult();
+        }, '작가 이름 직접 입력');
+      };
+      arow.appendChild(addA);
+      ab.appendChild(arow);
+      var cntEl = $('#authorCount');
+      if (cntEl) cntEl.textContent = D.authors.length + '명';
+      var ac = $('#authorCard');
+      if (ac) {
+        ac.innerHTML = '';
+        var au = authorObj();
+        if (au) {
+          ac.className = 'author-card on';
+          var top = el('div', 'ac-top');
+          top.appendChild(el('strong', null, au.name));
+          top.appendChild(el('span', 'ac-works', au.works));
+          ac.appendChild(top);
+          var rows = [['서사 공식', au.formula], ['문체', au.style], ['핵심 장치', au.device]];
+          rows.forEach(function (r) {
+            var line = el('p', 'ac-line');
+            line.appendChild(el('b', null, r[0]));
+            line.appendChild(document.createTextNode(r[1]));
+            ac.appendChild(line);
+          });
+          ac.appendChild(el('p', 'hint', '이 작가의 결은 로그라인 마무리와 장면 맛보기에 함께 얹힙니다.'));
+        } else {
+          ac.className = 'author-card';
+          ac.appendChild(el('p', 'hint', '작가를 고르면 서사 공식·문체·장치가 카드로 표시되고, 1~4안에 그 결이 섞입니다.'));
+        }
+      }
+    }
+
+    // 분량 · 호흡
+    var sb2 = $('#scaleBox');
+    if (sb2) {
+      sb2.innerHTML = '';
+      sb2.appendChild(chipsRow(D.lengths.map(function (x) { return x.n; }), function (n) { return S.len === n; }, function (n) {
+        S.len = (S.len === n) ? '' : n; putStr('len', S.len); touch(); renderNarr(); renderResult();
+      }));
+      var sl = D.lengths.filter(function (x) { return x.n === S.len; })[0];
+      var sh = $('#scaleHint');
+      if (sh) sh.textContent = sl ? sl.density : '분량을 고르면 회차 구성과 갈등 밀도가 함께 바뀝니다.';
+    }
+
+    var pb = $('#povBox'); pb.innerHTML = '';
+    pb.appendChild(chipsRow(D.povs.map(function (x) { return x.n; }), function (n) { return S.pov === n; }, function (n) {
+      S.pov = (S.pov === n) ? '' : n; putStr('pov', S.pov); touch(); renderNarr(); renderResult();
+    }));
   }
 
   /* ══════════ 조합 엔진 ══════════ */
@@ -809,11 +1134,13 @@
     var vs = voiceSentence();
     var motiveLine = S.motive.trim() ? '이유는 단 하나, ' + S.motive.trim() + '.' : '';
 
+    var au = authorObj();
+    var closeLine = au ? au.close[endIndex()] : (D.narrClose[narrKey()] || D.narrClose.webnovel)[endIndex()];
     return [
-      { no: 1, tag: (genreFams().rom ? '정통 사이다 · 로맨스' : '정통 사이다 · 성장'), note: '목표 → 행동 → 장애. 가장 안전하게 읽히는 기본형.', text: p1, fam: plan1Fam, voice: vs, motive: motiveLine },
-      { no: 2, tag: '미스터리 · 긴장', note: '장소의 규칙과 단서 하나로 끌고 가는 형태.', text: p2, fam: plan2Fam, voice: vs, motive: '' },
-      { no: 3, tag: '반전 강조', note: '믿음이 깨지는 순간을 전면에 세운 형태.', text: p3, fam: plan3Fam, voice: vs, motive: motiveLine },
-      { no: 4, tag: '감성 · 여운', note: '상처와 회복, 사람 냄새로 가는 형태.', text: p4, fam: plan4Fam, voice: vs, motive: '' }
+      { no: 1, tag: (genreFams().rom ? '정통 사이다 · 로맨스' : '정통 사이다 · 성장'), note: '목표 → 행동 → 장애. 가장 안전하게 읽히는 기본형.', text: p1, fam: plan1Fam, voice: vs, motive: motiveLine, close: closeLine },
+      { no: 2, tag: '미스터리 · 긴장', note: '장소의 규칙과 단서 하나로 끌고 가는 형태.', text: p2, fam: plan2Fam, voice: vs, motive: '', close: closeLine },
+      { no: 3, tag: '반전 강조', note: '믿음이 깨지는 순간을 전면에 세운 형태.', text: p3, fam: plan3Fam, voice: vs, motive: motiveLine, close: closeLine },
+      { no: 4, tag: '감성 · 여운', note: '상처와 회복, 사람 냄새로 가는 형태.', text: p4, fam: plan4Fam, voice: vs, motive: '', close: closeLine }
     ];
   }
 
@@ -851,9 +1178,12 @@
     if (twistNoun()) bits.push(twistNoun());
     if (S.tones.length) bits.push(S.tones.join('+'));
     setup.textContent = bits.join('  ›  ');
+    renderSummary();
 
     renderIngredients(plans);
     renderTitles();
+    renderScene();
+    renderLastHints();
 
     var f = $('#fmtLine');
     var fbits = [];
@@ -865,8 +1195,152 @@
     var l = D.lengths.filter(function (x) { return x.n === S.len; })[0];
     $('#densityLine').textContent = l ? l.density : '';
 
+    var tline = $('#themeLine');
+    if (tline) {
+      var tobj = themeObj();
+      tline.textContent = tobj ? '주제 — ' + tobj.line + ' (갈등 축: ' + tobj.conflict + ')' : '';
+    }
     $('#motivLine').textContent = S.motive.trim() ? '왜 — ' + S.motive.trim() : '왜 — 주인공이 그 일을 벌이는 이유를 한 줄 적어 두면 1화 대사가 달라집니다.';
+    renderScaleBlock();
     updateDock();
+  }
+
+  function dropItem(kind, value) {
+    switch (kind) {
+      case 'genre': toggle(S.genres, value); putArr('genres', S.genres); touch(); renderGenres(); break;
+      case 'era': S.era = ''; putStr('era', ''); touch(); renderWhen(); break;
+      case 'place': { var p = findPlace(value); if (p) { pickPlace(p.id); return; } break; }
+      case 'char': removeChar(value); return;
+      case 'event': toggle(S.events, value); putArr('events', S.events); touch(); renderWhat(); break;
+      case 'twist': toggle(S.twists, value); putArr('twists', S.twists); touch(); renderHow(); break;
+      case 'tone': toggle(S.tones, value); putArr('tones', S.tones); touch(); renderHow(); break;
+      case 'narr': S.narr = 'webnovel'; putStr('narr', S.narr); touch(); renderNarr(); break;
+      case 'end': S.end = 'p'; putStr('end', S.end); touch(); renderNarr(); break;
+      case 'pov': S.pov = ''; putStr('pov', ''); touch(); renderNarr(); break;
+      case 'author': S.author = ''; putStr('author', ''); touch(); renderNarr(); break;
+      case 'mood': S.endMood = ''; putStr('endMood', ''); touch(); renderHow(); break;
+      case 'theme': S.theme = ''; putStr('theme', ''); touch(); renderHow(); break;
+      case 'scale': S.len = ''; putStr('len', ''); touch(); renderNarr(); break;
+    }
+    renderResult();
+  }
+  function clearSelections() {
+    S.genres = []; S.era = ''; S.eraCustom = ''; S.seasons = []; S.moments = [];
+    S.places = []; S.placeCustom = ''; S.events = []; S.twists = []; S.tones = [];
+    S.pov = ''; S.motive = ''; S.endMood = ''; S.theme = ''; S.len = ''; S.author = '';
+    putArr('genres', S.genres); putStr('era', S.era); putStr('eraCustom', '');
+    putArr('seasons', S.seasons); putArr('moments', S.moments);
+    putArr('places', S.places); putStr('placeCustom', '');
+    putArr('events', S.events); putArr('twists', S.twists); putArr('tones', S.tones);
+    putStr('pov', S.pov); putStr('motive', S.motive); putStr('endMood', ''); putStr('theme', '');
+    putStr('len', ''); putStr('author', ''); putStr('narr', S.narr); putStr('end', S.end);
+    touch(); renderAll();
+  }
+
+  function renderSummary() {
+    var box = $('#selSummary');
+    if (!box) return;
+    box.innerHTML = '';
+    var items = [];
+    S.genres.forEach(function (g) { items.push([g, 'genre', g]); });
+    if (S.era) items.push([S.era.replace(/\(.*\)/, ''), 'era', S.era]);
+    if (S.places.length) items.push([placeP(), 'place', S.places[0]]);
+    S.chars.forEach(function (c) { items.push([nameOf(c), 'char', c.id]); });
+    S.events.slice(0, 3).forEach(function (e) { items.push([e, 'event']); });
+    if (twistNoun()) items.push([twistNoun(), 'twist']);
+    S.tones.forEach(function (t) { items.push([t, 'tone']); });
+    if (S.narr) items.push([narrLabel().replace(/^\S+ /, ''), 'narr']);
+    if (S.end) items.push([endLabel(), 'end']);
+    if (S.pov) items.push([S.pov, 'pov']);
+    var au = authorObj(); if (au) items.push([au.name, 'author']);
+    if (moodObj()) items.push([moodObj().n.replace(/^\S+ /, ''), 'mood']);
+    if (themeObj()) items.push([themeObj().n.replace(/^\S+ /, ''), 'theme']);
+    if (S.len) items.push([S.len, 'scale']);
+    if (!items.length) {
+      box.appendChild(el('span', 'sel-empty', '아직 고른 재료가 없어요'));
+      return;
+    }
+    items.forEach(function (it) {
+      var b = el('span', 'selchip ' + it[1]);
+      b.appendChild(document.createTextNode(it[0]));
+      var x = el('button', 'selx', '×');
+      x.type = 'button';
+      x.setAttribute('aria-label', it[0] + ' 빼기');
+      x.onclick = function () { dropItem(it[1], it[2] === undefined ? it[0] : it[2]); };
+      b.appendChild(x);
+      box.appendChild(b);
+    });
+    var clr = el('button', 'selclear', '전체 비우기');
+    clr.type = 'button';
+    clr.onclick = clearSelections;
+    box.appendChild(clr);
+  }
+
+  function renderScaleBlock() {
+    var line = $('#scaleLine');
+    var arc = $('#arcList');
+    if (!line || !arc) return;
+    var sl = D.lengths.filter(function (x) { return x.n === S.len; })[0];
+    line.textContent = sl ? sl.plan : '분량 미선택 — 단편·중편·장편·대하 중에서 고르면 구성이 함께 제안됩니다.';
+    arc.innerHTML = '';
+    if (sl && sl.n.indexOf('대하') >= 0) {
+      var c = prot();
+      var who = nameOf(c);
+      var pl = placeP();
+      var rows = [
+        ['1부 · 창세', pl + '에서 ' + who + '의 세계가 세워진다. 인물과 땅, 규칙을 먼저 보여준다.'],
+        ['2부 · 확장', '관계와 세력이 넓어진다. 주인공이 처음으로 이기고, 그 대가를 본다.'],
+        ['3부 · 붕괴', '가장 믿던 것이 무너진다. ' + (twistFact() || '오래 숨긴 진실이 드러난다.')],
+        ['4부 · 유산', '다음 세대가 그 선택의 결과를 산다. ' + (toneTail() ? toneTail() + '.' : '')]
+      ];
+      rows.forEach(function (r) {
+        var li = el('li');
+        li.appendChild(el('b', null, r[0]));
+        li.appendChild(document.createTextNode(r[1]));
+        arc.appendChild(li);
+      });
+    } else if (sl && sl.n.indexOf('단편') >= 0) {
+      var li2 = el('li');
+      li2.appendChild(el('b', null, '한 사건'));
+      li2.appendChild(document.createTextNode('핵심 갈등 하나만 남기고, 인물과 사건을 최소로 줄입니다. 첫 문단에서 갈등이 보여야 합니다.'));
+      arc.appendChild(li2);
+    }
+  }
+
+  function renderLastHints() {
+    var lh = $('#lastHints');
+    if (!lh) return;
+    lh.innerHTML = '';
+    var mo = moodObj();
+    if (!mo) return;
+    lh.appendChild(el('h3', 'mini', '마지막 장면 힌트 — ' + mo.n));
+    var pre = ['주인공이 문을 나서며 — ', '규칙이 끝난 뒤 — ', '반전이 지나간 자리에서 — ', '작은 방 안에서 — '];
+    var ol = el('ol', 'arcs');
+    pre.forEach(function (p) {
+      var li = el('li');
+      li.appendChild(el('b', null, '끝'));
+      li.appendChild(document.createTextNode(p + mo.line));
+      ol.appendChild(li);
+    });
+    lh.appendChild(ol);
+  }
+
+  function renderScene() {
+    var box = $('#sceneCard');
+    if (!box) return;
+    box.innerHTML = '';
+    var head = el('div', 'scene-head');
+    head.appendChild(el('h3', null, '첫 장면 맛보기'));
+    var badges = el('div', 'scene-badges');
+    badges.appendChild(el('span', 'sb', narrLabel()));
+    badges.appendChild(el('span', 'sb', endLabel()));
+    badges.appendChild(el('span', 'sb', S.pov || '시점 자유'));
+    head.appendChild(badges);
+    box.appendChild(head);
+    var body = el('div', 'scene-body');
+    sceneLines().forEach(function (t) { body.appendChild(el('p', null, t)); });
+    box.appendChild(body);
+    box.appendChild(el('p', 'hint', '문체·어미·시점을 바꾸면 이 문장이 바로 달라집니다.'));
   }
 
   function planCard(p, i) {
@@ -885,7 +1359,28 @@
 
     var log = el('p', 'logline', p.text);
     card.appendChild(log);
+    if (p.close) card.appendChild(el('p', 'logline-close', p.close));
 
+    var th = themeObj();
+    if (th) card.appendChild(el('p', 'plan-theme', '주제 — ' + th.line));
+    var ref = el('div', 'plan-reflect');
+    ref.appendChild(el('span', 'pr-label', '반영'));
+    var refChips = [];
+    if (twistNoun()) refChips.push([twistNoun(), 'twist', S.twists[0]]);
+    S.tones.forEach(function (t) { refChips.push([t, 'tone', t]); });
+    var au = authorObj(); if (au) refChips.push([au.name, 'author', '']);
+    if (moodObj()) refChips.push([moodObj().n.replace(/^\S+ /, ''), 'mood', '']);
+    if (themeObj()) refChips.push([themeObj().n.replace(/^\S+ /, ''), 'theme', '']);
+    refChips.forEach(function (rc) {
+      var b = el('span', 'refchip');
+      b.appendChild(document.createTextNode(rc[0]));
+      var x = el('button', 'selx', '×');
+      x.type = 'button';
+      x.onclick = function () { dropItem(rc[1], rc[2]); };
+      b.appendChild(x);
+      ref.appendChild(b);
+    });
+    card.appendChild(ref);
     if (p.motive) card.appendChild(el('p', 'plan-motive', p.motive));
     if (p.voice) card.appendChild(el('p', 'voiceline', p.voice));
 
@@ -964,6 +1459,14 @@
       }, 80);
     };
     extra.appendChild(addC); extra.appendChild(addE);
+    var re = el('button', 'chip add', '🔄 다시 뽑기');
+    re.type = 'button';
+    re.onclick = function () {
+      renderResult();
+      var t = document.getElementById('toast');
+      if (t) { t.textContent = '지금 재료로 다시 조합했어요'; t.classList.add('on'); clearTimeout(window.__toastT); window.__toastT = setTimeout(function () { t.classList.remove('on'); }, 1600); }
+    };
+    extra.appendChild(re);
     box.appendChild(extra);
   }
 
@@ -1084,7 +1587,7 @@
 
   /* ══════════ 처음 화면 ══════════ */
   function renderAll() {
-    renderGenres(); renderWhen(); renderWhere(); renderWho(); renderWhat(); renderHow(); renderResult(); renderNotes();
+    renderGenres(); renderWhen(); renderWhere(); renderWho(); renderWhat(); renderHow(); renderNarr(); renderResult(); renderNotes();
     updateDock();
   }
   function updateDock() {
@@ -1111,6 +1614,32 @@
     putStr('pov', S.pov); putStr('len', S.len); putStr('epLen', S.epLen);
     putStr('ending', S.ending); putStr('motive', S.motive);
     putArr('voiceDict', S.voiceDict); putStr('plan', String(S.plan));
+  };
+
+  function addCastMember(name, job, role) {
+    var max = 0;
+    S.chars.forEach(function (c) { max = Math.max(max, parseInt(c.id, 10) || 0); });
+    var c = { id: String(max + 1), role: role || '조력자', name: name || '', pers: [], job: job || '', voice: '' };
+    S.chars.push(c);
+    saveAllChars(); touch(); renderWho(); renderResult();
+  }
+
+  window.WNAPI = {
+    S: S, D: D, j: j, el: el, chip: chip, chipsRow: chipsRow,
+    nameOf: nameOf, prot: prot, partner: partner, addChar: addChar,
+    placeP: placeP, sceneP: sceneP, currentPlace: currentPlace, eventName: eventName,
+    twistShort: twistShort, lossOf: lossOf, seasonP: seasonP, momentP: momentP,
+    pred: pred, fillScene: fillScene, sceneLines: sceneLines, narrKey: narrKey, endIndex: endIndex,
+    authorObj: authorObj, moodObj: moodObj, themeObj: themeObj, addCastMember: addCastMember, renderNarr: renderNarr,
+    putStr: putStr, putArr: putArr, getStr: getStr, getArr: getArr, touch: touch,
+    renderResult: renderResult, renderAll: renderAll, findPlace: findPlace, renderSummary: renderSummary,
+    talk: function (msg) {
+      var t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg; t.classList.add('on');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(function () { t.classList.remove('on'); }, 1800);
+    }
   };
 
   document.addEventListener('DOMContentLoaded', function () {

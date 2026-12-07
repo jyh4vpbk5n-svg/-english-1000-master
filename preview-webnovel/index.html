@@ -14,7 +14,7 @@
   <header class="hero">
     <div class="hero-in">
       <span class="seal" aria-hidden="true">원고</span>
-      <p class="eyebrow">작가의 작업실 · 인기작 30편에서 뽑은 재료</p>
+      <p class="eyebrow">작가의 작업실 · 인기작 30편 + 거장 29인</p>
       <h1>장르 웹소설<br><span>메이커</span></h1>
       <p class="lede">육하원칙으로 설정을 조립하면 1안~4안 로그라인과 기승전결 뼈대가 바로 나옵니다. 마음에 안 드는 재료는 빼고, 필요한 인물과 사건은 더하세요.</p>
       <nav class="jump" aria-label="바로 가기">
@@ -24,12 +24,23 @@
         <a href="#s-who">누가</a>
         <a href="#s-what">무엇을</a>
         <a href="#s-how">어떻게</a>
+        <a href="#s-narr">문체</a>
         <a href="#s-result">결과</a>
         <a href="#s-note">노트</a>
       </nav>
+      <div class="tabs" role="tablist" aria-label="모드">
+        <button class="tabbtn on" type="button" data-go="main" role="tab" aria-selected="true">육하원칙 조합</button>
+        <button class="tabbtn" type="button" data-go="hist" role="tab" aria-selected="false">📜 역사 인물 팩션</button>
+      </div>
     </div>
   </header>
 
+  <!-- ══════════ 탭 1 : 육하원칙 ══════════ -->
+  <div id="tab-main">
+  <div class="summary-bar">
+    <span class="sb-label">내 조합</span>
+    <div id="selSummary" class="selrow" aria-live="polite"></div>
+  </div>
   <main>
 
     <!-- ① 장르 -->
@@ -115,7 +126,7 @@
         <span class="no">⑥</span>
         <div class="sec-title">
           <h2>어떻게 &amp; 왜</h2>
-          <p>반전 · 톤 · 시점 · 화수 · 엔딩, 그리고 주인공이 그 일을 벌이는 이유.</p>
+          <p>반전 · 톤 · 화당 분량 · 엔딩, 그리고 주인공이 그 일을 벌이는 이유.</p>
         </div>
       </header>
 
@@ -126,13 +137,6 @@
       <h3 class="mini">문체 · 분위기 톤 <em>2개까지</em></h3>
       <div id="toneBox"></div>
 
-      <h3 class="mini">서술 시점</h3>
-      <div id="povBox"></div>
-
-      <h3 class="mini">화수</h3>
-      <div id="lenBox"></div>
-      <p id="lenHint" class="hint"></p>
-
       <h3 class="mini">화당 분량</h3>
       <div id="epLenBox"></div>
 
@@ -140,18 +144,55 @@
       <div id="endingBox"></div>
       <p id="endingHint" class="hint"></p>
 
+      <h3 class="mini">결말의 정서 · 여운</h3>
+      <div id="endMoodBox"></div>
+      <p id="endMoodHint" class="hint"></p>
+
+      <h3 class="mini">핵심 메시지 · 주제의식</h3>
+      <div id="themeBox"></div>
+      <p id="themeHint" class="hint"></p>
+
       <h3 class="mini">왜 — 주인공의 동기 <em>한 줄</em></h3>
       <textarea id="motive" maxlength="60" rows="2" placeholder="예: 버려진 자리에서 다시 서고 싶어서 / 잃은 동생의 이름을 지우기 위해"></textarea>
       <p class="hint"><span id="motiveCount">0 / 60</span></p>
     </section>
 
-    <!-- ⑦ 결과 -->
-    <section id="s-result" class="sec result">
+    <!-- ⑦ 문체 · 어미 · 시점 · 거장 -->
+    <section id="s-narr" class="sec">
       <header class="sec-head">
         <span class="no">⑦</span>
         <div class="sec-title">
+          <h2>문체 · 어미 · 시점</h2>
+          <p>같은 설정도 문체·어미·시점·거장 스타일에 따라 문장이 통째로 달라집니다.</p>
+        </div>
+      </header>
+
+      <h3 class="mini">작품 서술 문체</h3>
+      <div id="narrBox"></div>
+      <p id="narrHint" class="hint"></p>
+
+      <h3 class="mini">서술 어미</h3>
+      <div id="endBox"></div>
+
+      <h3 class="mini">서술 시점</h3>
+      <div id="povBox"></div>
+
+      <h3 class="mini">✨ 거장 · 히트작가 스타일 <em id="authorCount"></em></h3>
+      <div id="authorBox"></div>
+      <div id="authorCard" class="author-card"></div>
+
+      <h3 class="mini">분량 · 호흡</h3>
+      <div id="scaleBox"></div>
+      <p id="scaleHint" class="hint"></p>
+    </section>
+
+    <!-- ⑧ 결과 -->
+    <section id="s-result" class="sec result">
+      <header class="sec-head">
+        <span class="no">⑧</span>
+        <div class="sec-title">
           <h2>조합 결과</h2>
-          <p>1안~4안과 기승전결 뼈대. 재료의 ✕를 누르면 바로 다시 조합됩니다.</p>
+          <p>1안~4안 + 기승전결 + 첫 장면 맛보기. 재료의 ✕를 누르면 바로 다시 조합됩니다.</p>
         </div>
       </header>
 
@@ -161,6 +202,9 @@
 
       <div id="planList" class="plans"></div>
 
+      <div id="sceneCard" class="scene-card"></div>
+      <div id="lastHints" class="last-hints"></div>
+
       <div class="titles-wrap">
         <h3 class="mini">제목 후보 <em>눌러서 저장 제목으로</em></h3>
         <div id="titles" class="titles"></div>
@@ -169,6 +213,9 @@
       <div class="meta-block">
         <p id="fmtLine" class="fmtline"></p>
         <p id="densityLine" class="hint"></p>
+        <p id="scaleLine" class="fmtline"></p>
+        <ol id="arcList" class="arcs"></ol>
+        <p id="themeLine" class="fmtline"></p>
         <p id="motivLine" class="fmtline"></p>
       </div>
 
@@ -198,10 +245,90 @@
     </section>
 
   </main>
+  </div>
+
+  <!-- ══════════ 탭 2 : 역사 인물 팩션 ══════════ -->
+  <div id="tab-hist" hidden>
+  <main>
+    <section class="sec" id="s-hist-pick">
+      <header class="sec-head">
+        <span class="no">①</span>
+        <div class="sec-title">
+          <h2>역사 인물</h2>
+          <p>실존 인물의 연대기에서 빈칸을 찾아, 그 자리에 소설의 장면을 끼워 넣습니다.</p>
+        </div>
+      </header>
+      <div id="figBox"></div>
+      <div id="figIntro" class="fig-intro"></div>
+    </section>
+
+    <section class="sec">
+      <header class="sec-head">
+        <span class="no">②</span>
+        <div class="sec-title">
+          <h2>연대기 · 사건</h2>
+          <p>연도순 카드. 마음에 드는 틈새를 골라 장면을 끼워 넣으세요.</p>
+        </div>
+      </header>
+      <p id="gapNote" class="summary"></p>
+      <div id="figTimeline"></div>
+    </section>
+
+    <section class="sec">
+      <header class="sec-head">
+        <span class="no">③</span>
+        <div class="sec-title">
+          <h2>인물 관계도</h2>
+          <p>주인공을 가운데 두고 실존 주변 인물을 배치했습니다. 필요한 사람은 인물 카드로 담을 수 있어요.</p>
+        </div>
+      </header>
+      <div id="figPeople"></div>
+    </section>
+
+    <section class="sec">
+      <header class="sec-head">
+        <span class="no">④</span>
+        <div class="sec-title">
+          <h2>팩션 방식 · 톤</h2>
+          <p>실존 사건에 어떤 상상의 문을 열지 고릅니다.</p>
+        </div>
+      </header>
+      <h3 class="mini">방식</h3>
+      <div id="modeBox"></div>
+      <h3 class="mini">톤</h3>
+      <div id="ftoneBox"></div>
+      <p class="hint">문체·어미·시점은 [육하원칙] 탭의 ⑦ 문체 설정이 그대로 적용됩니다.</p>
+    </section>
+
+    <section class="sec result" id="s-faction">
+      <header class="sec-head">
+        <span class="no">⑤</span>
+        <div class="sec-title">
+          <h2>팩션 결과</h2>
+          <p>1안~4안 로그라인 · 장면 설계 · 첫 장면 맛보기.</p>
+        </div>
+      </header>
+      <div id="factionPlans" class="plans"></div>
+      <div id="factionScene" class="scene-card"></div>
+
+      <div class="save-row">
+        <button id="fSaveBtn" class="btn" type="button">이 팩션 저장</button>
+      </div>
+
+      <a class="ask" href="prompt:역사 인물 팩션 탭에 저장한 인물과 연대기로 1안~4안 팩션 줄거리와 첫 장면을 써 줘">
+        <strong>아찌에게 부탁하기</strong>
+        <span>이 인물·연대기로 팩션 줄거리와 첫 장면을 써 달라고 보내기</span>
+      </a>
+
+      <h3 class="mini">팩션 노트</h3>
+      <div id="factionNotes" class="notelist"></div>
+    </section>
+  </main>
+  </div>
 
   <footer class="foot">
     <p>설정은 이 화면에 자동 저장됩니다. 앱을 닫았다 열어도 그대로예요.</p>
-    <p class="small">재료: 네이버 시리즈 · 카카오페이지 · 문피아 · 리디 상위작 30편 분석 (2026-12)</p>
+    <p class="small">재료: 네이버 시리즈 · 카카오페이지 · 문피아 · 리디 상위작 30편 분석(2026-12) · 역사 인물 연대기는 한국어 위키백과 공개 서술 요약</p>
   </footer>
 
 </div>
@@ -211,7 +338,11 @@
   <button id="goResult" type="button">1~4안 보기</button>
 </div>
 
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
 <script src="data.js"></script>
+<script src="data-history.js"></script>
 <script src="app.js"></script>
+<script src="history.js"></script>
 </body>
 </html>
