@@ -404,7 +404,7 @@
 
   function openPassage(p, verse) {
     if (narr.playing || narr.paused) narrStop(true);
-    if (state.passage) flushDraft();
+    if (state.passage) { flushDraft(); saveDeepNow(); }
     if (ink.ready) inkSaveNow();   // 장을 옮기기 전에 지금 장의 필기를 먼저 저장
     state.passage = p;
     state.marks = LS.get(KEY + 'marks.' + p.id, {});
@@ -4019,7 +4019,8 @@
           if (row[0] === rg[0]) { txt = (row[2] || row[1] || '').slice(0, 26); break; }
         }
         return '<div class="para-row">' +
-          '<button type="button" class="para-ref" data-gov="' + rg[0] + '">' + rg[0] + '–' + rg[1] + '절</button>' +
+          '<button type="button" class="para-ref" data-gov="' + rg[0] + '">' +
+          (rg[0] === rg[1] ? rg[0] + '절' : rg[0] + '–' + rg[1] + '절') + '</button>' +
           '<input class="para-tx" type="text" data-para="' + i + '" value="' + esc(state.deep.para[i] || '') + '" placeholder="이 문단의 제목">' +
           '<span class="para-prev">' + esc(txt) + '…</span></div>';
       }).join('') +
@@ -4554,6 +4555,14 @@
         b.addEventListener('click', function () { narrSetRate(+b.dataset.rate); });
       });
     }
+    var nMore = $('#btnNarrMore');
+    if (nMore) nMore.addEventListener('click', function () {
+      var r2 = $('#narrRow2');
+      if (!r2) return;
+      var folded = r2.classList.toggle('folded');
+      nMore.setAttribute('aria-expanded', folded ? 'false' : 'true');
+      nMore.textContent = folded ? '목소리 · 속도 ▾' : '목소리 · 속도 ▴';
+    });
     var nVoice = $('#narrVoice');
     if (nVoice) {
       $$('button[data-voice]', nVoice).forEach(function (b) {

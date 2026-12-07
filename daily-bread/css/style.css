@@ -1399,3 +1399,8 @@ body.mode-deep .db-head>b{color:#4a3f2c}
   .done-stats{grid-template-columns:repeat(2,1fr)}
   .xref-text{font-size:11.5px}
 }
+
+/* ---------- 낭독 목소리·속도 접기 ---------- */
+.narr-row2.folded{display:none!important}
+.nbtn.ghost{border-style:dashed;color:#7a715f;background:transparent}
+.nbtn.ghost[aria-expanded="true"]{border-style:solid;background:rgba(217,203,174,.35)}
