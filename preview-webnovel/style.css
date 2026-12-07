@@ -13,6 +13,7 @@
   --chip-on-bg:#f5ddd7;
   --chip-on-fg:#7a1f30;
   --gold:#a88444;
+  --on-accent:#ffffff;
   --grid:rgba(140,42,58,.07);
   --shadow:0 1px 0 rgba(90,60,30,.06), 0 8px 24px -18px rgba(60,35,15,.5);
   --radius:14px;
@@ -33,6 +34,7 @@
     --chip-on-bg:#3a2227;
     --chip-on-fg:#f6c9cd;
     --gold:#c19a5c;
+    --on-accent:#1a1210;
     --grid:rgba(229,142,151,.09);
     --shadow:0 1px 0 rgba(0,0,0,.4), 0 10px 30px -20px rgba(0,0,0,.9);
   }
@@ -185,7 +187,7 @@ h3.mini em{ font-style:normal; font-weight:400; color:var(--ink-3); font-size:11
 .mini-ok, .mini-no{
   font-family:inherit; font-size:12.5px; border-radius:8px; padding:7px 10px; cursor:pointer;
 }
-.mini-ok{ background:var(--accent); color:#fff; border:1px solid var(--accent); }
+.mini-ok{ background:var(--accent); color:var(--on-accent); border:1px solid var(--accent); }
 .mini-no{ background:transparent; color:var(--ink-3); border:1px solid var(--line); }
 
 .wideInput{
@@ -358,7 +360,7 @@ textarea#motive:focus{ outline:none; border-color:var(--accent); }
 .tab{
   flex:0 0 auto;
   font-family:'Hahmlet', serif; font-size:12.5px; font-weight:700;
-  color:#fff; background:var(--accent);
+  color:var(--on-accent); background:var(--accent);
   border-radius:6px 6px 6px 0; padding:3px 8px;
 }
 .plan-hw{ flex:1; min-width:0; }
@@ -427,7 +429,7 @@ textarea#motive:focus{ outline:none; border-color:var(--accent); }
 .save-row input:focus{ outline:none; border-color:var(--accent); }
 .btn{
   flex:0 0 auto;
-  font-family:inherit; font-size:13.5px; font-weight:600; color:#fff;
+  font-family:inherit; font-size:13.5px; font-weight:600; color:var(--on-accent);
   background:var(--accent); border:1px solid var(--accent);
   border-radius:11px; padding:11px 15px; cursor:pointer;
 }
@@ -490,7 +492,7 @@ textarea#motive:focus{ outline:none; border-color:var(--accent); }
 }
 .dock span{ font-size:12.5px; color:var(--ink-3); }
 .dock button{
-  font-family:inherit; font-size:14px; font-weight:600; color:#fff;
+  font-family:inherit; font-size:14px; font-weight:600; color:var(--on-accent);
   background:var(--accent); border:none; border-radius:999px;
   padding:11px 20px; cursor:pointer;
 }
