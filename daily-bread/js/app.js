@@ -1346,6 +1346,22 @@
       a.addEventListener('timeupdate', function () { if (narr.seg && narr.seg.lang === k) narrTick(); });
       a.addEventListener('seeking', function () { posReset(a.currentTime); });
       a.addEventListener('waiting', function () { posReset(a.currentTime); });
+      /* 전화 수신·오디오 세션 회수 등으로 요소가 저절로 멈추면
+         '읽는 중'만 띄운 채 소리가 없는 상태를 두지 않는다. */
+      a.addEventListener('pause', function () {
+        if (narr.mode !== 'audio' || !narr.playing || narr.paused) return;
+        if (!narr.seg || narr.seg.lang !== k) return;
+        setTimeout(function () {
+          if (narr.playing && !narr.paused && narr.seg && narr.seg.lang === k &&
+              a.paused && !a.seeking && a.readyState >= 3) {
+            narr.playing = false;
+            narr.paused = true;
+            narrTimerStop();
+            updateNarrUI();
+            toast('낭독이 멈췄어요. ▶ 이어 듣기를 눌러 주세요.');
+          }
+        }, 500);
+      });
       a.addEventListener('error', function () {
         if (narr.mode === 'audio' && narr.seg && narr.seg.lang === k && (narr.playing || narr.paused)) {
           var v = narr.seg.v;
