@@ -1043,3 +1043,8 @@ body.inking .reader.bible-page .verse{transition:none}
 .sheet-back:active{transform:translateY(1px);background:rgba(200,226,172,.6)}
 .sheet-head > div{flex:1 1 auto;min-width:0}
 @media (max-width:360px){ .sheet-back{padding:9px 9px;font-size:11px} }
+
+/* ---------- 한국어 본문 성경 핵심어 ---------- */
+.kw{cursor:pointer;border-bottom:1px dotted rgba(176,139,87,.65);border-radius:3px;padding:0 1px;transition:background .12s}
+.kw:active{background:rgba(249,227,154,.55)}
+.reader.bible-page .ko .kw{color:#4a3c25}

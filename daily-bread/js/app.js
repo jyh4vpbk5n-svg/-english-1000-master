@@ -547,7 +547,7 @@
       out.push('<div class="verse" data-v="' + n + '" id="v' + n + '">');
       out.push('<button class="vnum" data-v="' + n + '" aria-label="' + n + '절">' + n + '</button>');
       out.push('<div class="vbody">');
-      if (ko) out.push('<p class="ko">' + esc(ko) + '</p>');
+      if (ko) out.push('<p class="ko">' + renderKorean(ko, n) + '</p>');
       if (en) out.push('<p class="en">' + renderEnglish(en, n) + '</p>');
       else out.push('<p class="en missing">영어 본문이 없습니다.</p>');
       out.push('</div>');
@@ -2154,6 +2154,103 @@
     return null;
   }
 
+  /* ---------- 한국어 본문의 성경 핵심어 ---------- */
+  var KO_SEM = null;
+  var KO_ALIAS = {
+    '천국': 'heaven', '복': 'blessed', '기업': 'inherit', '유업': 'inherit',
+    '성령': 'spirit', '궁창': 'firmament', '언약': 'covenant', '은혜': 'grace',
+    '믿음': 'faith', '사랑': 'love', '화평': 'peace', '평화': 'peace', '평강': 'peace',
+    '긍휼': 'mercy', '자비': 'mercy', '소금': 'salt', '율법': 'law', '죄': 'sin',
+    '회개': 'repent', '복음': 'gospel', '영광': 'glory', '거룩': 'holy', '예배': 'worship',
+    '용서': 'forgive', '보물': 'treasure', '마음': 'heart', '생명': 'life',
+    '사망': 'death', '죽음': 'death', '부활': 'resurrection', '구원': 'salvation',
+    '구주': 'salvation', '진리': 'truth', '말씀': 'word', '육신': 'flesh', '세상': 'world',
+    '피': 'blood', '십자가': 'cross', '제자': 'disciple', '선지자': 'prophet',
+    '천사': 'angel', '광야': 'wilderness', '떡': 'bread', '양식': 'bread', '물': 'water',
+    '목자': 'shepherd', '포도나무': 'vine', '이름': 'name', '두려움': 'fear',
+    '경외': 'fear', '소망': 'hope', '기쁨': 'joy', '지혜': 'wisdom', '영혼': 'soul',
+    '이웃': 'neighbor', '원수': 'enemy', '약속': 'promise', '씨': 'seed', '후손': 'seed',
+    '안식': 'rest', '쉼': 'rest', '축복': 'blessing', '찬양': 'praise', '방언': 'tongue',
+    '예루살렘': 'jerusalem', '바벨론': 'babylon', '우상': 'idol', '제사': 'sacrifice',
+    '기도': 'pray', '어둠': 'darkness', '혼돈': 'darkness', '의': 'righteousness'
+  };
+  var KO_PART_RE = /^(이|가|을|를|은|는|에|의|로|으로|에서|에게|에게서|에서도|도|만|과|와|께|께서|보다|처럼|까지|부터|이나|나|이란|란|이며|며|이라|라|이요|요|이다|입니다|입니까|인|들|이여|여)*$/;
+
+  function koSemIndex() {
+    if (KO_SEM) return KO_SEM;
+    var idx = {};
+    Object.keys(SEM).forEach(function (k) {
+      var e = SEM[k] || {};
+      String(e.ko || '').split(/[·,/]/).forEach(function (part) {
+        var w = part.trim();
+        if (w && w.length <= 6 && !/\s/.test(w)) idx[w] = k;
+      });
+    });
+    Object.keys(KO_ALIAS).forEach(function (w) { if (SEM[KO_ALIAS[w]]) idx[w] = KO_ALIAS[w]; });
+    KO_SEM = idx;
+    return idx;
+  }
+
+  function koKeyOfToken(tok) {
+    var idx = koSemIndex();
+    var max = Math.min(6, tok.length);
+    for (var len = max; len >= 1; len--) {
+      var head = tok.slice(0, len);
+      var key = idx[head];
+      if (!key) continue;
+      var rest = tok.slice(len);
+      if (!rest || KO_PART_RE.test(rest)) return { kw: head, key: key };
+    }
+    return null;
+  }
+
+  function renderKorean(text, v) {
+    var parts = String(text || '').split(/(\s+|[.,·;:!?"'“”‘’()\[\]—–…]+)/);
+    return parts.map(function (tok) {
+      if (!tok) return '';
+      if (/^\s+$/.test(tok) || /^[.,·;:!?"'“”‘’()\[\]—–…]+$/.test(tok)) return esc(tok);
+      var hit = koKeyOfToken(tok);
+      if (!hit) return esc(tok);
+      return '<span class="kw" data-sem="' + esc(hit.key) + '" data-v="' + v + '" role="button" tabindex="0">' + esc(hit.kw) + '</span>' + esc(tok.slice(hit.kw.length));
+    }).join('');
+  }
+
+  function koHere(e, v) {
+    var pid = state.passage && state.passage.id;
+    var here = '';
+    if (e.v) here = e.v[pid + ':' + v] || '';
+    if (!here && e.here) here = e.here[pid] || e.here[pid + ':' + v] || '';
+    return here;
+  }
+
+  function openKoreanWord(key, v) {
+    var e = SEM[key];
+    if (!e) return;
+    currentWordKey = null;
+    $('#wWord').textContent = String(e.ko || key).split('·')[0].trim();
+    $('#wPos').textContent = '성경 핵심어';
+    var mean = $('#wMean');
+    mean.textContent = e.ko || '';
+    mean.hidden = false;
+    $('#wNote').hidden = true;
+    $('#wPhrase').hidden = true;
+    $('#wPhrase').innerHTML = '';
+    $('#wLemma').hidden = true;
+    $('#wMapRow').hidden = true;
+    $$('.speak-row').forEach(function (x) { x.style.display = 'none'; });
+    $$('.mark-row').forEach(function (x) { x.style.display = 'none'; });
+    var here = koHere(e, v);
+    var html = '<div class="sb-head">📖 성경적 의미</div>';
+    html += '<div class="sb-ko">' + esc(e.ko || key) + '</div>';
+    html += '<div>' + esc(e.s || '') + '</div>';
+    if (here) html += '<div class="sb-here"><b>이 장에서는</b> ' + esc(here) + '</div>';
+    html += '<div class="phrase-others"><button type="button" class="po-chip" data-gram="' + v + '">🔤 이 절 문법 풀이</button></div>';
+    var sb = $('#wSem');
+    sb.innerHTML = html;
+    sb.hidden = false;
+    openSheet('wordSheet');
+  }
+
   function renderWordStudy(key) {
     var parts = String(key || '').split(':');
     if (parts.length < 2) return;
@@ -2297,6 +2394,8 @@
     var mapRow = $('#wMapRow');
     mapRow.hidden = !u.placeId;
 
+    $$('.speak-row').forEach(function (x) { x.style.display = ''; });
+    $$('.mark-row').forEach(function (x) { x.style.display = ''; });
     buildWordMarks(key);
     renderWordStudy(key);
     openSheet('wordSheet');
@@ -3654,6 +3753,13 @@
     }
 
     /* 단어 시트 안의 표현 칩 · 문법 풀이 */
+    var semBox = $('#wSem');
+    if (semBox) {
+      semBox.addEventListener('click', function (e) {
+        var gb = e.target.closest('[data-gram]');
+        if (gb) openGram(+gb.dataset.gram);
+      });
+    }
     var phBox = $('#wPhrase');
     if (phBox) {
       phBox.addEventListener('click', function (e) {
@@ -3712,6 +3818,8 @@
         loadChapter(state.passage.bookNr, state.passage.chapter + (+nav.dataset.chnav), null);
         return;
       }
+      var kw = e.target.closest('.kw');
+      if (kw) { openKoreanWord(kw.dataset.sem, +kw.dataset.v); return; }
       var gramBtn = e.target.closest('.vgram');
       if (gramBtn) { openGram(+gramBtn.dataset.v); return; }
       var cardBtn = e.target.closest('.vcard');
