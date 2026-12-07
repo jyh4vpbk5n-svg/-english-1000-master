@@ -2444,16 +2444,11 @@ function placeExclaim(el){
     const r = av.getBoundingClientRect();
     const vw = window.innerWidth || 360, vh = window.innerHeight || 640;
     const w = el.offsetWidth || 180, h = el.offsetHeight || 60;
-    /* 머리 옆에 둘 자리가 있으면 옆에, 없으면 머리 위에 */
-    if (vw - r.right > w + 14 && r.right > vw * 0.5 - 40){
-      el.style.left = Math.min(vw - w / 2 - 8, r.right + 12 + w / 2) + "px";
-      el.style.top = Math.max(70, r.top + 14) + "px";
-      return;
-    }
+    /* 캐릭터 머리 위에, 살짝 오른쪽으로 */
     let left = r.left + r.width / 2 + 10;
     left = Math.max(w / 2 + 8, Math.min(vw - w / 2 - 8, left));
     let top = r.top - h - 8;
-    if (top < 70) top = Math.min(r.bottom + 8, vh - h - 10);
+    if (top < 70) top = Math.min(r.top + 18, vh - h - 10);
     el.style.left = left + "px";
     el.style.top = top + "px";
   }catch(e){}
