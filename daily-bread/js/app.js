@@ -2226,6 +2226,9 @@
     }).join('');
   }
 
+  /* debug hook (임시) */
+  window.__dbDebug = { renderKorean: renderKorean, koKeyOfToken: koKeyOfToken, koSemIndex: koSemIndex };
+
   function koHere(e, v) {
     var pid = state.passage && state.passage.id;
     var here = '';
