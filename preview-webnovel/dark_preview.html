@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>장르 웹소설 메이커</title>
+<link rel="stylesheet" href="style.css?v=1796659898">
+<style>:root{
+    --paper:#161210;
+    --paper-2:#1d1815;
+    --card:#211b17;
+    --ink:#f2e8da;
+    --ink-2:#c3b3a2;
+    --ink-3:#94836f;
+    --line:#3b3028;
+    --line-soft:#2e251f;
+    --accent:#e58e97;
+    --accent-2:#f0aab0;
+    --chip-on-bg:#3a2227;
+    --chip-on-fg:#f6c9cd;
+    --gold:#c19a5c;
+    --grid:rgba(229,142,151,.09);
+    --shadow:0 1px 0 rgba(0,0,0,.4), 0 10px 30px -20px rgba(0,0,0,.9);
+  } html{color-scheme:dark}</style>
+</head>
+<body>
+
+<div class="paper">
+
+  <header class="hero">
+    <div class="hero-in">
+      <span class="seal" aria-hidden="true">원고</span>
+      <p class="eyebrow">작가의 작업실 · 인기작 30편에서 뽑은 재료</p>
+      <h1>장르 웹소설<br><span>메이커</span></h1>
+      <p class="lede">육하원칙으로 설정을 조립하면 1안~4안 로그라인과 기승전결 뼈대가 바로 나옵니다. 마음에 안 드는 재료는 빼고, 필요한 인물과 사건은 더하세요.</p>
+      <nav class="jump" aria-label="바로 가기">
+        <a href="#s-genre">장르</a>
+        <a href="#s-when">언제</a>
+        <a href="#s-where">어디서</a>
+        <a href="#s-who">누가</a>
+        <a href="#s-what">무엇을</a>
+        <a href="#s-how">어떻게</a>
+        <a href="#s-result">결과</a>
+        <a href="#s-note">노트</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ① 장르 -->
+    <section id="s-genre" class="sec">
+      <header class="sec-head">
+        <span class="no">①</span>
+        <div class="sec-title">
+          <h2>장르</h2>
+          <p>41개. 하나만 골라도 되고, 두세 개를 섞으면 더 개성이 납니다.</p>
+        </div>
+        <span class="badge" id="genreCount"></span>
+      </header>
+      <div id="genreBox" class="groups"></div>
+      <p id="genreHint" class="hint"></p>
+      <p id="genreSummary" class="summary"></p>
+    </section>
+
+    <!-- ② 언제 -->
+    <section id="s-when" class="sec">
+      <header class="sec-head">
+        <span class="no">②</span>
+        <div class="sec-title">
+          <h2>언제</h2>
+          <p>시대 · 계절 · 시간대. 계절 하나가 장면의 온도를 바꿉니다.</p>
+        </div>
+      </header>
+      <h3 class="mini">시대</h3>
+      <div id="eraBox"></div>
+      <h3 class="mini">계절 <em>2개까지</em></h3>
+      <div id="seasonBox"></div>
+      <h3 class="mini">시간대 · 날씨 <em>2개까지</em></h3>
+      <div id="momentBox"></div>
+      <p id="whenLine" class="summary"></p>
+    </section>
+
+    <!-- ③ 어디서 -->
+    <section id="s-where" class="sec">
+      <header class="sec-head">
+        <span class="no">③</span>
+        <div class="sec-title">
+          <h2>어디서</h2>
+          <p>도시를 누르면 기후 · 거리 · 밤 풍경 · 사건 후보가 펼쳐집니다. 2곳까지.</p>
+        </div>
+      </header>
+      <h3 class="mini">실제 도시</h3>
+      <div id="realPlaceBox"></div>
+      <h3 class="mini">가상 무대</h3>
+      <div id="virtPlaceBox"></div>
+      <div id="placeCustomBox" class="custom-place"></div>
+      <div id="placeCards" class="placecards"></div>
+    </section>
+
+    <!-- ④ 누가 -->
+    <section id="s-who" class="sec">
+      <header class="sec-head">
+        <span class="no">④</span>
+        <div class="sec-title">
+          <h2>누가</h2>
+          <p>역할 · 성격 · 직업 · 말투. 말투는 직접 만든 것도 저장돼 다음 카드에서 다시 씁니다.</p>
+        </div>
+      </header>
+      <div id="charBox" class="charcards"></div>
+      <button id="addCharBtn" class="addbtn" type="button">+ 인물 카드 추가</button>
+    </section>
+
+    <!-- ⑤ 무엇을 -->
+    <section id="s-what" class="sec">
+      <header class="sec-head">
+        <span class="no">⑤</span>
+        <div class="sec-title">
+          <h2>무엇을</h2>
+          <p>핵심 사건. 1~3개가 로그라인을 가장 또렷하게 만듭니다.</p>
+        </div>
+        <span class="badge" id="eventCount"></span>
+      </header>
+      <div id="eventBox"></div>
+      <p id="eventHint" class="hint"></p>
+    </section>
+
+    <!-- ⑥ 어떻게 & 왜 -->
+    <section id="s-how" class="sec">
+      <header class="sec-head">
+        <span class="no">⑥</span>
+        <div class="sec-title">
+          <h2>어떻게 &amp; 왜</h2>
+          <p>반전 · 톤 · 시점 · 화수 · 엔딩, 그리고 주인공이 그 일을 벌이는 이유.</p>
+        </div>
+      </header>
+
+      <h3 class="mini">반전 <em>1개 권장</em></h3>
+      <div id="twistBox"></div>
+      <p id="twistHint" class="hint"></p>
+
+      <h3 class="mini">문체 · 분위기 톤 <em>2개까지</em></h3>
+      <div id="toneBox"></div>
+
+      <h3 class="mini">서술 시점</h3>
+      <div id="povBox"></div>
+
+      <h3 class="mini">화수</h3>
+      <div id="lenBox"></div>
+      <p id="lenHint" class="hint"></p>
+
+      <h3 class="mini">화당 분량</h3>
+      <div id="epLenBox"></div>
+
+      <h3 class="mini">엔딩</h3>
+      <div id="endingBox"></div>
+      <p id="endingHint" class="hint"></p>
+
+      <h3 class="mini">왜 — 주인공의 동기 <em>한 줄</em></h3>
+      <textarea id="motive" maxlength="60" rows="2" placeholder="예: 버려진 자리에서 다시 서고 싶어서 / 잃은 동생의 이름을 지우기 위해"></textarea>
+      <p class="hint"><span id="motiveCount">0 / 60</span></p>
+    </section>
+
+    <!-- ⑦ 결과 -->
+    <section id="s-result" class="sec result">
+      <header class="sec-head">
+        <span class="no">⑦</span>
+        <div class="sec-title">
+          <h2>조합 결과</h2>
+          <p>1안~4안과 기승전결 뼈대. 재료의 ✕를 누르면 바로 다시 조합됩니다.</p>
+        </div>
+      </header>
+
+      <p id="planNote" class="hint"></p>
+      <p id="setupLine" class="setup"></p>
+      <div id="ingredients" class="ingredients"></div>
+
+      <div id="planList" class="plans"></div>
+
+      <div class="titles-wrap">
+        <h3 class="mini">제목 후보 <em>눌러서 저장 제목으로</em></h3>
+        <div id="titles" class="titles"></div>
+      </div>
+
+      <div class="meta-block">
+        <p id="fmtLine" class="fmtline"></p>
+        <p id="densityLine" class="hint"></p>
+        <p id="motivLine" class="fmtline"></p>
+      </div>
+
+      <div class="save-row">
+        <input id="saveTitle" type="text" maxlength="40" placeholder="작품 제목 (비우면 자동)">
+        <button id="saveWorkBtn" class="btn" type="button">이 설정 저장</button>
+      </div>
+
+      <a id="promptLink" class="ask" href="prompt:웹소설 메이커에 저장한 설정으로 1안~4안 줄거리랑 1화 구상해 줘">
+        <strong>아찌에게 부탁하기</strong>
+        <span>지금 설정 그대로 1~4안 줄거리와 1화를 써 달라고 보내기</span>
+      </a>
+      <p class="hint center">보내면 채팅에서 설정을 읽고 실제 줄거리와 1화를 씁니다.</p>
+    </section>
+
+    <!-- 작품 노트 -->
+    <section id="s-note" class="sec">
+      <header class="sec-head">
+        <span class="no">＋</span>
+        <div class="sec-title">
+          <h2>작품 노트</h2>
+          <p>저장해 둔 설정. 불러오면 그때 그대로 돌아옵니다.</p>
+        </div>
+      </header>
+      <div id="noteList" class="notelist"></div>
+      <button id="resetBtn" class="reset" type="button">설정 전부 비우기</button>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <p>설정은 이 화면에 자동 저장됩니다. 앱을 닫았다 열어도 그대로예요.</p>
+    <p class="small">재료: 네이버 시리즈 · 카카오페이지 · 문피아 · 리디 상위작 30편 분석 (2026-12)</p>
+  </footer>
+
+</div>
+
+<div class="dock">
+  <span id="dockCount">0칸 채움</span>
+  <button id="goResult" type="button">1~4안 보기</button>
+</div>
+
+<script src="data.js?v=1796659898"></script>
+<script src="app.js?v=1796659898"></script>
+</body>
+</html>

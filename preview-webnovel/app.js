@@ -421,7 +421,7 @@
     delBtn.onclick = function () {
       if (delBtn.dataset.arm === '1') { removeChar(c.id); return; }
       delBtn.dataset.arm = '1'; delBtn.textContent = '빼기?';
-      setTimeout(function () { delBtn.dataset.arm = ''; delBtn.textContent = '✕'; }, 2500);
+      setTimeout(function () { delBtn.dataset.arm = ''; delBtn.textContent = '✕'; }, 6000);
     };
     top.appendChild(role); top.appendChild(nameIn); top.appendChild(delBtn);
     card.appendChild(top);
@@ -1053,7 +1053,7 @@
       rm.onclick = function () {
         if (rm.dataset.arm === '1') { deleteWork(id); return; }
         rm.dataset.arm = '1'; rm.textContent = '지우기?';
-        setTimeout(function () { rm.dataset.arm = ''; rm.textContent = '✕'; }, 2500);
+        setTimeout(function () { rm.dataset.arm = ''; rm.textContent = '✕'; }, 6000);
       };
       row.appendChild(load); row.appendChild(rm);
       box.appendChild(row);
@@ -1119,7 +1119,7 @@
         location.reload();
       } else {
         b.dataset.arm = '1'; b.textContent = '정말 전부 지울까요? 한 번 더';
-        setTimeout(function () { b.dataset.arm = ''; b.textContent = '설정 전부 비우기'; }, 3000);
+        setTimeout(function () { b.dataset.arm = ''; b.textContent = '설정 전부 비우기'; }, 9000);
       }
     };
 
