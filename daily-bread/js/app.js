@@ -2177,7 +2177,7 @@
   var KO_PART_RE = /^(이|가|을|를|은|는|에|의|로|으로|에서|에게|에게서|에서도|도|만|과|와|께|께서|보다|처럼|까지|부터|이나|나|이란|란|이며|며|이라|라|이요|요|이다|입니다|입니까|인|들|이여|여)*$/;
 
   function koSemIndex() {
-    if (KO_SEM) return KO_SEM;
+    if (KO_SEM && KO_SEM.__ok) return KO_SEM;
     var idx = {};
     Object.keys(SEM).forEach(function (k) {
       var e = SEM[k] || {};
@@ -2187,6 +2187,7 @@
       });
     });
     Object.keys(KO_ALIAS).forEach(function (w) { if (SEM[KO_ALIAS[w]]) idx[w] = KO_ALIAS[w]; });
+    idx.__ok = true;
     KO_SEM = idx;
     return idx;
   }
