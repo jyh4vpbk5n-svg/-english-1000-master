@@ -53,7 +53,8 @@
   function gapItem() {
     var f = figure();
     if (St.gap >= 0 && f.timeline[St.gap]) return f.timeline[St.gap];
-    return { y: f.timeline.length ? f.timeline[Math.floor(f.timeline.length / 2)].y : '그 해', t: '어느 날', d: '' };
+    if (!f.timeline.length) return { y: '그 해', t: '어느 날', d: '' };
+    return f.timeline[Math.floor(f.timeline.length / 2)];
   }
 
   /* ── 출력 문장 ─────────────────────────────────── */
@@ -87,13 +88,14 @@
     var narrator = A.S.pov || '3인칭 제한';
     var closeA = (D.narrClose[A.narrKey()] || D.narrClose.webnovel)[A.endIndex()];
 
-    var p1 = y + '년 ' + place + '. ' + f.name + '은 ' + (g.t || '어느 날') + '을 겪는다. '
+    var J = A.j;
+    var p1 = y + '년 ' + place + '. ' + J(f.name, '은는') + ' ' + J(g.t || '어느 날', '을를') + ' 겪는다. '
       + (g.d ? g.d + ' ' : '') + modeLine(mode, f);
     var p2 = '지금의 누군가가 ' + y + '년 ' + place + '의 ' + f.name + ' 곁에 떨어진다. 돌아오려면 '
       + (g.t || '그날') + '을 지나야 하는데, ' + modeLine('타임슬립', f);
-    var p3 = f.name + '이 떠난 뒤, 낡은 상자에서 ' + y + '년의 편지가 나온다. 편지에는 '
+    var p3 = J(f.name, '이가') + ' 떠난 뒤, 낡은 상자에서 ' + y + '년의 편지가 나온다. 편지에는 '
       + (g.t || '그날') + '의 일이 적혀 있고, 마지막 줄은 누군가의 필체로 덧씌워져 있다. ' + modeLine('숨은 에피소드', f);
-    var p4 = '만약 ' + y + '년, ' + f.name + '이 다른 선택을 했다면. ' + afterLine('대안 역사');
+    var p4 = '만약 ' + y + '년, ' + J(f.name, '이가') + ' 다른 선택을 했다면. ' + afterLine('대안 역사');
 
     var plans = [
       { no: 1, tag: '정통 팩션', text: p1, note: '연대기의 한 칸에 소설의 장면을 끼워 넣는 기본형.' },
@@ -107,7 +109,7 @@
 
   function sceneSample(f, g) {
     var ctx = {
-      char: { name: f.name, job: f.tag, voice: '' },
+      char: { name: f.name, job: '', voice: '' },
       place: (g.y ? g.y + '년 ' : '') + (f.place || '그곳'),
       time: f.era || g.y || '그날',
       say: '이 일은 아무에게도 말하지 마시오.'
@@ -264,7 +266,7 @@
       card.appendChild(A.el('p', 'logline-close', p.close));
       var beats = A.el('ol', 'beats open');
       [['장면 목표', f.name + '의 ' + (g.t || '그날') + '을 독자가 의심하게 만든다'],
-       ['갈등', (St.mode === '대안 역사' ? '역사가 정해 둔 결말과 ' + f.name + '의 선택이 부딪친다' : (f.people[0] ? f.people[0].n + '와(과) ' + f.name + ' 사이의 신뢰가 흔들린다' : f.name + '이 감당할 수 없는 요구가 들어온다'))],
+       ['갈등', (St.mode === '대안 역사' ? '역사가 정해 둔 결말과 ' + f.name + '의 선택이 부딪친다' : (f.people[0] ? A.j(f.people[0].n, '과와') + ' ' + f.name + ' 사이의 신뢰가 흔들린다' : A.j(f.name, '이가') + ' 감당할 수 없는 요구가 들어온다'))],
        ['끝 훅', '이 장면이 끝나면, 다음 연대기가 달라 보인다']
       ].forEach(function (row) {
         var li = A.el('li');

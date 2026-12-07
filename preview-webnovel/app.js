@@ -83,7 +83,9 @@
     S.theme = getStr('theme', '');
     S.themeCustom = getStr('themeCustom', '');
     try { S.rolled = JSON.parse(getStr('rolled', 'null')); } catch (e) { S.rolled = null; }
-    S.len = getStr('len', '중편 100~300화');
+    S.len = getStr('len', '📘 중편 (15~30화)');
+    var lenMap = { '단편 50~100화': '📄 단편 (1~5화)', '중편 100~300화': '📘 중편 (15~30화)', '장편 300~800화': '📚 장편 (100화+)', '초장편 800화+': '📚 장편 (100화+)' };
+    if (lenMap[S.len]) { S.len = lenMap[S.len]; putStr('len', S.len); }
     S.epLen = getStr('epLen', '화당 5~7천 자 (웹소설 표준)');
     S.ending = getStr('ending', '해피엔딩(결혼·가족)');
     S.motive = getStr('motive', '');
