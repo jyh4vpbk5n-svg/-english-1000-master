@@ -5,7 +5,7 @@ Daily Bread — 성경 낭독 오디오 생성기 (edge-tts / Azure 신경망 �
   python3 build/make_tts.py                 # 내장 본문 전체 생성
   python3 build/make_tts.py matthew-5       # 특정 본문만
   python3 build/make_tts.py --lang=en       # 영어만
-  python3 build/make_tts.py --verify        # 생성된 mp3 ↔ index.json 정합 검사
+  python3 build/verify_tts.py               # 생성된 mp3 ↔ index.json 정합 검사
 
 결과
   audio/tts/<passage>.<lang>.mp3   장별 낭독 파일
