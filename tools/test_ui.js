@@ -185,6 +185,45 @@ try {
   ok(/class="prop" data-cat="gear"/.test(svg2), "아바타 옆에 스포츠 장비");
 } catch (e) { errors.push("avatarSvg: " + e.message); }
 
+/* 14. 3장 문장 조립: 예문 듣기 옆 🐢 천천히 버튼 */
+try {
+  SB.state.level = "m1"; SB.state.pos = 0; SB.state.mission = null; SB.state.sound = true;
+  SB.go("words");
+} catch (e) { errors.push("go(words)3: " + e.message); }
+const slowCalls = [];
+const origPlayKey = w.playKey;
+w.playKey = function (key, rate) { slowCalls.push([key, rate]); };
+let it3 = null;
+try {
+  const M = SB.state.mission;
+  it3 = SB.activeTarget();
+  M.wordReads = 3; M.sentReads = 3; M.wordDone = true; M.pg = 3;
+  SB.renderWords();
+} catch (e) { errors.push("3장 렌더: " + e.message); }
+ok(/3장 · 문장 조립/.test(view().innerHTML), "3장 문장 조립 화면이 열린다");
+const slowBtns = Array.from(view().querySelectorAll(".listen button.sbtn"));
+const slowBtn = slowBtns.find(function (b) { return b.textContent.indexOf("천천히") >= 0; });
+ok(!!slowBtn, "3장에 천천히 버튼이 있다");
+ok(!!slowBtn && slowBtn.textContent.indexOf("🐢") >= 0, "천천히 버튼에 🐢 표시", slowBtn ? slowBtn.textContent : "");
+const slowWrap = slowBtn ? slowBtn.closest(".listen") : null;
+ok(!!slowWrap && slowWrap.textContent.indexOf("다시 듣기") >= 0, "예문 듣기(다시 듣기) 버튼 옆에 있다", slowWrap ? slowWrap.textContent.replace(/\s+/g, " ") : "");
+try { if (slowBtn) w.eval(slowBtn.getAttribute("onclick")); } catch (e) { errors.push("천천히 클릭: " + e.message); }
+ok(slowCalls.length === 1 && slowCalls[0][0] === "s_" + (it3 && it3.id), "누르면 지금 예문 오디오 키를 재생", JSON.stringify(slowCalls[0] || null));
+ok(slowCalls.length === 1 && slowCalls[0][1] === 0.75, "느린 속도(0.75배)로 재생 호출", String(slowCalls.length ? slowCalls[0][1] : ""));
+ok(!!(it3 && it3.sentence && String(it3.sentence).length > 3), "천천히 들을 예문이 있다", it3 ? String(it3.sentence).slice(0, 40) : "");
+/* 다시 듣기와 같은 예문 오디오를, 천천히 버튼만 느리게 */
+slowCalls.length = 0;
+const normalBtn = slowBtns.find(function (b) { return b.textContent.indexOf("다시 듣기") >= 0; });
+try { if (normalBtn) w.eval(normalBtn.getAttribute("onclick")); } catch (e) { errors.push("다시 듣기 클릭: " + e.message); }
+ok(!!normalBtn && slowCalls.length === 1 && slowCalls[0][0] === "s_" + (it3 && it3.id) && slowCalls[0][1] === 1, "다시 듣기는 같은 예문을 보통 속도로", JSON.stringify(slowCalls));
+/* 1장 천천히 버튼도 같은 느린 재생 함수 */
+slowCalls.length = 0;
+try { SB.state.mission.pg = 1; SB.renderWords(); } catch (e) { errors.push("1장 복귀: " + e.message); }
+const slow1 = Array.from(view().querySelectorAll(".listen button.sbtn")).find(function (b) { return b.textContent.indexOf("천천히") >= 0; });
+try { if (slow1) w.eval(slow1.getAttribute("onclick")); } catch (e) { errors.push("1장 천천히: " + e.message); }
+ok(!!slow1 && slowCalls.length === 1 && slowCalls[0][1] === 0.75, "1장 천천히와 같은 속도·같은 함수", JSON.stringify(slowCalls));
+w.playKey = origPlayKey;
+
 /* 7. 콘솔 오류 없음 */
 ok(errors.length === 0, "실행 중 스크립트 오류 없음", errors.slice(0, 3).join(" | "));
 
