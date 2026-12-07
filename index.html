@@ -770,12 +770,12 @@
 
 <script src="data.js?v=20261206c"></script>
 <script src="ipa.js?v=20261208c"></script>
-<script src="speech.js?v=20261208d"></script>
+<script src="speech.js?v=20261208e"></script>
 <script src="conv.js?v=20261206c"></script>
 <script src="dict.js?v=20261206c"></script>
 <script src="grammar.js?v=20261206c"></script>
 <script src="reading.js?v=20261206c"></script>
-<script src="audio_sprites.js?v=20261206c"></script>
+<script src="audio_sprites.js?v=20261208e"></script>
 <script>
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
@@ -835,7 +835,7 @@ function playKey(key, rate=1, onDone){
   if(!a){ a = new Audio("audio/"+file); a.preload="auto"; players[file]=a; }
   stopAllAudio();
   const my = playToken;
-  const seekStart = Math.max(0, start - 0.12);
+  const seekStart = Math.max(0, start - 0.30);   /* 앞 무음을 넉넉히: 아이폰 오디오 깨우느라 첫소리가 먹히지 않게 */
   const endAt = start + dur + 0.25;
   const finish = () => {
     clearTimeout(a._stop);
@@ -2948,6 +2948,9 @@ function listenDone(ok, said, kind){
   listenStop = null;
   state.heard = said || "";
   if (!state.mission){ renderWords(); return; }
+  /* 단어가 바뀌었는데 이전 미션이 남아 있으면 엉뚱한 단어에 점수가 쌓인다 */
+  const _act = activeTarget();
+  if (_act && state.mission.id !== _act.id) newMission();
   const M = state.mission;
   const key = kind === "sentence" ? "sentReads" : "wordReads";
   const it = activeTarget();
@@ -3489,6 +3492,7 @@ function newMission(){
   const sTiles = shuffle(sPieces);
   const saved = loadMission(it.id) || {};
   const M = {
+    id: it.id,
     wordReads: Math.max(0, Math.min(3, +saved.w || 0)),
     sentReads: Math.max(0, Math.min(3, +saved.s || 0)),
     wordDone: !!saved.wd, sentDone: !!saved.sd,
@@ -3543,10 +3547,12 @@ function renderWords(){
   const lvl = state.level;
   const pool = wordPool(lvl);
   if(!pool.length){ document.getElementById("view").innerHTML = backBtn()+`<div class="panel">오늘 세트가 비었어요. 내일 다시 만나요!</div>`; return; }
-  if(state.pos >= pool.length) state.pos = firstUndoneWordPos(lvl);
-  if(!state.mission) newMission();
+  if(state.pos >= pool.length){ state.pos = firstUndoneWordPos(lvl); state.mission = null; }
   savePos();
-  const it = pool[state.pos], M = state.mission;
+  const it = pool[state.pos];
+  /* 단어가 바뀌었는데 이전 미션(글자 타일·조립 상태)이 남아 있으면 화면과 소리가 어긋난다 */
+  if(!state.mission || state.mission.id !== it.id) newMission();
+  const M = state.mission;
   if(!M.pg) M.pg = 1;
   const page = M.pg;
   const mastered = ls.get("w_"+it.id)==="done" || ls.get("q_"+it.id)==="ok";
@@ -4699,14 +4705,16 @@ function renderConv(){
     playSfx("complete"); sparks(18);
     return;
   }
+  const posBefore = state.pos;
   state.pos = convResumeIdx(plan, state.pos);
+  if (state.pos !== posBefore) state.mission = null;
   const it = plan[state.pos];
   if (!it) { state.pos = firstLeft; return renderConv(); }
   state.convItem = {
     id: it.id, word: it.phrase, pos: it.tag, meaning: it.meaning,
     sentence: it.sentence, ko: it.ko, tip: it.tip, _kind: "new", _conv: true
   };
-  if (!state.mission) newMission();
+  if (!state.mission || state.mission.id !== it.id) newMission();
   const M = state.mission;
   const mastered = ls.get("w_" + it.id) === "done";
   const dots = function(n){ return "●".repeat(Math.max(0, Math.min(3, n))) + "○".repeat(3 - Math.max(0, Math.min(3, n))); };

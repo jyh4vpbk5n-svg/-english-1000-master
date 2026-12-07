@@ -268,6 +268,36 @@ ok(tr && (tr.art2.match(/<path/g) || []).length >= 8, "트럼펫 디테일 요�
 try { SB.pickItem("instr_trumpet"); } catch (e) { errors.push("pickItem trumpet: " + e.message); }
 ok(/trumpet|fanfare/i.test(w.document.getElementById("exclaim").textContent), "트럼펫 감탄사", w.document.getElementById("exclaim").textContent.replace(/\s+/g, " "));
 
+/* 18. 단어를 바꿨을 때 미션(글자 타일)이 새 단어로 다시 만들어진다 (adult→appreciate 버그 회귀) */
+try {
+  const st = SB.state;
+  st.level = "m1"; st.convItem = null;
+  SB.go("words");
+  const pool = SB.wordPool(st.level);
+  const norm = (x) => String(x).replace(/[^a-zA-Z']/g, "").toLowerCase().split("").sort().join("");
+  const tilesOf = (M) => (M.wTiles || []).map(t => String(t).toLowerCase()).sort().join("");
+
+  st.pos = 0; st.mission = null; SB.renderWords();
+  const itA = pool[0];
+  ok(!!st.mission && st.mission.id === itA.id, "미션에 현재 단어 id가 저장됨", itA.word + " / " + (st.mission ? String(st.mission.id) : "미션 없음"));
+  ok(tilesOf(st.mission) === norm(itA.word), "미션 타일이 현재 단어 글자와 일치", itA.word + " / " + (st.mission ? st.mission.wTiles.join("") : ""));
+
+  /* 미션을 일부러 지우지 않고 다음 단어로 넘긴다 (예전 버그 상황) */
+  st.pos = 1; SB.renderWords();
+  const itB = pool[1];
+  ok(st.mission && st.mission.id === itB.id, "단어를 바꾸면 미션이 새 단어로 교체됨", itB.word + " / " + (st.mission ? String(st.mission.id) : "미션 없음"));
+  ok(tilesOf(st.mission) === norm(itB.word), "바꾼 단어의 글자 타일로 다시 만들어짐", itB.word + " / " + (st.mission ? st.mission.wTiles.join("") : ""));
+
+  /* 2장(단어 조립) 화면의 뜻과 타일이 같은 단어를 가리키는지 */
+  st.mission.pg = 2; SB.renderWords();
+  const kq = view().querySelector(".quiz-ko");
+  ok(!!kq && kq.textContent.trim() === String(itB.meaning).trim(), "단어 조립 화면의 뜻이 현재 단어와 일치", itB.word + " / " + (kq ? kq.textContent.trim() : "없음"));
+  const tileBox = view().querySelector(".tiles");
+  const shown = tileBox ? tileBox.textContent.replace(/[^a-zA-Z']/g, "").toLowerCase().split("").sort().join("") : "";
+  ok(shown === norm(itB.word), "단어 조립 화면의 글자 타일이 현재 단어와 일치", itB.word + " / " + shown);
+  ok(view().innerHTML.indexOf("w_" + itB.id) >= 0, "다시 듣기가 현재 단어 오디오를 가리킴", "w_" + itB.id);
+} catch (e) { errors.push("mission-id: " + e.message); }
+
 /* 7. 콘솔 오류 없음 */
 ok(errors.length === 0, "실행 중 스크립트 오류 없음", errors.slice(0, 3).join(" | "));
 

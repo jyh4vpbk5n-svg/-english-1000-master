@@ -134,7 +134,27 @@ const S5 = "I want to go to the movies tonight.";
 s(S5, "i wanna go to the movies tonight", "want", true);
 s(S5, "i want go movies tonight", "want", true);
 
-/* ---------- 9. IPA 데이터 ---------- */
+/* ---------- 9. 예문: 중간 감탄사·망설임은 무시 ---------- */
+s(S1, "we cannot uh afford to move to a bigger apartment this year", "afford", true, "uh");
+s(S1, "we cannot um afford to move to a bigger apartment this year", "afford", true, "um");
+s(S1, "we cannot uhh afford umm to move to a bigger apartment this year", "afford", true, "늘인 감탄사(uuh·ummm)");
+s(S1, "uh we cannot afford to move to a bigger apartment this year", "afford", true, "맨 앞 감탄사");
+s(S1, "we cannot 에 afford 음 to move to a bigger apartment this year", "afford", true, "한국어 감탄사(에·음)");
+s(S1, "we cannot 어어 afford 으음 to move to a bigger apartment this year", "afford", true, "한국어 늘인 감탄사");
+s(S1, "we cannot erm afford hmm to move to a bigger apartment this year", "afford", true, "erm·hmm");
+const S6 = "I like this song so much.";
+s(S6, "i like this song so much", "like", true, "감탄사로 오인하면 안 되는 like");
+s(S6, "i like this song so much", "song", true);
+
+/* ---------- 10. 예문: 조금 뭉개진 한국인 발음도 통과 ---------- */
+s(S1, "we cannot afford move bigger apartment year", "afford", true, "기능어·약한 소리 흘림");
+s(S1, "we can not afford to move to a bigger apartment this year", "afford", true, "cannot → can not");
+s(S1, "we cannot afort to move to a bigger apartment this year", "afford", true, "f/th 혼동");
+s(S1, "we cannot afford to move to a big apartment this year", "afford", true, "bigger → big");
+s(S1, "we cannot afford to move bigger apartment", "afford", true, "내용어 60%대");
+s(S1, "we cannot afford to move", "afford", false, "너무 짧게 읽음(60% 미만)");
+
+/* ---------- 11. IPA 데이터 ---------- */
 function ipa(word, want) {
   const got = S.ipaOf(word);
   ok(got === want, `ipaOf("${word}") → ${got} (기대 ${want})`);
@@ -147,7 +167,7 @@ ok(S.ipaSyllables("əˈfɔːrd").length === 2, "음절 나누기 afford → 2", 
 ok(S.stressIndex("əˈfɔːrd") === 1, "강세 위치 afford → 2번째", String(S.stressIndex("əˈfɔːrd")));
 ok(S.syllableText("əˈfɔːrd") === "ə·ˈfɔːrd", "음절 표시", S.syllableText("əˈfɔːrd"));
 
-/* ---------- 10. 피드백 ---------- */
+/* ---------- 12. 피드백 ---------- */
 const fb = S.feedbackWord("afford", "effort");
 ok(fb.tips.length > 0 && fb.tips.length <= 3, "단어 피드백 팁 1~3개");
 ok(fb.tips.join(" ").indexOf("f") >= 0 || fb.tips.join(" ").indexOf("강세") >= 0, "단어 피드백 내용", fb.tips.join(" | "));
@@ -158,7 +178,7 @@ ok(fbCut.tips[0].indexOf("잘렸") >= 0, "끝소리 잘린 경우 팁", fbCut.ti
 const fs1 = S.feedbackSentence(S1, "we cannot effort to move bigger apartment year", "afford");
 ok(fs1.tips.length > 0, "예문 피드백 팁 있음");
 
-/* ---------- 11. IPA 전수 검증 ---------- */
+/* ---------- 13. IPA 전수 검증 ---------- */
 const data = (() => {
   const src = fs.readFileSync(path.join(root, "data.js"), "utf8");
   const i = src.indexOf("window.VOCAB_DATA");
