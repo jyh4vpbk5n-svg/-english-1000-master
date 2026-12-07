@@ -420,9 +420,18 @@
     }
     tips = tips.concat(tipsForIpa(ipa, skip));
     /* 인식된 말과 비교해 생긴 팁 */
+    var noFinalTip = false;
     if (said) {
+      var tK = phonKey(target), sK = phonKey(said);
+      if (tK && sK && sK.length > tK.length && sK.indexOf(tK) === 0) {
+        tips.unshift("'" + said + "'처럼 더 길게 들렸어요. 끝을 살짝 끊어 '" + target + "'에서 멈춰 주세요.");
+        noFinalTip = true;
+      } else if (tK && sK && tK.length > sK.length && tK.indexOf(sK) === 0) {
+        tips.unshift("끝소리가 잘렸어요. '" + target + "'의 마지막 소리까지 꼭 내 주세요.");
+        noFinalTip = true;
+      }
       var tk = skeleton(phonKey(target)), sk2 = skeleton(phonKey(said));
-      if (tk && sk2 && tk.charAt(tk.length - 1) !== sk2.charAt(sk2.length - 1)) {
+      if (!noFinalTip && tk && sk2 && tk.charAt(tk.length - 1) !== sk2.charAt(sk2.length - 1)) {
         var fh = finalSoundHint(target);
         if (fh) tips.push("끝소리 '" + fh + "'를 꼭 닫아 주세요. 끝을 흘리면 다른 단어로 들려요.");
       }

@@ -744,8 +744,8 @@
 </div>
 
 <script src="data.js?v=20261206c"></script>
-<script src="ipa.js?v=20261208a"></script>
-<script src="speech.js?v=20261208a"></script>
+<script src="ipa.js?v=20261208b"></script>
+<script src="speech.js?v=20261208b"></script>
 <script src="conv.js?v=20261206c"></script>
 <script src="dict.js?v=20261206c"></script>
 <script src="grammar.js?v=20261206c"></script>
@@ -2876,8 +2876,11 @@ function renderWords(){
         <button class="sbtn" onclick="readAgain('s_${it.id}',0.75)">🐢 천천히</button>
       </div>
       <div class="tip"><b>뉘앙스 포인트</b><br>${it.tip}</div>
-      <div class="mission">${wordStep}${sentStep}</div>
-      ${coachBox()}
+      <div class="mission">${wordStep}
+        ${state.coach && state.coach.kind !== "sentence" ? coachBox() : ""}
+        ${sentStep}
+        ${state.coach && state.coach.kind === "sentence" ? coachBox() : ""}
+      </div>
       <div class="btnrow">
         <button class="btn primary" ${ready?"":"disabled"} onclick="gotoPage(2)">2장 · 단어 조립 →</button>
       </div>

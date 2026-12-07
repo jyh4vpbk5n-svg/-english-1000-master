@@ -134,6 +134,10 @@ ok(S.syllableText("əˈfɔːrd") === "ə·ˈfɔːrd", "음절 표시", S.syllabl
 const fb = S.feedbackWord("afford", "effort");
 ok(fb.tips.length > 0 && fb.tips.length <= 3, "단어 피드백 팁 1~3개");
 ok(fb.tips.join(" ").indexOf("f") >= 0 || fb.tips.join(" ").indexOf("강세") >= 0, "단어 피드백 내용", fb.tips.join(" | "));
+const fbLong = S.feedbackWord("accelerate", "accelerator");
+ok(fbLong.tips[0].indexOf("더 길게") >= 0, "더 길게 들린 경우 팁", fbLong.tips[0]);
+const fbCut = S.feedbackWord("afford", "afor");
+ok(fbCut.tips[0].indexOf("잘렸") >= 0, "끝소리 잘린 경우 팁", fbCut.tips[0]);
 const fs1 = S.feedbackSentence(S1, "we cannot effort to move bigger apartment year", "afford");
 ok(fs1.tips.length > 0, "예문 피드백 팁 있음");
 
