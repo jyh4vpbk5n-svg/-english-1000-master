@@ -8,7 +8,7 @@
 <title>Daily Bread · 프리셉트 귀납적 성경공부</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%234e6242'/%3E%3Cpath d='M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z' fill='%23f6f0e2'/%3E%3Cpath d='M20 14.7v14' stroke='%234e6242' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261208b">
+<link rel="stylesheet" href="css/style.css?v=20261208c">
 </head>
 <body>
 
@@ -65,8 +65,9 @@
       <button type="button" class="nbtn" id="btnNarrPause" disabled><span class="nb-ico" aria-hidden="true">⏸</span><span class="nb-tx">일시정지</span></button>
       <button type="button" class="nbtn" id="btnNarrStop" disabled><span class="nb-ico" aria-hidden="true">⏹</span><span class="nb-tx">정지</span></button>
       <span class="nstat" id="narrStat" aria-live="polite"></span>
+      <button type="button" class="nbtn ghost" id="btnNarrMore" aria-expanded="false" aria-controls="narrRow2">목소리 · 속도 ▾</button>
     </div>
-    <div class="narr-row narr-row2">
+    <div class="narr-row narr-row2 folded" id="narrRow2">
       <div class="nvoice" id="narrVoice" role="group" aria-label="낭독 목소리">
         <span class="nv-label">목소리</span>
         <button type="button" data-voice="injun" class="on" aria-pressed="true">인준</button>
