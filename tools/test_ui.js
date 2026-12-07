@@ -224,6 +224,50 @@ try { if (slow1) w.eval(slow1.getAttribute("onclick")); } catch (e) { errors.pus
 ok(!!slow1 && slowCalls.length === 1 && slowCalls[0][1] === 0.75, "1장 천천히와 같은 속도·같은 함수", JSON.stringify(slowCalls));
 w.playKey = origPlayKey;
 
+/* 15. 공주풍 드레스 4종 */
+const gownIds = ["gown_cinderella", "gown_lavender", "gown_rosegold", "gown_snowqueen"];
+gownIds.forEach(function (id) {
+  const it = SB.ITEMS[id];
+  ok(!!it, "공주 드레스 있음: " + id);
+  if (!it) return;
+  ok(/Gown$/.test(it.en) && it.n.indexOf("가운") >= 0, "영한 병기 가운 이름: " + id, it.en + " · " + it.n);
+  ok(!/long dress/i.test(it.en), "콩글리시 long dress 없음: " + id);
+  ok(it.p >= 8000 && it.p <= 20000, "가격 8,000~20,000: " + id, String(it.p));
+  ok(it.cat === "dress" && it.tone, "원피스 카테고리 + 색: " + id, it.cat);
+  ok(/<g data-gown=/.test(it.art2 || ""), "전용 SVG 그림: " + id);
+  ok(!/NaN|undefined/.test(it.art2 || ""), "SVG 좌표 이상 없음: " + id);
+  ok((it.art2.match(/<path/g) || []).length >= 8, "그림 요소 충분: " + id, String((it.art2.match(/<path/g) || []).length));
+});
+ok(new Set(gownIds.map(function (id) { return SB.ITEMS[id].art2; })).size === 4, "네 벌 그림이 모두 다름");
+gownIds.forEach(function (id) {
+  const svg = SB.avatarSvg("girl", 1, 200, { dress: id });
+  ok(/class="garment" data-cat="dress"/.test(svg), "착용 시 드레스 레이어로 그려짐: " + id);
+});
+
+/* 16. 공주풍 감탄사 */
+try {
+  SB.ls.set("coin", "99999");
+  SB.ls.setJSON("look", {});
+  SB.ls.setJSON("owned", {});
+  SB.pickItem("gown_cinderella");
+} catch (e) { errors.push("pickItem cinderella: " + e.message); }
+const exC = w.document.getElementById("exclaim");
+ok(exC && /princess/i.test(exC.textContent), "신데렐라 가운: 공주 감탄사", exC ? exC.textContent.replace(/\s+/g, " ") : "");
+try { SB.pickItem("gown_lavender"); } catch (e) { errors.push("pickItem lavender: " + e.message); }
+ok(/fairytale/i.test(w.document.getElementById("exclaim").textContent), "라벤더 가운: 동화 감탄사", w.document.getElementById("exclaim").textContent.replace(/\s+/g, " "));
+try { SB.pickItem("gown_snowqueen"); } catch (e) { errors.push("pickItem snowqueen: " + e.message); }
+ok(/Snow Queen/i.test(w.document.getElementById("exclaim").textContent), "스노우 퀸 감탄사", w.document.getElementById("exclaim").textContent.replace(/\s+/g, " "));
+
+/* 17. 트럼펫 */
+const tr = SB.ITEMS.instr_trumpet;
+ok(!!tr && tr.en === "Trumpet" && tr.n === "트럼펫", "트럼펫 영한 이름", tr ? tr.en + " · " + tr.n : "");
+ok(tr && tr.p >= 1500 && tr.p <= 2500, "트럼펫 가격 1,500~2,500", tr ? String(tr.p) : "");
+ok(tr && tr.cat === "instrument", "악기 카테고리", tr ? tr.cat : "");
+ok(tr && /data-instr="trumpet"/.test(tr.art2 || ""), "트럼펫 전용 SVG");
+ok(tr && (tr.art2.match(/<path/g) || []).length >= 8, "트럼펫 디테일 요소(벨·밸브)", tr ? String((tr.art2.match(/<path/g) || []).length) : "");
+try { SB.pickItem("instr_trumpet"); } catch (e) { errors.push("pickItem trumpet: " + e.message); }
+ok(/trumpet|fanfare/i.test(w.document.getElementById("exclaim").textContent), "트럼펫 감탄사", w.document.getElementById("exclaim").textContent.replace(/\s+/g, " "));
+
 /* 7. 콘솔 오류 없음 */
 ok(errors.length === 0, "실행 중 스크립트 오류 없음", errors.slice(0, 3).join(" | "));
 
