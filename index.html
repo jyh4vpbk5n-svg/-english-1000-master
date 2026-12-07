@@ -115,6 +115,33 @@
   @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,49,49,.35)}50%{box-shadow:0 0 0 12px rgba(224,49,49,0)}}
   .heard{margin-top:8px;font-size:12.5px;color:var(--muted);min-height:18px}
   .heard b{color:var(--ink)}
+  /* 발음기호 */
+  .ipa{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:5px 0 1px}
+  .ipa .sym{font-size:18.5px;font-weight:800;color:var(--accent);letter-spacing:.01em}
+  .ipa .meta{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .ipa .spk{border:0;background:var(--paper);color:var(--muted);border-radius:999px;
+    padding:3px 9px;font-size:12px;font-weight:800;cursor:pointer}
+  .ipa.big .sym{font-size:21px}
+  /* 발음 교정 피드백 */
+  .coach{margin-top:10px;border:1.5px solid #FFD9A6;background:#FFF8EC;border-radius:16px;padding:12px 13px}
+  .coach-h{font-size:14px;font-weight:900;color:#B4691A;margin-bottom:6px}
+  .coach-heard{font-size:12.5px;color:var(--muted);margin-bottom:5px;line-height:1.5}
+  .coach-heard b{color:var(--ink)}
+  .coach-ipa{font-size:15px;font-weight:800;margin-bottom:6px;line-height:1.5;word-break:break-word}
+  .coach-ipa .bad{color:var(--red);text-decoration:underline}
+  .coach-ipa .gh{color:var(--accent)}
+  .coach ul{margin:0;padding-left:17px}
+  .coach li{font-size:13.5px;line-height:1.55;margin:4px 0}
+  .coach .miss{display:inline-block;background:#fff;border:1px solid #FFE0B8;border-radius:8px;
+    padding:1px 6px;margin:1px 1px 1px 0;font-weight:800;font-size:12.5px}
+  .coach .miss i{font-style:normal;color:var(--muted);font-weight:600}
+  .coach-act{margin-top:8px;display:flex;gap:7px;flex-wrap:wrap}
+  @media (prefers-color-scheme: dark){
+    .coach{border-color:#5A4520;background:#241E12}
+    .coach-h{color:#FFC14D}
+    .coach .miss{background:#1B1F28;border-color:#5A4520}
+  }
+  .wpop-ipa{font-size:15px;font-weight:800;color:var(--accent);margin-top:4px}
   .fallback{margin-top:8px;font-size:12px;background:var(--amber-soft);border-radius:10px;padding:9px 10px;line-height:1.45}
   .tiles{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .tile{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 11px;
@@ -710,12 +737,15 @@
       <button class="wpop-x" onclick="closePop()" aria-label="닫기">✕</button>
     </div>
     <div class="wpop-mean" id="wpopMean"></div>
+    <div class="wpop-ipa" id="wpopIpa"></div>
     <div class="wpop-note" id="wpopNote"></div>
     <div class="wpop-actions"><button class="sbtn" id="wpopSpeak" onclick="speakPop()">🔊 발음 듣기</button></div>
   </div>
 </div>
 
 <script src="data.js?v=20261206c"></script>
+<script src="ipa.js?v=20261208a"></script>
+<script src="speech.js?v=20261208a"></script>
 <script src="conv.js?v=20261206c"></script>
 <script src="dict.js?v=20261206c"></script>
 <script src="grammar.js?v=20261206c"></script>
@@ -757,6 +787,7 @@ const state = {
   listenKind: null,
   afterPraise: null,
   pendingLevel: null,
+  coach: null,
   shopCat: "outfit",
   sfxVol: Math.max(0, Math.min(1, +(ls.get("sfxvol") == null ? 0.8 : ls.get("sfxvol"))))
 };
@@ -2126,7 +2157,10 @@ function levDist(a,b){
   }
   return prev[n];
 }
+/* 음성인식 매칭: speech.js(SpeechCoach)의 한국인 발음·연음 관대 매칭을 씁니다.
+   (speech.js 를 못 불러오면 예전 방식으로 대신합니다.) */
 function wordMatch(target, said){
+  if (window.SpeechCoach) return window.SpeechCoach.wordMatch(target, said);
   const t=normEn(target), s=normEn(said);
   if(!s) return false;
   const sw=s.split(" ");
@@ -2136,13 +2170,49 @@ function wordMatch(target, said){
   }
   return sw.some(w => w===t || levDist(w,t) <= (t.length>=7?2:1));
 }
-function sentenceMatch(target, said){
+function sentenceMatch(target, said, focus){
+  if (window.SpeechCoach) return window.SpeechCoach.sentenceMatch(target, said, focus);
   const tw=normEn(target).split(" ").filter(w=>w.length>1);
   const sw=normEn(said).split(" ");
   if(!sw.length || !tw.length) return false;
   let hit=0;
   tw.forEach(w=>{ if(sw.some(x=> x===w || levDist(x,w)<=1)) hit++; });
   return hit/tw.length >= 0.6;
+}
+/* 발음기호: ipa.js 의 IPA_MAP */
+function ipaOf(w){ return window.SpeechCoach ? window.SpeechCoach.ipaOf(w) : ""; }
+function ipaLine(w, big){
+  const ip = ipaOf(w);
+  if (!ip) return "";
+  const sy = window.SpeechCoach.ipaSyllables(ip);
+  const st = window.SpeechCoach.stressIndex(ip);
+  const bits = [];
+  if (sy.length > 1) bits.push(sy.length + "음절");
+  if (st >= 0) bits.push("강세 " + (st + 1) + "번째");
+  return `<div class="ipa ${big?"big":""}"><span class="sym">[${escHtml(ip)}]</span>` +
+    (bits.length ? `<span class="meta">${bits.join(" · ")}</span>` : "") +
+    `</div>`;
+}
+/* 틀렸을 때: 어디가 어떻게 다른지 + 고치는 법 */
+function coachBox(){
+  const c = state.coach;
+  if (!c) return "";
+  const heard = c.said ? escHtml(c.said) : "";
+  const head = c.kind === "sentence" ? "🎯 이 부분만 고쳐서 다시 읽어 봐요" : "🎯 이렇게 고쳐 보세요";
+  let mid = "";
+  if (c.kind === "sentence"){
+    mid = c.missedHtml ? `<div class="coach-heard">안 들린 단어</div><div style="margin-bottom:6px">${c.missedHtml}</div>` : "";
+  } else {
+    const diff = (c.diffOk && c.diffHtml) ? c.diffHtml : escHtml(c.target || "");
+    mid = `<div class="coach-ipa"><span class="gh">${diff}</span>${c.ipa ? ` <span class="meta">[${escHtml(c.ipa)}]</span>` : ""}</div>`;
+  }
+  const tips = (c.tips || []).map(t => `<li>${escHtml(t)}</li>`).join("");
+  const act = c.kind === "sentence"
+    ? `<button class="sbtn" onclick="readAgain('s_'+activeTarget().id,0.75)">🔊 천천히 다시 듣기</button>`
+    : `<button class="sbtn" onclick="readAgain('w_'+activeTarget().id,0.6)">🐢 천천히 듣기</button>`;
+  return `<div class="coach"><div class="coach-h">${head}</div>` +
+    (heard ? `<div class="coach-heard">들은 말: <b>“${heard}”</b>${c.saidIpa ? ` <span>[${escHtml(c.saidIpa)}]</span>` : ""}</div>` : "") +
+    mid + `<ul>${tips}</ul><div class="coach-act">${act}</div></div>`;
 }
 /* ---- 음성인식 공통 ---- */
 let listenTok = 0;
@@ -2167,15 +2237,26 @@ function listenDone(ok, said, kind){
   if (!state.mission){ renderWords(); return; }
   const M = state.mission;
   const key = kind === "sentence" ? "sentReads" : "wordReads";
+  const it = activeTarget();
   if (ok) {
+    state.coach = null;
     const was = (M[key] || 0);
     M[key] = Math.min(3, (M[key] || 0) + 1);
     readChime(M[key]);
     if (M[key] >= 3) setTimeout(function(){ playSfx("fanfare"); }, 260);
-    if (was < 3 && M[key] >= 3) { const it = activeTarget(); if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
+    if (was < 3 && M[key] >= 3) { if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
   } else {
     sfx(false);
-    if (said) toast(`"${said}"로 들렸어요. 다시 한 번 읽어 볼까요?`);
+    /* 뭐가 어떻게 다르게 들렸는지 + 고치는 법 */
+    if (said && it && window.SpeechCoach){
+      try{
+        state.coach = kind === "sentence"
+          ? window.SpeechCoach.feedbackSentence(it.sentence, said, it.word)
+          : window.SpeechCoach.feedbackWord(it.word, said);
+        if (!state.coach.kind) state.coach.kind = kind;
+      }catch(e){ state.coach = null; }
+    }
+    if (said) toast(`"${said}"로 들렸어요. 아래 교정 팁을 보고 다시 읽어 볼까요?`);
   }
   saveMission();
   renderWords();
@@ -2188,6 +2269,10 @@ async function groqTranscribe(key, blob, filename){
   fd.append("model", "whisper-large-v3-turbo");
   fd.append("language", "en");
   fd.append("response_format", "json");
+  fd.append("temperature", "0");
+  /* 목표 단어를 힌트로 넣지 않는다(안 읽고도 맞히는 문제 방지).
+     한국인 억양의 영어가 다른 언어로 튀지 않게 영어 문장이라고만 알려 준다. */
+  fd.append("prompt", "An English learner reads a short English word or sentence.");
   let ctrl = null, timer = 0;
   try{
     if (window.AbortController){
@@ -2290,7 +2375,7 @@ async function groqListen(kind){
       renderWords(); return;
     }
     if (!it || !state.mission){ state.listening = false; renderWords(); return; }
-    const ok = kind === "word" ? wordMatch(it.word, said) : sentenceMatch(it.sentence, said);
+    const ok = kind === "word" ? wordMatch(it.word, said) : sentenceMatch(it.sentence, said, it.word);
     listenDone(ok, said, kind);
   };
   const doStop = () => {
@@ -2390,7 +2475,7 @@ function startListen(kind){
       const res = ev.results[i];
       for (let k=0;k<res.length;k++){
         const alt = res[k].transcript;
-        const good = kind === "word" ? wordMatch(activeTarget().word, alt) : sentenceMatch(activeTarget().sentence, alt);
+        const good = kind === "word" ? wordMatch(activeTarget().word, alt) : sentenceMatch(activeTarget().sentence, alt, activeTarget().word);
         if (good) { ok = true; best = alt; break; }
         if (!best) best = alt;
       }
@@ -2458,6 +2543,9 @@ function openPop(raw){
   posEl.textContent = r && r.pos ? r.pos : "";
   posEl.style.display = (r && r.pos) ? "" : "none";
   document.getElementById("wpopMean").textContent = r ? r.mean : "뜻을 찾지 못했어요";
+  const wip = ipaOf(raw || (r ? r.surface : ""));
+  const wipEl = document.getElementById("wpopIpa");
+  if (wipEl){ wipEl.textContent = wip ? "[" + wip + "]" : ""; wipEl.style.display = wip ? "" : "none"; }
   const bits = [];
   if (r && r.src === "vocab") bits.push("1,800단어");
   if (r && r.note && r.note !== r.surface) bits.push(`'${r.surface}' → ${r.note}`);
@@ -2675,6 +2763,7 @@ function newMission(){
   M.pg = Math.max(1, Math.min(3, +saved.pg || (M.wordDone ? 3 : (ready ? 2 : 1))));
   state.mission = M;
   state.heard = "";
+  state.coach = null;
 }
 function charReact(msg, good){
   const b = document.getElementById("bubble");
@@ -2773,6 +2862,7 @@ function renderWords(){
       <div style="display:flex;gap:10px;align-items:flex-start;margin-top:6px">
         <div style="flex:1;min-width:0">
           <div class="word">${it.word}<span class="pos">${it.pos}</span></div>
+          ${ipaLine(it.word, true)}
           ${state.showMean ? `<div class="mean">${it.meaning}</div>`
             : `<div class="mean hide" onclick="state.showMean=true;renderWords()">터치해서 뜻 보기</div>`}
         </div>
@@ -2787,6 +2877,7 @@ function renderWords(){
       </div>
       <div class="tip"><b>뉘앙스 포인트</b><br>${it.tip}</div>
       <div class="mission">${wordStep}${sentStep}</div>
+      ${coachBox()}
       <div class="btnrow">
         <button class="btn primary" ${ready?"":"disabled"} onclick="gotoPage(2)">2장 · 단어 조립 →</button>
       </div>
@@ -3025,6 +3116,7 @@ function renderTest(){
   let body = "";
   if (q.kind === "meaning"){
     body = `<div class="word" style="font-size:30px">${q.q}</div>
+      ${ipaLine(q.word)}
       <div class="mini" style="margin:6px 0 2px">뜻을 고르세요</div>
       ${q.opts.map((o,i)=>`<button class="opt" onclick="answerTest(${i})">${i+1}. ${o}</button>`).join("")}`;
   } else if (q.kind === "spell"){
@@ -4590,6 +4682,7 @@ function go(view){
   state.gPrev = false; state.rPrev = false;
   state.passageIdx = 0; state.revealKo = false;
   state.mission = null; state.heard = ""; state.convItem = null;
+  state.coach = null;
   /* 회화도 1번이 아니라 오늘 계획 중 아직 안 끝낸 첫 표현부터 (renderConv가 한 번 더 보정) */
   if (view === "conv"){ state.pos = convResumeIdx(convPool(convLv()), 0); state.autoKey = ""; }
   if (view === "checkpoint") state.cp = null;
