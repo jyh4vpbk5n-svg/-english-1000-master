@@ -1165,8 +1165,8 @@ body.mode-quick .vkey{display:none}
 
 /* 절 핵심 요절 별 · 표시된 절 */
 .vkey{
-  position:absolute;right:44px;top:4px;border:0;background:transparent;
-  font-size:11px;line-height:1;color:#b08b57;padding:2px 3px;border-radius:7px;opacity:.34;
+  position:absolute;left:0;top:20px;border:0;background:transparent;
+  font-size:10px;line-height:1;color:#b08b57;padding:1px 0;border-radius:6px;opacity:.3;
   transition:opacity .15s,background .15s,color .15s;
 }
 .vkey:hover,.vkey:focus-visible{opacity:.95;background:rgba(176,139,87,.14)}
