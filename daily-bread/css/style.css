@@ -915,14 +915,12 @@ body.narrating{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
 body.inking .reader.bible-page{outline:1px dashed rgba(78,98,66,.45);outline-offset:3px}
 body.inking .reader.bible-page .verse{transition:none}
 .inkbar{
-  display:flex;align-items:center;gap:5px;
+  display:flex;align-items:center;flex-wrap:wrap;gap:5px 5px;
   margin:6px -1px 0;padding:5px 2px 2px;
   border-top:1px dashed rgba(176,139,87,.35);
-  overflow-x:auto;scrollbar-width:none;white-space:nowrap;
 }
 .inkbar[hidden]{display:none}
-.inkbar::-webkit-scrollbar{display:none}
-.ink-row{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.ink-row{display:flex;align-items:center;gap:4px;flex:0 0 auto;flex-wrap:wrap}
 .ink-sep{flex:0 0 1px;width:1px;height:17px;background:rgba(176,139,87,.28);margin:0 2px}
 .inkc{
   width:23px;height:23px;border-radius:50%;border:1px solid rgba(120,96,56,.28);
