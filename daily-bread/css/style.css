@@ -1031,3 +1031,15 @@ body.inking .reader.bible-page .verse{transition:none}
 .gram-phrase{margin-top:7px;padding:9px 11px;border-radius:10px;background:rgba(200,226,172,.18);border-left:2px solid var(--olive)}
 .gram-phrase b{font-family:var(--serif);font-size:13.5px;color:#243139}
 .gram-phrase span{display:block;font-size:11.5px;color:#5d6a5f;margin-top:2px}
+
+/* ---------- 시트 공통: 본문으로 돌아가기 (2026-12-07) ---------- */
+.sheet-back{
+  display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
+  border:1px solid rgba(78,98,66,.42);background:linear-gradient(180deg,rgba(200,226,172,.5),rgba(200,226,172,.22));
+  color:#3c5436;font-size:12px;font-weight:700;line-height:1;
+  padding:9px 11px;border-radius:999px;margin-right:8px;
+}
+.sheet-back span{font-size:14px;line-height:1;margin-top:-1px}
+.sheet-back:active{transform:translateY(1px);background:rgba(200,226,172,.6)}
+.sheet-head > div{flex:1 1 auto;min-width:0}
+@media (max-width:360px){ .sheet-back{padding:9px 9px;font-size:11px} }

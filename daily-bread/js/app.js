@@ -127,7 +127,22 @@
   /* ============================================================
      초기화
      ============================================================ */
+  function addSheetBackButtons() {
+    $$('.sheet').forEach(function (sh) {
+      var head = sh.querySelector('.sheet-head');
+      if (!head || head.querySelector('.sheet-back')) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sheet-back';
+      b.setAttribute('aria-label', '본문으로 돌아가기');
+      b.innerHTML = '<span aria-hidden="true">←</span> 본문으로';
+      b.addEventListener('click', function () { closeSheet(); });
+      head.insertBefore(b, head.firstChild);
+    });
+  }
+
   function init() {
+    addSheetBackButtons();
     $('#placeCount').textContent = PLACES.length;
     applyTodayDate();
     buildTools();
@@ -3556,23 +3571,34 @@
   }
 
   function openSheet(id) {
-    closeSheet();
+    closeSheet(true);
     var el = $('#' + id);
     if (!el) return;
     el.classList.add('open');
     syncSheetA11y();
     $('.sheet-backdrop').classList.add('show');
     document.body.style.overflow = 'hidden';
+    /* 아이폰 브라우저의 뒤로가기 제스처가 앱을 닫지 않고 시트를 닫도록 한 단계 쌓아 둔다 */
+    try {
+      if (!history.state || !history.state.dbSheet) history.pushState({ dbSheet: id }, '');
+    } catch (e) {}
     if (id === 'mapSheet' && MAP.map) {
       setTimeout(function () { MAP.map.invalidateSize(); }, 330);
     }
   }
-  function closeSheet() {
+  function closeSheet(fromHistory) {
+    var wasOpen = !!$('.sheet.open');
     $$('.sheet.open').forEach(function (s) { s.classList.remove('open'); });
     syncSheetA11y();
     $('.sheet-backdrop').classList.remove('show');
     document.body.style.overflow = '';
+    if (wasOpen && !fromHistory && history.state && history.state.dbSheet) {
+      try { history.back(); } catch (e) {}
+    }
   }
+  window.addEventListener('popstate', function () {
+    if ($('.sheet.open')) closeSheet(true);
+  });
 
   /* ============================================================
      이벤트
