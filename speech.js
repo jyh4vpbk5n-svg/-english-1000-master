@@ -86,10 +86,10 @@
       var ch = w.charAt(i);
       if (ch === "c") {
         var nx = w.charAt(i + 1);
-        out.push("eiy".indexOf(nx) >= 0 ? "S" : "K");
+        out.push(nx && "eiy".indexOf(nx) >= 0 ? "S" : "K");
       } else if (ch === "g") {
         var nx2 = w.charAt(i + 1);
-        out.push("eiy".indexOf(nx2) >= 0 ? "J" : "K");
+        out.push(nx2 && "eiy".indexOf(nx2) >= 0 ? "J" : "K");
       } else if (ch === "'") {
         /* 무시 */
       } else {
@@ -105,8 +105,8 @@
       if (key.charAt(key.length - 1) === sym) continue;
       key += sym;
     }
-    /* 마지막 묵음 e 흘리기: 'make' → M A K E → M A K */
-    if (key.length > 2 && key.charAt(key.length - 1) === "E") {
+    /* 마지막 묵음 e 흘리기: 'make' → M A K E → M A K (철자가 e로 끝날 때만) */
+    if (key.length > 2 && key.charAt(key.length - 1) === "E" && w.charAt(w.length - 1) === "e" && "aeiou".indexOf(w.charAt(w.length - 2)) < 0) {
       var prevc = key.charAt(key.length - 2);
       if (!isVowelSym(prevc)) key = key.slice(0, -1);
     }
@@ -123,6 +123,73 @@
     return c;
   }
   function phonRatio(a, b) { return ratio(phonKey(a), phonKey(b)); }
+  /* 자주 붙여 읽는 축약말 (going to → gonna) */
+  var WEAK_FORMS = {
+    gonna: "going to", wanna: "want to", gotta: "got to", kinda: "kind of",
+    sorta: "sort of", outta: "out of", lemme: "let me", gimme: "give me", cuz: "because"
+  };
+  function expandWeak(ws) {
+    var out = [];
+    for (var i = 0; i < ws.length; i++) {
+      if (WEAK_FORMS[ws[i]]) out = out.concat(WEAK_FORMS[ws[i]].split(" "));
+      else out.push(ws[i]);
+    }
+    return out;
+  }
+  /* th 로 시작하는 단어는 'ㄷ/ㅅ'으로 들려도 같은 소리로 본다 (think → tink/sink) */
+  function prWithTh(t, tk, sk) {
+    var best = ratio(tk, sk);
+    if (/^th/.test(t) && tk.charAt(0) === "S") best = Math.max(best, ratio("T" + tk.slice(1), sk));
+    if (/^th/.test(t) && tk === sk) best = 1;
+    return best;
+  }
+
+  /* ---------- 끝소리 보호 ---------- */
+  /* 끝소리 자음 기호 → 학생에게 보여 줄 이름 */
+  var FINAL_LABEL = {
+    K: "ㅋ(k)", T: "ㄷ/ㅌ(t·d)", P: "ㅂ/ㅍ(p·b)", S: "ㅅ(s·z)", J: "ㅈ(j)",
+    M: "ㅁ(m)", N: "ㄴ(n)", R: "ㄹ(l·r)", G: "ㅇ(ng)", H: "ㅎ(h)"
+  };
+  /* 흘려도 같은 단어로 봐 주는 약한 끝소리(-s·-ed·-t·-d 등) */
+  var WEAK_FINAL = "STDZ";
+  function endsVowel(key) { return !!key && isVowelSym(key.charAt(key.length - 1)); }
+  /* 목표 단어의 끝 자음이 통째로 사라져 모음으로 끝나 버린 경우 (academic → academy) */
+  function lostFinalConsonant(t, s) {
+    if (!t || !s || t.length < 5) return null;
+    var tk = phonKey(t), sk = phonKey(s);
+    if (!tk || !sk) return null;
+    var last = tk.charAt(tk.length - 1);
+    if (isVowelSym(last) || !FINAL_LABEL[last]) return null;
+    return endsVowel(sk) ? last : null;
+  }
+  /* 목표는 모음으로 끝나는데 다른 단어의 끝 자음이 덧붙어 들린 경우 (economy → economic) */
+  function extraFinalConsonant(t, s) {
+    if (!t || !s || t.length < 5) return null;
+    var tk = phonKey(t), sk = phonKey(s);
+    if (!tk || !sk || tk.length >= sk.length) return null;
+    if (!endsVowel(tk) || endsVowel(sk)) return null;
+    var last = sk.charAt(sk.length - 1);
+    if (WEAK_FINAL.indexOf(last) >= 0 || !FINAL_LABEL[last]) return null;
+    return last;
+  }
+  /* 짧은 쪽이 긴 쪽에서 순서대로 뽑아낼 수 있는지 */
+  function isSubsequence(short, long) {
+    var i = 0;
+    for (var j = 0; j < long.length && i < short.length; j++) if (long.charAt(j) === short.charAt(i)) i++;
+    return i === short.length;
+  }
+  /* 복수형·3인칭·진행형 같은 단순 변화형만 꼬리 차이로 인정 */
+  function simpleInflection(t, s) {
+    var pairs = [[t, s], [s, t]];
+    for (var i = 0; i < pairs.length; i++) {
+      var base = pairs[i][0], infl = pairs[i][1];
+      if (infl === base + "s" || infl === base + "es") return true;
+      if (base.length > 1 && base.charAt(base.length - 1) === "y" && infl === base.slice(0, -1) + "ies") return true;
+      if (infl === base + "ing" || infl === base + "ed") return true;
+      if (base.length > 1 && base.charAt(base.length - 1) === "e" && (infl === base.slice(0, -1) + "ing" || infl === base + "d")) return true;
+    }
+    return false;
+  }
 
   /* ---------- 단어 하나 비교 ---------- */
   /* 점수: 1에 가까울수록 같은 소리 */
@@ -144,18 +211,23 @@
     var t = letters(target), s = letters(said);
     if (!t || !s) return false;
     if (t === s) return true;
-    /* 'affords' / 'afford' 처럼 꼬리만 다른 경우 */
-    if (t.length >= 3 && s.length >= 3) {
-      if (t.indexOf(s) === 0 || s.indexOf(t) === 0) return true;
-    }
+    /* 'affords' / 'making' 처럼 단순 변화형만 꼬리 차이로 인정 (앞글자만 같다고 통과시키지 않는다) */
+    if (simpleInflection(t, s)) return true;
     /* 연음으로 앞/뒤에 소리가 붙은 경우: an apple → anapple, apple → appletree */
     if (t.length >= 5 && s.length >= 5 && t.length < s.length && s.slice(s.length - t.length) === t) return true;
     if (s.length >= 5 && t.length >= 5 && s.length < t.length && t.slice(t.length - s.length) === s) return true;
+    /* 끝소리 자음이 통째로 사라진 경우는 다른 단어로 본다 (academic → academy) */
+    if (lostFinalConsonant(t, s) || extraFinalConsonant(t, s)) return false;
     var tk = phonKey(t), sk = phonKey(s);
-    var pr = ratio(tk, sk), lr = ratio(t, s);
-    if (pr >= 0.75 || lr >= 0.8) return true;
+    var pr = prWithTh(t, tk, sk), lr = ratio(t, s);
+    if (pr >= 0.82 || lr >= 0.85) return true;
+    /* 한두 글자 흘린 축약 (probably → probly, chocolate → choclate). 순서는 그대로여야 한다 */
+    if (s.length >= 3 && s.length < t.length && isSubsequence(s, t)) {
+      var gone = t.length - s.length;
+      if (gone === 1 || (gone === 2 && t.length >= 7)) return true;
+    }
     var kt = skeleton(tk), ks = skeleton(sk);
-    if (t.length >= 5 && kt && kt === ks && Math.abs(vowelCount(tk) - vowelCount(sk)) <= 1 && pr >= 0.55) return true;
+    if (t.length >= 5 && kt && kt === ks && Math.abs(vowelCount(tk) - vowelCount(sk)) <= 1 && pr >= 0.68) return true;
     if (t.length <= 3) {
       /* 짧은 단어는 조금 더 엄격하게: 소리 열쇠가 같을 때만 */
       return tk === sk;
@@ -169,7 +241,7 @@
   }
   function bestWordMatch(target, said) {
     var t = letters(target);
-    var ws = wordsOf(said);
+    var ws = expandWeak(wordsOf(said));
     if (!t || !ws.length) return { ok: false, sim: 0, at: "", spans: [] };
     var tparts = t.split(" ");
     var best = { ok: false, sim: 0, at: "", spans: [] };
@@ -212,7 +284,7 @@
   function isContent(w) { return w.length > 1 && !FUNC_SET[w]; }
 
   function sentenceCheck(target, said, focusWord) {
-    var tw = wordsOf(target), sw = wordsOf(said);
+    var tw = wordsOf(target), sw = expandWeak(wordsOf(said));
     var res = { ok: false, ratio: 0, total: 0, hit: 0, matched: [], missed: [], focusOk: true, said: sw.join(" ") };
     if (!tw.length || !sw.length) return res;
     /* 목표 문장을 공백 없이 붙인 소리와 인식문을 비교 (연음 대응) */
@@ -228,13 +300,14 @@
         for (var len = 1; len <= 3 && i + len <= sw.length; len++) {
           var cand = windowJoin(sw, i, len);
           var sim = wordSim(w, cand);
-          if (wordPass(w, cand) || sim >= 0.72) {
+          if (wordPass(w, cand) || sim >= 0.72 || (w.length >= 3 && cand.length > w.length && cand.indexOf(w) >= 0)) {
             found = true;
             for (var q = i; q < i + len; q++) used[q] = 1;
             break;
           }
         }
       }
+      if (!found && w.length >= 4 && sw.join("").indexOf(w) >= 0) found = true;
       if (found) res.matched.push(w); else res.missed.push(w);
     });
     res.total = content.length;
@@ -247,15 +320,15 @@
         for (var i = 0; i < sw.length; i++) {
           for (var len = 1; len <= 3 && i + len <= sw.length; len++) {
             var cand = windowJoin(sw, i, len);
-            if (wordPass(p, cand) || wordSim(p, cand) >= 0.72) return true;
+            if (wordPass(p, cand) || wordSim(p, cand) >= 0.72 || (p.length >= 3 && cand.indexOf(p) >= 0)) return true;
           }
         }
         /* 붙여 읽은 문장 전체에서 찾기 */
-        return wordSim(p, sw.join("")) >= 0.8;
+        return wordSim(p, sw.join("")) >= 0.8 || (p.length >= 4 && sw.join("").indexOf(p) >= 0);
       });
     }
-    var need = res.total <= 3 ? 0.6 : 0.65;
-    res.ok = res.total === 0 ? false : (res.focusOk && (res.ratio >= need || flatSim >= 0.82));
+    var need = res.total <= 3 ? 0.67 : 0.75;
+    res.ok = res.total === 0 ? false : (res.focusOk && (res.ratio >= need || flatSim >= 0.86));
     return res;
   }
   function sentenceMatch(target, said, focusWord) { return sentenceCheck(target, said, focusWord).ok; }
@@ -404,8 +477,10 @@
 
     /* 1) 인식된 말과의 차이에서 가장 눈에 띄는 것 */
     if (said) {
+      var lostFs = lostFinalConsonant(letters(target), letters(said));
+      if (lostFs) lead.push("끝소리 '" + FINAL_LABEL[lostFs] + " 소리가 빠졌어요. 마지막까지 또박또박 발음해 주세요.");
       var tK = phonKey(target), sK = phonKey(said);
-      if (tK && sK && sK.length > tK.length && sK.indexOf(tK) === 0) {
+      if (tK && sK && sK.length > tK.length && sK.indexOf(tK) === 0 && !lostFs) {
         lead.push("'" + said + "'처럼 더 길게 들렸어요. 끝을 살짝 끊어 '" + target + "'에서 멈춰 주세요.");
       } else if (tK && sK && tK.length > sK.length && tK.indexOf(sK) === 0) {
         lead.push("끝소리가 잘렸어요. '" + target + "'의 마지막 소리까지 꼭 내 주세요.");
@@ -506,6 +581,7 @@
   global.SpeechCoach = {
     phonKey: phonKey, wordSim: wordSim, wordPass: wordPass, wordMatch: wordMatch,
     bestWordMatch: bestWordMatch, sentenceCheck: sentenceCheck, sentenceMatch: sentenceMatch,
+    lostFinalConsonant: lostFinalConsonant,
     ipaOf: ipaOf, ipaSyllables: ipaSyllables, syllableText: syllableText, stressIndex: stressIndex,
     feedbackWord: feedbackWord, feedbackSentence: feedbackSentence, letters: letters
   };
