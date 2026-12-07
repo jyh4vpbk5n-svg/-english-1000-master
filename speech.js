@@ -391,61 +391,76 @@
   function feedbackWord(target, said) {
     var ipa = ipaOf(target);
     var saidIpa = ipaOf(said);
-    var tips = [];
     var dm = diffMark(target, said);
     var diffHtml = "", diffOk = false;
     if (dm && (dm.target || dm.said)) {
       diffOk = dm.same.length >= 2 && dm.target.length <= Math.max(3, Math.ceil(letters(target).length * 0.6));
       diffHtml = esc(dm.same) + "<b class='bad'>" + esc(dm.target || "∅") + "</b>" + esc(dm.tail);
     }
-    var skip = {};
-    var sSyl = ipaSyllables(ipa).length, saidSyl = ipaSyllables(ipaOf(said)).length;
+    var syls = ipaSyllables(ipa);
     var si = stressIndex(ipa);
-    if (si > 0) tips.push("강세는 " + ord(si) + " 음절에 있어요. '" + ipaSyllables(ipa)[si].replace("ˈ", "") + "' 부분을 더 크고 길게 읽어 보세요.");
-    if (ipa && ipa.charAt(0) === "ə") tips.push("첫 음절 'ə'는 힘 빼고 짧게 '어'처럼 넘겨요. 뒤에 오는 강세 음절만 또박또박!");
-    /* 들린 소리와 비교해 빠진 소리를 먼저 짚어 준다 */
-    if (saidIpa && ipa) {
-      var miss = missingSounds(ipa, saidIpa);
-      var SKEY = { "f": "f", "v": "v", "θ": "th", "ð": "th", "r": "r", "l": "l", "ʒ": "z", "dʒ": "j", "ʃ": "sh", "ŋ": "ng" };
-      miss.slice(0, 1).forEach(function (ph) {
-        var nm = SOUND_NAME[ph] || ph;
-        var mk = SKEY[ph] || "long";
-        skip[mk] = 1;
-        var one = tipsForIpa(ph);
-        tips.push("'" + nm + "' 소리가 안 들렸어요. " + (one[0] || ""));
-      });
-      if (!miss.length && ipaPhones(ipa).length && ipaPhones(ipa).length !== ipaPhones(saidIpa).length) {
-        tips.push("소리 개수가 달라요. [" + ipa + "] 를 한 음절씩 끊어서 따라 해 보세요.");
-      }
-    }
-    tips = tips.concat(tipsForIpa(ipa, skip));
-    /* 인식된 말과 비교해 생긴 팁 */
-    var noFinalTip = false;
+    var lead = [], core = [], tail = [];
+    var skip = {};
+
+    /* 1) 인식된 말과의 차이에서 가장 눈에 띄는 것 */
     if (said) {
       var tK = phonKey(target), sK = phonKey(said);
       if (tK && sK && sK.length > tK.length && sK.indexOf(tK) === 0) {
-        tips.unshift("'" + said + "'처럼 더 길게 들렸어요. 끝을 살짝 끊어 '" + target + "'에서 멈춰 주세요.");
-        noFinalTip = true;
+        lead.push("'" + said + "'처럼 더 길게 들렸어요. 끝을 살짝 끊어 '" + target + "'에서 멈춰 주세요.");
       } else if (tK && sK && tK.length > sK.length && tK.indexOf(sK) === 0) {
-        tips.unshift("끝소리가 잘렸어요. '" + target + "'의 마지막 소리까지 꼭 내 주세요.");
-        noFinalTip = true;
-      }
-      var tk = skeleton(phonKey(target)), sk2 = skeleton(phonKey(said));
-      if (!noFinalTip && tk && sk2 && tk.charAt(tk.length - 1) !== sk2.charAt(sk2.length - 1)) {
-        var fh = finalSoundHint(target);
-        if (fh) tips.push("끝소리 '" + fh + "'를 꼭 닫아 주세요. 끝을 흘리면 다른 단어로 들려요.");
-      }
-      var fsy = ipaSyllables(ipa).length, ssy = ipaSyllables(ipaOf(said)).length;
-      if (ipaOf(said) && ssy && fsy && ssy < fsy) tips.push("인식된 말이 " + ssy + "음절로 들렸어요. " + fsy + "음절로 끊어서 (" + syllableText(ipa).replace(/ˈ/g, "") + ") 읽어 보세요.");
-      var tSyl1 = ipaSyllables(ipa)[0] ? ipaSyllables(ipa)[0].replace(/[ˈˌ]/g, "") : "";
-      if (tSyl1 && ipaOf(said)) {
-        var sSyl1 = ipaSyllables(ipaOf(said))[0] ? ipaSyllables(ipaOf(said))[0].replace(/[ˈˌ]/g, "") : "";
-        if (sSyl1 && tSyl1 !== sSyl1 && tSyl1.charAt(0) === "ə" && sSyl1.charAt(0) !== "ə") {
-          tips.push("들은 말의 첫소리가 '" + sSyl1 + "'였어요. 시작을 '어-'로 아주 약하게 내 보세요.");
-        }
+        lead.push("끝소리가 잘렸어요. '" + target + "'의 마지막 소리까지 꼭 내 주세요.");
       }
     }
-    /* 같은 문구가 두 번 나오지 않게 */
+    var SKEY = { "f": "f", "v": "v", "θ": "th", "ð": "th", "r": "r", "l": "l", "ʒ": "z", "dʒ": "j", "ʃ": "sh", "ŋ": "ng" };
+    if (saidIpa && ipa) {
+      var miss = missingSounds(ipa, saidIpa);
+      miss.forEach(function (ph) {
+        if (lead.length >= 2) return;
+        if (!SKEY[ph]) return;            /* 모음 길이 등은 아래로 미룬다 */
+        var mk = SKEY[ph];
+        if (skip[mk]) return;
+        skip[mk] = 1;
+        var one = tipsForIpa(ph);
+        lead.push("'" + (SOUND_NAME[ph] || ph) + "' 소리가 안 들렸어요. " + (one[0] || ""));
+      });
+    }
+
+    /* 2) 이 단어에서 한국인이 가장 어려워하는 소리 하나 */
+    var hard = tipsForIpa(ipa, skip);
+    if (hard.length) core.push(hard[0]);
+
+    /* 3) 첫 음절 약하게 / 강세 위치 */
+    if (ipa && ipa.charAt(0) === "ə") core.push("첫 음절 'ə'는 힘 빼고 짧게 '어'처럼 넘겨요. 뒤에 오는 강세 음절만 또박또박!");
+    if (si > 0 && syls[si]) tail.push("강세는 " + ord(si) + " 음절에 있어요. '" + syls[si].replace("ˈ", "") + "' 부분을 더 크고 길게 읽어 보세요.");
+
+    /* 4) 그 밖의 맞춤 팁 (모음 길이·끝소리·음절 수) */
+    if (saidIpa && ipa) {
+      var miss2 = missingSounds(ipa, saidIpa);
+      miss2.forEach(function (ph) {
+        if (SKEY[ph]) return;
+        var one = tipsForIpa(ph);
+        if (one[0]) tail.push(one[0]);
+      });
+      if (!miss2.length && ipaPhones(ipa).length !== ipaPhones(saidIpa).length) {
+        tail.push("소리 개수가 달라요. [" + ipa + "]를 한 음절씩 끊어서 따라 해 보세요.");
+      }
+    }
+    if (said) {
+      var tk = skeleton(phonKey(target)), sk2 = skeleton(phonKey(said));
+      if (!lead.length && tk && sk2 && tk.charAt(tk.length - 1) !== sk2.charAt(sk2.length - 1)) {
+        var fh = finalSoundHint(target);
+        if (fh) tail.push("끝소리 '" + fh + "'를 꼭 닫아 주세요. 끝을 흘리면 다른 단어로 들려요.");
+      }
+      var fsy = syls.length, ssy = ipaSyllables(ipaOf(said)).length;
+      if (saidIpa && ssy && fsy && ssy < fsy) tail.push("인식된 말이 " + ssy + "음절로 들렸어요. " + fsy + "음절로 끊어서 읽어 보세요.");
+      var tSyl1 = syls[0] ? syls[0].replace(/[ˈˌ]/g, "") : "";
+      var sSyl1 = ipaSyllables(saidIpa)[0] ? ipaSyllables(saidIpa)[0].replace(/[ˈˌ]/g, "") : "";
+      if (tSyl1 && sSyl1 && tSyl1 !== sSyl1 && tSyl1.charAt(0) === "ə" && sSyl1.charAt(0) !== "ə") {
+        tail.push("들은 말의 첫소리가 '" + sSyl1 + "'였어요. 시작을 '어-'로 아주 약하게 내 보세요.");
+      }
+    }
+
+    var tips = lead.concat(core, tail);
     tips = tips.filter(function (t, i, a) { return a.indexOf(t) === i; });
     if (!tips.length) tips.push("또박또박 한 음절씩, 끝소리까지 또렷하게 읽어 보세요.");
     return {
@@ -466,7 +481,18 @@
       var ip = ipaOf(fw);
       tips.push("오늘의 단어 '" + fw + "'" + (ip ? " [" + ip + "]" : "") + "가 안 들렸어요. 이 단어만 따로 또박또박 읽고 다시 해 보세요.");
     }
-    if (chk.missed.length) tips.push("표시한 단어를 조금 크게, 또박또박 읽어 주세요.");
+    if (chk.missed.length) {
+      var tw0 = wordsOf(target);
+      var pair = "";
+      chk.missed.some(function (w) {
+        var i = tw0.indexOf(w);
+        if (i >= 0 && tw0[i + 1]) { pair = w + " " + tw0[i + 1]; return true; }
+        return false;
+      });
+      tips.push(pair
+        ? "표시한 단어를 조금 크게 읽고, '" + pair + "'는 두 단어를 붙여서 이어 읽어 보세요."
+        : "표시한 단어를 조금 크게, 또박또박 읽어 주세요.");
+    }
     tips.push("연음은 좋아요! 단어 끝소리를 다음 단어 첫소리와 이어서 ('turn it off' → 터니럽) 읽으면 더 잘 들려요.");
     if (/[.!?]$/.test(String(target))) tips.push("문장 끝은 살짝 내려서 마무리해 보세요.");
     return {
