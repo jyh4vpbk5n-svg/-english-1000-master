@@ -45,6 +45,23 @@ w("afford", "i cannot afford it", true);
 w("afford", "a fort", true);
 w("afford", "affords", true);
 
+/* ---------- 2b. 끝소리 자음이 빠진 다른 단어는 불합격 ---------- */
+w("academic", "academy", false, "끝 -k 소리 탈락 → 다른 단어");
+w("academic", "academics", true, "단순 복수형은 통과");
+w("academic", "academic", true);
+w("economy", "economic", false, "끝 -k가 붙어 다른 단어");
+w("economic", "economy", false, "끝 -k 소리 탈락");
+w("nation", "national", false, "꼬리가 붙어 다른 단어(명사 vs 형용사)");
+w("nat", "nation", false, "짧은 단어가 덧붙은 경우는 불합격");
+w("clothes", "close", true, "끝소리 탈락 관대 기준 유지");
+w("afford", "a ford", true, "끝자음 d가 살아 있으면 통과");
+w("afford", "effort", true, "끝자음 t가 살아 있으면 통과");
+w("afford", "afor", false, "끝자음 d가 빠지면 불합격");
+w("make", "making", true, "-e로 끝나는 동사의 -ing");
+w("probably", "probly", true, "줄여 말한 소리");
+w("going to", "gonna", true, "붙여 읽은 축약");
+w("want to", "wanna", true, "붙여 읽은 축약");
+
 /* ---------- 2. afford: 완전 오답은 걸러야 한다 ---------- */
 w("afford", "abandon", false);
 w("afford", "apple", false);

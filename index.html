@@ -745,7 +745,7 @@
 
 <script src="data.js?v=20261206c"></script>
 <script src="ipa.js?v=20261208c"></script>
-<script src="speech.js?v=20261208c"></script>
+<script src="speech.js?v=20261208d"></script>
 <script src="conv.js?v=20261206c"></script>
 <script src="dict.js?v=20261206c"></script>
 <script src="grammar.js?v=20261206c"></script>
@@ -2216,6 +2216,7 @@ function coachBox(){
 }
 /* ---- 음성인식 공통 ---- */
 let listenTok = 0;
+let listenStop = null;   /* 녹음 중 마이크 버튼을 다시 누르면 부를 즉시 종료 함수 */
 const SR_FALLBACK_ERRORS = ["network","language-not-supported","not-allowed","service-not-allowed","audio-capture"];
 function srShouldFallback(err){
   const e = String(err || "");
@@ -2233,6 +2234,7 @@ function pickAudioMime(){
 function listenDone(ok, said, kind){
   state.listening = false;
   state.listenKind = null;
+  listenStop = null;
   state.heard = said || "";
   if (!state.mission){ renderWords(); return; }
   const M = state.mission;
@@ -2300,6 +2302,7 @@ async function groqTranscribe(key, blob, filename){
 
 /* ---- Groq 녹음 → 인식 ---- */
 async function groqListen(kind){
+  listenStop = null;
   const key = groqKey();
   if (!key || !groqCanRecord()){
     state.listening = false;
@@ -2351,6 +2354,7 @@ async function groqListen(kind){
   const finish = async () => {
     if (finished) return;
     finished = true;
+    listenStop = null;
     if (!chunks.length && mr.state !== "inactive"){
       try{ mr.stop(); }catch(e){}
       await new Promise(r => setTimeout(r, 300));
@@ -2380,6 +2384,8 @@ async function groqListen(kind){
   };
   const doStop = () => {
     if (finished) return;
+    listenStop = null;
+    try{ renderWords(); }catch(e){}
     try{
       if (mr.state !== "inactive"){
         mr.stop();
@@ -2387,6 +2393,7 @@ async function groqListen(kind){
       } else { finish(); }
     }catch(e){ finish(); }
   };
+  listenStop = doStop;   /* 버튼을 다시 누르면 지금까지 읽은 내용으로 바로 채점 */
   mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
   mr.onstop = () => { finish(); };
   mr.onerror = () => { finish(); };
@@ -2405,6 +2412,12 @@ async function groqListen(kind){
 
   const nowMs = () => (window.performance && performance.now) ? performance.now() : Date.now();
   const t0 = nowMs();
+  /* 문장은 25초까지, 단어는 6초까지 기다린다. 다 읽고 버튼을 다시 누르면 기다리지 않고 채점. */
+  const sent = kind === "sentence";
+  const MAX_MS = sent ? 25000 : 6000;      /* 전체 최대 녹음 시간 */
+  const IDLE_MS = sent ? 8000 : 4500;      /* 말하기 시작 전 무음 대기 */
+  const PAUSE_MS = sent ? 3000 : 1400;     /* 말하다 숨 고르는 침묵 */
+  const PAUSE_AFTER = sent ? 1500 : 900;   /* 이만큼은 읽은 뒤에만 침묵으로 끊는다 */
   let spoke = false, lastVoice = t0;
   const buf = analyser ? new Float32Array(analyser.fftSize) : null;
   const buf8 = analyser ? new Uint8Array(analyser.fftSize) : null;
@@ -2423,7 +2436,7 @@ async function groqListen(kind){
       if (rms > 0.025){ spoke = true; lastVoice = t; }
     }
     const el = t - t0;
-    if (el >= 5000 || (!spoke && el >= 4000) || (spoke && el >= 900 && (t - lastVoice) >= 1200)){
+    if (el >= MAX_MS || (!spoke && el >= IDLE_MS) || (spoke && el >= PAUSE_AFTER && (t - lastVoice) >= PAUSE_MS)){
       doStop(); return;
     }
     raf = requestAnimationFrame(tick);
@@ -2435,12 +2448,16 @@ async function groqListen(kind){
     if (tok === listenTok){ state.listening = false; toast("녹음을 시작할 수 없어요"); renderWords(); }
     return;
   }
-  hard = setTimeout(doStop, 7000);
+  hard = setTimeout(doStop, sent ? 27000 : 8000);
   raf = requestAnimationFrame(tick);
 }
 
 function startListen(kind){
-  if (state.listening) return;
+  /* 녹음 중에 마이크 버튼을 다시 누르면 취소가 아니라 지금까지 읽은 내용으로 바로 채점 */
+  if (state.listening){
+    if (listenStop){ try{ listenStop(); }catch(e){} }
+    return;
+  }
   stopAllAudio();
   if (!srClass()){ groqListen(kind); return; }
   let rec;
@@ -2455,6 +2472,7 @@ function startListen(kind){
   rec.interimResults = false;
   rec.maxAlternatives = 3;
   rec.continuous = false;
+  let manualCut = false;
   state.listening = true;
   state.listenKind = kind;
   state.srBlocked = false;
@@ -2485,6 +2503,7 @@ function startListen(kind){
   };
   rec.onerror = (e) => {
     if (tok !== listenTok) return;
+    listenStop = null;
     const err = (e && e.error) || "";
     if (srShouldFallback(err)){ toGroq(); return; }
     state.listening = false;
@@ -2494,10 +2513,17 @@ function startListen(kind){
   };
   rec.onend = () => {
     if (tok !== listenTok) return;
-    if (state.listening){ state.listening = false; renderWords(); }
+    listenStop = null;
+    if (state.listening){
+      state.listening = false;
+      if (manualCut) toast("소리가 잘 안 들렸어요. 마이크에 가까이 대고 읽어 주세요");
+      renderWords();
+    }
   };
-  try{ rec.start(); }
-  catch(e){ toGroq(); }
+  /* 다 읽고 버튼을 다시 누르면 rec.stop() 으로 바로 결과를 받는다 */
+  const stopRec = () => { manualCut = true; try{ rec.stop(); }catch(e){} };
+  try{ rec.start(); listenStop = stopRec; }
+  catch(e){ listenStop = null; toGroq(); }
 }
 function fallbackRead(kind){
   const M = state.mission; if (!M) return;
@@ -2827,9 +2853,9 @@ function renderWords(){
       <div class="dotrow ${M.wordReads>=3?"":"off"}">${dots(M.wordReads)}</div>
       ${srOK ? `
         <button class="mic ${listeningWord?"rec":""}" onclick="startListen('word')">
-          ${listeningWord ? "듣고 있어요…" : (M.wordReads>=3 ? "🎤 한 번 더 읽기" : "🎤 단어 읽기")}
+          ${listeningWord ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (M.wordReads>=3 ? "🎤 한 번 더 읽기" : "🎤 단어 읽기")}
         </button>
-        <div class="heard">${listeningWord&&state.heard?`인식: <b>${state.heard}</b>`:"마이크를 누르고 단어만 또박또박 읽어 보세요"}</div>
+        <div class="heard">${listeningWord ? (listenStop ? "읽는 중… 다 읽었으면 마이크 버튼을 다시 눌러 주세요" : "채점하고 있어요…") : (state.heard?`인식: <b>${state.heard}</b>`:"마이크를 누르고 단어만 또박또박 읽어 보세요")}</div>
       ` : `
         <div class="fallback">이 창에서는 마이크를 쓸 수 없어요${state.srErr?` (${state.srErr})`:""}. <b>아이폰·아이패드는 Safari, 안드로이드·PC는 Chrome</b>에서 주소창 옆 <b>마이크 허용</b>을 켜 주세요.<br>지금은 소리를 들고 따라 읽은 뒤 아래 버튼을 눌러 주세요.</div>
         <div class="listen"><button class="sbtn" onclick="snd('w_${it.id}')">🔊 단어 듣기</button><button class="sbtn" onclick="state.srBlocked=false;state.srErr='';startListen('word')">🎤 마이크 다시 시도</button></div>
@@ -2843,9 +2869,9 @@ function renderWords(){
       <div class="dotrow ${M.sentReads>=3?"":"off"}">${dots(M.sentReads)}</div>
       ${srOK ? `
         <button class="mic ${listeningSent?"rec":""}" onclick="startListen('sentence')">
-          ${listeningSent ? "듣고 있어요…" : (M.sentReads>=3 ? "🎤 한 번 더 읽기" : "🎤 예문 전체 읽기")}
+          ${listeningSent ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (M.sentReads>=3 ? "🎤 한 번 더 읽기" : "🎤 예문 전체 읽기")}
         </button>
-        <div class="heard">${listeningSent&&state.heard?`인식: <b>${state.heard}</b>`:"예문을 처음부터 끝까지 읽어 보세요"}</div>
+        <div class="heard">${listeningSent ? (listenStop ? "읽는 중… 끝까지 읽었으면 마이크 버튼을 다시 눌러 주세요 (최대 25초)" : "채점하고 있어요…") : (state.heard?`인식: <b>${state.heard}</b>`:"예문을 처음부터 끝까지 읽어 보세요")}</div>
       ` : `
         <div class="listen"><button class="sbtn" onclick="snd('s_${it.id}')">🔊 예문 듣기</button><button class="sbtn" onclick="snd('s_${it.id}',0.75)">🐢 천천히</button></div>
         <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead('sentence')">예문 따라 읽었어요 (${M.sentReads}/3)</button>
@@ -3974,8 +4000,8 @@ function renderConv(){
       <div class="mhead"><span class="n">${M.wordReads >= 3 ? "✓" : "🎤"}</span> 표현 읽기 <span class="tag">${M.wordReads}/3</span></div>
       <div class="dotrow ${M.wordReads >= 3 ? "" : "off"}">${dots(M.wordReads)}</div>
       ${srOK ? `
-        <button class="mic ${listeningWord ? "rec" : ""}" onclick="startListen('word')">${listeningWord ? "듣고 있어요…" : (M.wordReads >= 3 ? "🎤 한 번 더 읽기" : "🎤 표현 읽기")}</button>
-        <div class="heard">${listeningWord && state.heard ? "인식: <b>" + escHtml(state.heard) + "</b>" : "마이크를 누르고 표현을 읽어 보세요"}</div>
+        <button class="mic ${listeningWord ? "rec" : ""}" onclick="startListen('word')">${listeningWord ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (M.wordReads >= 3 ? "🎤 한 번 더 읽기" : "🎤 표현 읽기")}</button>
+        <div class="heard">${listeningWord ? (listenStop ? "읽는 중… 다 읽었으면 마이크 버튼을 다시 눌러 주세요" : "채점하고 있어요…") : (state.heard ? "인식: <b>" + escHtml(state.heard) + "</b>" : "마이크를 누르고 표현을 읽어 보세요")}</div>
       ` : `
         <div class="listen"><button class="sbtn" onclick="snd('w_${it.id}')">🔊 표현 듣기</button><button class="sbtn" onclick="snd('w_${it.id}',0.78)">🐢 천천히</button></div>
         <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead('word')">표현 따라 읽었어요 (${M.wordReads}/3)</button>`}
