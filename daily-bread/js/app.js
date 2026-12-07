@@ -1336,6 +1336,11 @@
       var a = new Audio();
       a.preload = 'auto';
       a.setAttribute('playsinline', '');
+      a.setAttribute('webkit-playsinline', '');
+      /* 아이폰·카톡 인앱 브라우저는 문서에 붙지 않은 오디오 요소를 무음으로
+         다루는 경우가 있어 화면 밖에 붙여 둔다. */
+      a.style.cssText = 'position:fixed;left:-100px;bottom:-100px;width:1px;height:1px;opacity:0;pointer-events:none';
+      try { (document.body || document.documentElement).appendChild(a); } catch (e) {}
       a.addEventListener('ended', function () { if (narr.playing && narr.seg && narr.seg.lang === k) narrPlay(narr.i + 1); });
       a.addEventListener('loadeddata', function () { narrTick(); });
       a.addEventListener('timeupdate', function () { if (narr.seg && narr.seg.lang === k) narrTick(); });
@@ -1399,7 +1404,8 @@
 
   function narrStatusFull() {
     if (narr.paused) return narr.curV + '절에서 멈췄어요';
-    return narr.playing ? (narr.curV + '절을 읽는 중') : '';
+    if (!narr.playing) return '';
+    return narr.curV + '절을 읽는 중' + (narr.mode === 'tts' ? ' · 기기 음성' : '');
   }
 
   function updateNarrUI() {
