@@ -1018,6 +1018,9 @@ function autoReadWord(it){
 /* 사용자가 직접 누른 소리 버튼 (자동 읽기 예약은 취소) */
 function snd(key, rate){ cancelAuto(); playKey(key, rate || 1); }
 function readAgain(key, rate){ cancelAuto(); playKey(key, rate || 1); }
+/* 🐢 천천히 듣기: 1장(따라말하기)·3장(문장 조립)이 같은 느린 속도로 재생한다 */
+const SLOW_RATE = 0.75;
+function playSlow(key, rate){ cancelAuto(); playKey(key, rate || SLOW_RATE); }
 
 /* ================= 저장 ================= */
 function masteredIds(lvl){
@@ -3366,7 +3369,7 @@ function renderWords(){
         </button>
         <div class="heard">${listeningSent ? (listenStop ? "읽는 중… 끝까지 읽었으면 마이크 버튼을 다시 눌러 주세요 (최대 25초)" : "채점하고 있어요…") : (state.heard?`인식: <b>${state.heard}</b>`:"예문을 처음부터 끝까지 읽어 보세요")}</div>
       ` : `
-        <div class="listen"><button class="sbtn" onclick="snd('s_${it.id}')">🔊 예문 듣기</button><button class="sbtn" onclick="snd('s_${it.id}',0.75)">🐢 천천히</button></div>
+        <div class="listen"><button class="sbtn" onclick="snd('s_${it.id}')">🔊 예문 듣기</button><button class="sbtn" onclick="playSlow('s_${it.id}')">🐢 천천히</button></div>
         <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead('sentence')">예문 따라 읽었어요 (${M.sentReads}/3)</button>
       `}
     </div>`;
@@ -3392,7 +3395,7 @@ function renderWords(){
       <div class="listen">
         <button class="sbtn" onclick="readAgain('w_${it.id}')">🔊 단어</button>
         <button class="sbtn" onclick="readAgain('s_${it.id}')">🔊 예문</button>
-        <button class="sbtn" onclick="readAgain('s_${it.id}',0.75)">🐢 천천히</button>
+        <button class="sbtn" onclick="playSlow('s_${it.id}')">🐢 천천히</button>
       </div>
       <div class="tip"><b>뉘앙스 포인트</b><br>${it.tip}</div>
       <div class="mission">${wordStep}
@@ -3440,7 +3443,10 @@ function renderWords(){
       <div class="mini" style="margin-top:4px">한국어 뜻에 맞게 문장 조각을 순서대로 놓아 보세요.</div>
       <div class="answer ${M.sBad?"shake":""}">${sAns||'<span class="mini" style="padding:6px">아래 조각을 순서대로 눌러 보세요</span>'}</div>
       <div class="tiles">${M.sentDone?"":sentTiles}</div>
-      <div class="listen"><button class="sbtn" onclick="readAgain('s_${it.id}')">🔊 다시 듣기</button></div>
+      <div class="listen">
+        <button class="sbtn" onclick="readAgain('s_${it.id}')">🔊 다시 듣기</button>
+        <button class="sbtn" onclick="playSlow('s_${it.id}')">🐢 천천히</button>
+      </div>
       ${M.sentDone?`<div class="fb ok">문장 완성! 이제 외웠어요를 눌러요 🎉</div>`:""}
       <div class="btnrow">
         <button class="btn ghost" style="flex:0 0 96px" onclick="gotoPage(2)">← 2장</button>
@@ -4536,7 +4542,7 @@ function renderConv(){
       <div class="listen">
         <button class="sbtn" onclick="readAgain('w_${it.id}')">🔊 표현</button>
         <button class="sbtn" onclick="readAgain('s_${it.id}')">🔊 예문</button>
-        <button class="sbtn" onclick="readAgain('s_${it.id}',0.75)">🐢 천천히</button>
+        <button class="sbtn" onclick="playSlow('s_${it.id}')">🐢 천천히</button>
       </div>
       <div class="tip"><b>이럴 때 써요</b><br>${escHtml(it.tip)}</div>
       <div class="mission">${wordStep}</div>
