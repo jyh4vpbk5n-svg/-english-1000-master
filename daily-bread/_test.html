@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f0e2">
+<meta name="description" content="Daily Bread — 프리셉트 귀납적 성경공부. 한영 교차 본문, 단어 뜻과 발음, 지명 3단계 한글 지도, 프리셉트 자동 분석 하이라이트, 시대 배경과 해석 가이드, 말씀 카드.">
+<title>Daily Bread · 프리셉트 귀납적 성경공부</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%234e6242'/%3E%3Cpath d='M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z' fill='%23f6f0e2'/%3E%3Cpath d='M20 14.7v14' stroke='%234e6242' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css?v=20261207e">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="#4e6242"/>
+        <path d="M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z" fill="#f6f0e2"/>
+        <path d="M20 14.7v14" stroke="#4e6242" stroke-width="1.4"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">Daily Bread</span>
+        <span class="brand-sub">프리셉트 귀납적 성경공부</span>
+      </div>
+    </div>
+    <nav class="topnav">
+      <button id="btnPicker" class="navbtn" aria-label="성경 본문 선택">📖 <span>본문</span></button>
+      <button id="btnHelp" class="navbtn icon" aria-label="사용 방법">?</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="passage-head">
+    <div class="ref-line">
+      <h1 id="refKo">마태복음 5장</h1>
+      <span id="refEn" class="ref-en">Matthew 5</span>
+    </div>
+    <div class="study-date" id="studyDate">
+      <span class="sd-ico" aria-hidden="true">🗓</span>
+      <span>오늘 공부 · <b id="studyDateTx">—</b></span>
+      <span class="sd-saved" id="studySaved" hidden>기록 저장됨</span>
+    </div>
+    <div class="era-badge" id="eraBadge" hidden></div>
+    <div class="meta-row">
+      <span class="badge" id="srcBadge">BSB · 개역</span>
+      <div class="seg" id="viewSeg" role="group" aria-label="보기 방식">
+        <button data-view="both" class="on">한영 교차</button>
+        <button data-view="en">영어만</button>
+        <button data-view="ko">한글만</button>
+      </div>
+    </div>
+    <div class="narr-row" id="narrRow" role="group" aria-label="말씀 듣기">
+      <button type="button" class="nbtn play" id="btnNarrPlay" aria-pressed="false"><span class="nb-ico" aria-hidden="true">▶</span><span class="nb-tx">말씀 듣기</span></button>
+      <button type="button" class="nbtn" id="btnNarrPause" disabled><span class="nb-ico" aria-hidden="true">⏸</span><span class="nb-tx">일시정지</span></button>
+      <button type="button" class="nbtn" id="btnNarrStop" disabled><span class="nb-ico" aria-hidden="true">⏹</span><span class="nb-tx">정지</span></button>
+      <span class="nstat" id="narrStat" aria-live="polite"></span>
+      <span class="nspacer"></span>
+      <div class="nrate" id="narrRate" role="group" aria-label="낭독 속도">
+        <button type="button" data-rate="0.8">0.8x</button>
+        <button type="button" data-rate="1" class="on">1.0x</button>
+        <button type="button" data-rate="1.2">1.2x</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar" id="toolbar">
+    <div class="tools-scroll" id="toolsScroll"><!-- tools --></div>
+    <div class="inkbar" id="inkBar" hidden role="group" aria-label="필기 도구">
+      <div class="ink-row">
+        <button type="button" class="inkc on" data-ink-color="black" aria-label="검정 펜"><i style="--c:#232e28"></i></button>
+        <button type="button" class="inkc" data-ink-color="blue" aria-label="파랑 펜"><i style="--c:#25529b"></i></button>
+        <button type="button" class="inkc" data-ink-color="red" aria-label="빨강 펜"><i style="--c:#b1362f"></i></button>
+        <button type="button" class="inkc" data-ink-color="yellow" aria-label="형광노랑"><i style="--c:#f2c53d"></i></button>
+      </div>
+      <span class="ink-sep"></span>
+      <div class="ink-row" role="group" aria-label="필기 도구 종류">
+        <button type="button" class="inkt on" data-ink-tool="pen">펜</button>
+        <button type="button" class="inkt" data-ink-tool="hl">형광펜</button>
+        <button type="button" class="inkt" data-ink-tool="eraser">지우개</button>
+      </div>
+      <span class="ink-sep"></span>
+      <div class="ink-row" role="group" aria-label="획 굵기">
+        <button type="button" class="inkt" data-ink-size="1.7">얇게</button>
+        <button type="button" class="inkt on" data-ink-size="2.6">보통</button>
+        <button type="button" class="inkt" data-ink-size="4.2">굵게</button>
+      </div>
+      <span class="ink-sep"></span>
+      <button type="button" class="inkt act" id="inkUndo" aria-label="한 획 되돌리기">↩</button>
+      <button type="button" class="inkt" id="inkClear" aria-label="필기 전체 지우기">전체 지우기</button>
+    </div>
+    <div class="toolbar-hint" id="toolbarHint">단어를 누르면 뜻과 발음, <b>📍지명</b>을 누르면 3단계 지도가 열려요.</div>
+  </div>
+
+  <div class="hintbar" id="hintbar">
+    <span>표시 도구를 고른 뒤 <b>단어</b>나 <b>절 번호</b>를 누르면 마킹됩니다. 다시 누르면 해제돼요.</span>
+    <button id="hintClose" aria-label="안내 닫기">✕</button>
+  </div>
+
+  <section class="preset card closed" id="presetPanel" aria-label="프리셉트 자동 분석">
+    <button class="preset-head" id="presetToggle" aria-expanded="false" aria-controls="presetBody">
+      <span class="pt-ico" aria-hidden="true">🔍</span>
+      <span class="pt-title">프리셋 분석</span>
+      <span class="pt-sub" id="presetSummary">인물 · 반복 · 장소 · 대조</span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
+    <div class="preset-body" id="presetBody"></div>
+  </section>
+
+  <section class="reader card bible-page" id="reader" aria-live="polite"></section>
+
+  <button class="placeslink" id="btnPlaces">
+    <span class="pl-ico">📍</span>
+    <span><b>성경 지명 <span id="placeCount">125</span>곳</b> · 인근 → 권역 → 세계, 3단계 지도로 보기</span>
+    <span class="chev">›</span>
+  </button>
+
+  <button class="notedock-open" id="btnOpenDock" aria-controls="notesDock" aria-expanded="false">
+    <span class="nd-ico" aria-hidden="true">📝</span>
+    <span><b>묵상 노트</b> · 본문을 보며 관찰 · 해석 · 적용을 바로 적어요</span>
+    <span class="chev" aria-hidden="true">›</span>
+  </button>
+
+  <footer class="foot">
+    <p><b>Daily Bread</b> · 매일의 양식</p>
+    <p class="tiny">영어 본문 BSB (Berean Standard Bible, Public Domain) · WEB · KJV / 한글 본문 개역성경 (Public Domain, Wikisource)<br>
+    지도 © Google, © OpenStreetMap contributors · 지명 125곳 · 단어 사전 내장<br>
+    일부 단어 뜻: Open English-Korean Dictionary (CC BY-SA 4.0)</p>
+  </footer>
+</main>
+
+<!-- ================= 단어 시트 ================= -->
+<div class="sheet-backdrop" data-close-sheet></div>
+
+<div class="sheet" id="wordSheet" role="dialog" aria-modal="true" aria-labelledby="wWord">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <div class="sheet-title">단어 뜻 · 발음</div>
+    <button class="x" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="word-head">
+      <h3 id="wWord">word</h3>
+      <span id="wPos" class="pos"></span>
+    </div>
+    <p id="wMean" class="w-mean"></p>
+    <div id="wNote" class="note-box" hidden></div>
+    <div class="speak-row">
+      <button class="btn speak" id="btnSpeak">🔊 발음 듣기</button>
+      <button class="btn speak" id="btnSpeakSlow">🐢 천천히</button>
+    </div>
+    <div id="wLemma" class="lemma" hidden></div>
+    <div class="mark-row">
+      <span class="mark-label">이 단어에 표시</span>
+      <div class="mark-tools" id="wMarks"></div>
+    </div>
+    <div id="wMapRow" class="w-maprow" hidden>
+      <button class="btn" id="btnWordMap">📍 지도에서 이 지명 보기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 지도 시트 ================= -->
+<div class="sheet sheet-map" id="mapSheet" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title" id="mapTitle">지명</div>
+      <div class="sheet-sub" id="mapSub"></div>
+    </div>
+    <button class="x" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body map-body">
+    <div class="mapsteps" id="mapSteps" role="group" aria-label="지도 단계">
+      <button data-level="1" class="on"><b>🔍 인근</b><small>도시 · 지형</small></button>
+      <button data-level="2"><b>🗺️ 권역</b><small>중동 · 지중해</small></button>
+      <button data-level="3"><b>🌍 세계</b><small>대륙 속 위치</small></button>
+    </div>
+    <div class="mapscale" id="mapScale">🔍 인근 · 도시와 주변 지형</div>
+    <div id="map"></div>
+    <div id="placeInfo" class="place-info"></div>
+    <div id="placesIndex" class="places-index" hidden>
+      <input id="placeSearch" class="search" type="search" placeholder="지명 검색 (예: 예루살렘, Galilee)" autocomplete="off">
+      <div id="placeList" class="place-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 본문 선택 시트 ================= -->
+<div class="sheet sheet-tall" id="pickerSheet" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title" id="pickerTitle">성경 본문 선택</div>
+      <div class="sheet-sub">BSB · 개역성경을 함께 불러옵니다</div>
+    </div>
+    <button class="x" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="searchrow">
+      <input id="refInput" class="search" type="text" placeholder="예: John 3, 요한복음 3, 시편 23" autocomplete="off">
+      <button class="btn primary" id="refGo">열기</button>
+    </div>
+    <div class="chips" id="quickChips"></div>
+
+    <div class="tabs" id="bookTabs">
+      <button data-tab="ot" class="on">구약 39권</button>
+      <button data-tab="nt">신약 27권</button>
+    </div>
+    <div class="bookgrid" id="bookGrid"></div>
+
+    <div class="chapterpanel" id="chapterPanel" hidden>
+      <div class="chapterpanel-head">
+        <button class="back" id="chapterBack">‹ 책 목록</button>
+        <b id="chapterBookName"></b>
+      </div>
+      <div class="chaptergrid" id="chapterGrid"></div>
+    </div>
+
+    <div class="transrow">
+      <span>영어 역본</span>
+      <select id="transSel" aria-label="영어 역본 선택">
+        <option value="bsb">BSB · Berean Standard</option>
+        <option value="web">WEB · World English</option>
+        <option value="kjv">KJV · King James</option>
+      </select>
+    </div>
+
+    <p class="tiny center">한글 본문은 개역성경(Public Domain)을 사용합니다.</p>
+  </div>
+</div>
+
+<!-- ================= 말씀 카드 ================= -->
+<div class="sheet sheet-card" id="cardSheet" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title" id="cardTitle">말씀 카드</div>
+      <div class="sheet-sub" id="cardSub"></div>
+    </div>
+    <button class="x" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body card-body">
+    <div class="card-preview" id="cardPreview"></div>
+    <div class="card-actions">
+      <button class="btn primary" id="btnCardSave">🖼 PNG로 저장</button>
+      <button class="btn" id="btnCardShare">🔗 공유하기</button>
+    </div>
+    <p class="tiny center">이 절의 한글·영어 본문과 장절을 양피지 카드로 만듭니다. 저장한 이미지는 사진첩·카톡으로 바로 나눌 수 있어요.</p>
+  </div>
+</div>
+
+<!-- ================= 도움말 ================= -->
+<div class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <div class="sheet-title" id="helpTitle">이렇게 사용해요</div>
+    <button class="x" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body help">
+    <div class="help-item"><span>1</span><div><b>한영 교차로 읽기</b><p>절마다 한글 아래에 영어가 이어집니다. 위의 <b>한영 교차 · 영어만 · 한글만</b>으로 바꿀 수 있어요.</p></div></div>
+    <div class="help-item"><span>2</span><div><b>영어 단어 누르기</b><p>뜻 · 품사가 뜨고 <b>🔊 발음</b>을 들을 수 있어요. 성경 핵심 단어는 설명도 함께 나옵니다.</p></div></div>
+    <div class="help-item"><span>3</span><div><b>📍 지명 누르기</b><p>지도가 열리고 <b>인근 → 권역 → 세계</b> 세 단계로 시점이 바뀝니다.</p></div></div>
+    <div class="help-item"><span>4</span><div><b>마킹하기</b><p>형광펜 4색과 프리셉트 기호(△하나님, ✝예수님 …)를 고른 뒤 단어나 절 번호를 누르세요. 자동 저장됩니다.</p></div></div>
+    <div class="help-item"><span>5</span><div><b>🔍 프리셉트 자동 분석</b><p>본문 위 카드에서 <b>인물(분홍) · 반복어(노랑) · 장소(연두) · 대조(하늘)</b> 칩을 누르면 본문 전체에 그 색이 칠해집니다. <b>모두 켜기</b>로 한눈에 색깔 지도를 볼 수 있어요.</p></div></div>
+    <div class="help-item"><span>6</span><div><b>📖 해석 가이드</b><p>본문 제목 아래 <b>시대·맥락 배지</b>, 묵상 노트의 <b>이 장의 해석 가이드</b>가 핵심 주제·대조와 반복·하나님의 모습·묵상 질문을 정리해 줍니다.</p></div></div>
+    <div class="help-item"><span>7</span><div><b>🃏 말씀 카드</b><p>절 오른쪽 <b>🃏</b>를 누르면 그 절이 양피지 카드 이미지로 만들어져 저장·공유할 수 있어요.</p></div></div>
+    <div class="help-item"><span>8</span><div><b>📝 묵상 노트 도크</b><p>화면 아래 <b>📝 묵상 노트</b> 바를 누르면 노트가 화면 아래에 고정됩니다. 위에서 말씀을 읽으며 아래에 바로 적을 수 있고, <b>① 관찰</b> 칸은 켜 둔 분석 칩과 내 마킹을 <b>✨ 하이라이트 정리 넣기</b>로 한 번에 정리해 줍니다.</p></div></div>
+    <div class="help-item"><span>9</span><div><b>▶ 말씀 듣기</b><p>제목 아래 <b>▶ 말씀 듣기</b>를 누르면 보기 모드에 맞춰 읽어 줍니다 — 한영 교차는 절마다 <b>한글 → 영어</b>, 영어만·한글만은 그 언어만 읽어요. 내장 본문은 <b>사람처럼 읽는 신경망 음성</b>으로 들려주고, <b>0.8x · 1.0x · 1.2x</b>로 속도를 바꿀 수 있어요. 읽는 절은 은은하게 표시되며 따라 내려가고, 낭독 중에 <b>절 번호</b>를 누르면 그 절부터 다시 들려드려요.</p></div></div>
+    <div class="help-item"><span>10</span><div><b>🎧 오른쪽 아래 미니 낭독 버튼</b><p>낭독이 시작되면 화면 오른쪽 아래에 <b>작은 알약 모양 버튼</b>이 조용히 떠 있습니다. <b>2절</b>처럼 지금 읽는 절과 <b>⏸ · ⏹</b>만 담아 본문을 가리지 않아요. 본문을 아무리 아래로 스크롤해도 그 자리에 있고, 버튼 아래 얇은 선으로 어디까지 읽었는지 보여 줍니다.</p></div></div>
+    <div class="help-item"><span>11</span><div><b>✏️ 필기</b><p>도구 줄의 <b>✏️ 필기</b>를 누르면 본문 위에 손글씨를 쓸 수 있어요. 애플펜슬·S펜은 필압까지 살아나고, 손가락으로도 밑줄·동그라미를 그릴 수 있습니다. <b>검정·파랑·빨강·형광노랑</b>과 굵기, 형광펜, 지우개, <b>↩ 되돌리기</b>, 전체 지우기를 골라 쓰고, 두 손가락으로 밀면 본문이 스크롤돼요. 필기를 끄면 글씨는 그대로 남고 단어 사전·지도는 다시 눌러집니다. 장과 보기 방식별로 이 기기에 자동 저장돼요.</p></div></div>
+    <p class="tiny center">본문과 노트는 이 기기(브라우저)에 저장됩니다.</p>
+  </div>
+</div>
+
+<!-- ================= 묵상 노트 고정 도크 (분할 화면) ================= -->
+<section class="notesdock" id="notesDock" aria-label="묵상 노트">
+  <button class="dock-handle" id="dockHandle" aria-expanded="false" aria-controls="dockBody">
+    <span class="dh-grip" aria-hidden="true"></span>
+    <span class="dh-ico" aria-hidden="true">📝</span>
+    <span class="dh-label">묵상 노트 열기</span>
+    <span class="dh-hint" id="dockHint"></span>
+    <span class="dh-chev" id="dockChev" aria-hidden="true">▲</span>
+  </button>
+  <div class="dock-body" id="dockBody">
+    <div class="dock-head">
+      <div class="dock-tabs" id="dockTabs" role="tablist" aria-label="묵상 노트 칸">
+        <button type="button" data-pane="obs" class="on" role="tab" aria-selected="true">① 관찰</button>
+        <button type="button" data-pane="int" role="tab" aria-selected="false">② 해석</button>
+        <button type="button" data-pane="app" role="tab" aria-selected="false">③ 적용</button>
+        <button type="button" data-pane="prayer" role="tab" aria-selected="false">④ 기도</button>
+        <button type="button" data-pane="guide" role="tab" aria-selected="false">📖 가이드</button>
+        <button type="button" data-pane="list" role="tab" aria-selected="false">기록 <span class="cnt" id="noteCount">0</span></button>
+      </div>
+      <div class="dock-tools">
+        <button type="button" class="dockbtn" id="dockSize" title="노트를 화면 가득 크게 엽니다">전체 크게</button>
+        <button type="button" class="dockbtn" id="dockFold">접기</button>
+      </div>
+    </div>
+    <div class="dock-panes" id="dockPanes">
+      <div class="dpane on" data-pane="obs">
+        <div class="dpane-head">
+          <span class="flabel"><i>1</i> 관찰 <em>Observation</em></span>
+          <button type="button" class="obs-fill" id="btnObsFill" title="지금 켜진 분석 칩과 내 마킹을 정리해 관찰 칸에 넣습니다">✨ 하이라이트 정리 넣기</button>
+        </div>
+        <p class="obs-status" id="obsStatus" hidden></p>
+        <textarea id="obs" aria-label="관찰" placeholder="무엇을 보았나요? 반복되는 단어, 인물, 장소, 대조되는 표현을 적어 보세요."></textarea>
+      </div>
+      <div class="dpane" data-pane="int">
+        <div class="dpane-head"><span class="flabel"><i>2</i> 해석 <em>Interpretation</em></span></div>
+        <div class="int-prompt" id="intPrompt" hidden>
+          <div class="ip-head">
+            <span class="ip-ico" aria-hidden="true">🧭</span>
+            <b>이 장에서 살펴볼 해석 질문</b>
+            <span class="ip-ref" id="intPromptRef"></span>
+            <button type="button" class="ip-fold" id="ipFold" aria-expanded="true">접기</button>
+          </div>
+          <ol class="ip-list" id="intPromptList"></ol>
+          <p class="ip-foot">📖 <b>가이드</b> 탭에 이 장의 핵심 주제와 하나님의 모습이 정리돼 있어요.</p>
+        </div>
+        <textarea id="int" aria-label="해석" placeholder="위 질문과 본문 문맥을 바탕으로, 반복·대조 표현이 뜻하는 바와 하나님이 어떤 분이신지 적어 보세요."></textarea>
+      </div>
+      <div class="dpane" data-pane="app">
+        <div class="dpane-head"><span class="flabel"><i>3</i> 적용 <em>Application</em></span></div>
+        <textarea id="app" aria-label="적용" placeholder="오늘 나의 삶에는 어떻게 적용할까요?"></textarea>
+      </div>
+      <div class="dpane" data-pane="prayer">
+        <div class="dpane-head"><span class="flabel"><i>4</i> 오늘의 기도 <em>Prayer</em></span></div>
+        <textarea id="prayer" aria-label="오늘의 기도" placeholder="이 말씀으로 드리는 기도를 적어 보세요."></textarea>
+      </div>
+      <div class="dpane guide-pane" data-pane="guide">
+        <div class="guide-box" id="guideBox" hidden></div>
+        <p class="dpane-empty">이 본문에는 아직 해석 가이드가 없어요.</p>
+      </div>
+      <div class="dpane list-pane" data-pane="list"><div id="notesListBody"></div></div>
+    </div>
+    <div class="dock-foot">
+      <span class="df-date" id="dockDate">오늘 · —</span>
+      <span class="save-state" id="saveState">자동 저장</span>
+      <span class="df-spacer"></span>
+      <button class="btn small primary" id="btnSaveNote">오늘 기록 저장</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 화면 오른쪽 아래 미니 낭독 컨트롤 ================= -->
+<div class="miniplayer" id="miniPlayer" hidden>
+  <div class="mp-in">
+    <span class="mp-v" id="mpVerse">1절</span>
+    <button type="button" class="mp-btn main" id="mpToggle" aria-label="일시정지">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.6" y="5" width="3.7" height="14" rx="1.3"/><rect x="13.7" y="5" width="3.7" height="14" rx="1.3"/></svg>
+    </button>
+    <button type="button" class="mp-btn" id="mpStop" aria-label="낭독 정지">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.4"/></svg>
+    </button>
+    <span class="mp-fill" aria-hidden="true"><i id="mpFill"></i></span>
+    <span class="mp-stat" id="mpStat" aria-live="polite"></span>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/dict.js?v=20261207e"></script>
+<script src="js/books.js?v=20261207e"></script>
+<script src="js/bible-offline.js?v=20261207e"></script>
+<script src="js/places.js?v=20261207e"></script>
+<script src="js/lexicon.js?v=20261207e"></script>
+<script src="js/context.js?v=20261207e"></script>
+<script src="js/analysis.js?v=20261207e"></script>
+<script src="js/app.js?v=20261207e"></script>
+</body>
+</html>
