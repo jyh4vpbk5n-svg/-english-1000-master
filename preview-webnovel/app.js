@@ -656,13 +656,6 @@
       toggle(S.tones, n); putArr('tones', S.tones); touch(); renderHow(); renderResult();
     }));
 
-    var lnBox = $('#lenBox'); lnBox.innerHTML = '';
-    lnBox.appendChild(chipsRow(D.lengths.map(function (l) { return l.n; }), function (n) { return S.len === n; }, function (n) {
-      S.len = (S.len === n) ? '' : n; putStr('len', S.len); touch(); renderHow(); renderResult();
-    }));
-    var l = D.lengths.filter(function (x) { return x.n === S.len; })[0];
-    $('#lenHint').textContent = l ? l.density : '';
-
     var epBox = $('#epLenBox'); epBox.innerHTML = '';
     epBox.appendChild(chipsRow(D.epLens, function (n) { return S.epLen === n; }, function (n) {
       S.epLen = (S.epLen === n) ? '' : n; putStr('epLen', S.epLen); touch(); renderHow(); renderResult();
