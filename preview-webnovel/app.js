@@ -181,7 +181,7 @@
       box.appendChild(sec);
     });
     var sum = $('#genreSummary');
-    sum.textContent = S.genres.length ? S.genres.join(' · ') : '아직 고르지 않았어요 — 하나만 골라도 시작됩니다.';
+    sum.textContent = S.genres.length ? '고른 장르 — ' + S.genres.join(' · ') : '아직 고르지 않았어요 — 하나만 골라도 시작됩니다.';
     $('#genreHint').textContent = S.genres.length > 3 ? '장르는 2~3개를 섞을 때 가장 선명해요. 지금은 ' + S.genres.length + '개.' : '';
     $('#genreCount').textContent = S.genres.length ? S.genres.length + '개 선택' : '';
   }
@@ -711,7 +711,14 @@
     });
     if (kind === 'mystery') return 'E';
     if (kind === 'emotion') return 'F';
-    if (kind === 'twist') return (has('빙의') || fams.rom && S.genres.join('').indexOf('빙의') >= 0) ? 'B' : 'A';
+    if (kind === 'twist') {
+      if (has('빙의')) return 'B';
+      if (has('회귀') || has('복수')) return 'A';
+      if (fams.rom) return 'C';
+      if (fams.mys) return 'E';
+      if (fams.day) return 'F';
+      return 'D';
+    }
     // plan1
     if (has('회귀') || has('복수')) return 'A';
     if (fams.rom) return 'C';
@@ -730,6 +737,7 @@
       .replace(/\{twist\}/g, twistFact())
       .replace(/\{toneTail\}/g, toneTail());
     out = out.replace(/\.\s*\./g, '.').replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ').trim();
+    if (out && !/[.!?…]$/.test(out)) out += '.';
     return out;
   }
   function beatsFor(fam) {
@@ -764,7 +772,7 @@
     var p3 = j(act, '면') + ' 끝이라고 믿었던 ' + who + '. 그러나 '
       + (twF || '그 판은 처음부터 누군가의 것이었다') + '. 그날부터 ' + scene + '의 판이 통째로 뒤집힌다.';
 
-    var p4 = lossOf() + '. ' + j(who, '은는') + ' ' + scene + '로 향한다. 하루 한 끼와 짧은 산책이 사람을 조금씩 되돌려 놓는데, '
+    var p4 = lossOf() + '. ' + j(who, '은는') + ' ' + j(scene, '으로로') + ' 향한다. 하루 한 끼와 짧은 산책이 사람을 조금씩 되돌려 놓는데, '
       + j(twistNoun() || '지난 일', '이가') + ' 다시 문을 두드린다.';
 
     var vs = voiceSentence();
@@ -786,7 +794,7 @@
     var tw = twistNoun();
     var out = [placeP() + '의 ' + ev];
     if (nm) out.push(nm + ', ' + j(ev, '을를') + ' 시작하다');
-    if (tw) out.push(ev + '하는 ' + (job || '사람') + '에게 ' + tw);
+    if (tw) out.push(ev + ' 뒤에 찾아온 ' + tw);
     else out.push(j('끝난 마음', '을를') + ' 견디는 ' + (job || '사람'));
     return out;
   }
@@ -809,7 +817,7 @@
     else if (S.placeCustom) bits.push(S.placeCustom);
     if (S.chars.length) bits.push('인물 ' + S.chars.length + '명');
     if (S.events.length) bits.push(S.events.slice(0, 3).join('·'));
-    if (twistShort()) bits.push(twistShort());
+    if (twistNoun()) bits.push(twistNoun());
     if (S.tones.length) bits.push(S.tones.join('+'));
     setup.textContent = bits.join('  ›  ');
 
