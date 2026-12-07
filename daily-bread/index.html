@@ -8,7 +8,7 @@
 <title>Daily Bread · 프리셉트 귀납적 성경공부</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%234e6242'/%3E%3Cpath d='M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z' fill='%23f6f0e2'/%3E%3Cpath d='M20 14.7v14' stroke='%234e6242' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261207c">
+<link rel="stylesheet" href="css/style.css?v=20261207e">
 </head>
 <body>
 
@@ -69,6 +69,29 @@
 
   <div class="toolbar" id="toolbar">
     <div class="tools-scroll" id="toolsScroll"><!-- tools --></div>
+    <div class="inkbar" id="inkBar" hidden role="group" aria-label="필기 도구">
+      <div class="ink-row">
+        <button type="button" class="inkc on" data-ink-color="black" aria-label="검정 펜"><i style="--c:#232e28"></i></button>
+        <button type="button" class="inkc" data-ink-color="blue" aria-label="파랑 펜"><i style="--c:#25529b"></i></button>
+        <button type="button" class="inkc" data-ink-color="red" aria-label="빨강 펜"><i style="--c:#b1362f"></i></button>
+        <button type="button" class="inkc" data-ink-color="yellow" aria-label="형광노랑"><i style="--c:#f2c53d"></i></button>
+      </div>
+      <span class="ink-sep"></span>
+      <div class="ink-row" role="group" aria-label="필기 도구 종류">
+        <button type="button" class="inkt on" data-ink-tool="pen">펜</button>
+        <button type="button" class="inkt" data-ink-tool="hl">형광펜</button>
+        <button type="button" class="inkt" data-ink-tool="eraser">지우개</button>
+      </div>
+      <span class="ink-sep"></span>
+      <div class="ink-row" role="group" aria-label="획 굵기">
+        <button type="button" class="inkt" data-ink-size="1.7">얇게</button>
+        <button type="button" class="inkt on" data-ink-size="2.6">보통</button>
+        <button type="button" class="inkt" data-ink-size="4.2">굵게</button>
+      </div>
+      <span class="ink-sep"></span>
+      <button type="button" class="inkt act" id="inkUndo" aria-label="한 획 되돌리기">↩</button>
+      <button type="button" class="inkt" id="inkClear" aria-label="필기 전체 지우기">전체 지우기</button>
+    </div>
     <div class="toolbar-hint" id="toolbarHint">단어를 누르면 뜻과 발음, <b>📍지명</b>을 누르면 3단계 지도가 열려요.</div>
   </div>
 
@@ -247,7 +270,8 @@
     <div class="help-item"><span>7</span><div><b>🃏 말씀 카드</b><p>절 오른쪽 <b>🃏</b>를 누르면 그 절이 양피지 카드 이미지로 만들어져 저장·공유할 수 있어요.</p></div></div>
     <div class="help-item"><span>8</span><div><b>📝 묵상 노트 도크</b><p>화면 아래 <b>📝 묵상 노트</b> 바를 누르면 노트가 화면 아래에 고정됩니다. 위에서 말씀을 읽으며 아래에 바로 적을 수 있고, <b>① 관찰</b> 칸은 켜 둔 분석 칩과 내 마킹을 <b>✨ 하이라이트 정리 넣기</b>로 한 번에 정리해 줍니다.</p></div></div>
     <div class="help-item"><span>9</span><div><b>▶ 말씀 듣기</b><p>제목 아래 <b>▶ 말씀 듣기</b>를 누르면 보기 모드에 맞춰 읽어 줍니다 — 한영 교차는 절마다 <b>한글 → 영어</b>, 영어만·한글만은 그 언어만 읽어요. 내장 본문은 <b>사람처럼 읽는 신경망 음성</b>으로 들려주고, <b>0.8x · 1.0x · 1.2x</b>로 속도를 바꿀 수 있어요. 읽는 절은 은은하게 표시되며 따라 내려가고, 낭독 중에 <b>절 번호</b>를 누르면 그 절부터 다시 들려드려요.</p></div></div>
-    <div class="help-item"><span>10</span><div><b>🎧 화면 아래 낭독 바</b><p>낭독이 시작되면 화면 아래에 <b>⏸ · ⏹</b> 버튼이 떠 있습니다. 본문을 아무리 아래로 스크롤해도 위로 올라가지 않고 바로 멈추거나 다시 들을 수 있어요. 진행 막대를 보며 어디까지 읽었는지도 알 수 있습니다.</p></div></div>
+    <div class="help-item"><span>10</span><div><b>🎧 오른쪽 아래 미니 낭독 버튼</b><p>낭독이 시작되면 화면 오른쪽 아래에 <b>작은 알약 모양 버튼</b>이 조용히 떠 있습니다. <b>2절</b>처럼 지금 읽는 절과 <b>⏸ · ⏹</b>만 담아 본문을 가리지 않아요. 본문을 아무리 아래로 스크롤해도 그 자리에 있고, 버튼 아래 얇은 선으로 어디까지 읽었는지 보여 줍니다.</p></div></div>
+    <div class="help-item"><span>11</span><div><b>✏️ 필기</b><p>도구 줄의 <b>✏️ 필기</b>를 누르면 본문 위에 손글씨를 쓸 수 있어요. 애플펜슬·S펜은 필압까지 살아나고, 손가락으로도 밑줄·동그라미를 그릴 수 있습니다. <b>검정·파랑·빨강·형광노랑</b>과 굵기, 형광펜, 지우개, <b>↩ 되돌리기</b>, 전체 지우기를 골라 쓰고, 두 손가락으로 밀면 본문이 스크롤돼요. 필기를 끄면 글씨는 그대로 남고 단어 사전·지도는 다시 눌러집니다. 장과 보기 방식별로 이 기기에 자동 저장돼요.</p></div></div>
     <p class="tiny center">본문과 노트는 이 기기(브라우저)에 저장됩니다.</p>
   </div>
 </div>
@@ -322,33 +346,31 @@
   </div>
 </section>
 
-<!-- ================= 화면 아래 떠 있는 낭독 컨트롤 ================= -->
+<!-- ================= 화면 오른쪽 아래 미니 낭독 컨트롤 ================= -->
 <div class="miniplayer" id="miniPlayer" hidden>
-  <div class="mp-fill-track"><i id="mpFill"></i></div>
   <div class="mp-in">
+    <span class="mp-v" id="mpVerse">1절</span>
     <button type="button" class="mp-btn main" id="mpToggle" aria-label="일시정지">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.6" y="5" width="3.7" height="14" rx="1.3"/><rect x="13.7" y="5" width="3.7" height="14" rx="1.3"/></svg>
     </button>
-    <div class="mp-meta">
-      <b id="mpRef">본문</b>
-      <span id="mpStat" aria-live="polite"></span>
-    </div>
     <button type="button" class="mp-btn" id="mpStop" aria-label="낭독 정지">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.4"/></svg>
     </button>
+    <span class="mp-fill" aria-hidden="true"><i id="mpFill"></i></span>
+    <span class="mp-stat" id="mpStat" aria-live="polite"></span>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/dict.js?v=20261207c"></script>
-<script src="js/books.js?v=20261207c"></script>
-<script src="js/bible-offline.js?v=20261207c"></script>
-<script src="js/places.js?v=20261207c"></script>
-<script src="js/lexicon.js?v=20261207c"></script>
-<script src="js/context.js?v=20261207c"></script>
-<script src="js/analysis.js?v=20261207c"></script>
+<script src="lib/dict.js?v=20261207e"></script>
+<script src="js/books.js?v=20261207e"></script>
+<script src="js/bible-offline.js?v=20261207e"></script>
+<script src="js/places.js?v=20261207e"></script>
+<script src="js/lexicon.js?v=20261207e"></script>
+<script src="js/context.js?v=20261207e"></script>
+<script src="js/analysis.js?v=20261207e"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=20261207c"></script>
+<script src="js/app.js?v=20261207e"></script>
 </body>
 </html>

@@ -4,9 +4,10 @@ Daily Bread — 성경 낭독 오디오 생성기 (edge-tts / Azure 신경망 �
 
   python3 build/make_tts.py            # 내장 본문 전체 생성
   python3 build/make_tts.py matthew-5  # 특정 본문만
+  python3 build/make_tts.py --force --lang ko   # 한국어 낭독만 다시 만들기
 
 결과
-  audio/tts/<passage>.<lang>.mp3   장별 낭독 파일 (ko: SunHiNeural, en: JennyNeural)
+  audio/tts/<passage>.<lang>.mp3   장별 낭독 파일 (ko: InJoonNeural, en: JennyNeural)
   audio/tts/index.json             본문별 파일·길이·절 시작 시각(초)
 
 절 시작 시각은 edge-tts 가 돌려주는 문장 경계(SentenceBoundary) 이벤트로 계산한다.
@@ -23,9 +24,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'audio', 'tts')
 
-VOICE = {'ko': 'ko-KR-SunHiNeural', 'en': 'en-US-JennyNeural'}
-RATE = {'ko': '-4%', 'en': '-4%'}
-PITCH = {'ko': '-2Hz', 'en': '-2Hz'}
+# 한국어는 차분한 남성 성우(InJoon)로 기본 속도·음높이 그대로 읽는다.
+# SunHi 는 음이 높고 평탄해 낭독이 다소 부자연스러웠다(2026-12-07 노사라 님 피드백).
+VOICE = {'ko': 'ko-KR-InJoonNeural', 'en': 'en-US-JennyNeural'}
+RATE = {'ko': '+0%', 'en': '-4%'}
+PITCH = {'ko': '+0Hz', 'en': '-2Hz'}
 BITRATE = '32k'          # 모노 32kbps — 음성에 충분하고 파일이 가볍다
 
 SENT_END = re.compile(r'[.!?…]["”’)\]]?$')
@@ -135,11 +138,16 @@ async def main(only=None):
     if os.path.exists(index_path):
         index = json.load(open(index_path, encoding='utf-8'))
 
+    langs = ('ko', 'en')
+    for a in sys.argv[1:]:
+        if a.startswith('--lang='):
+            langs = tuple(x for x in a.split('=', 1)[1].split(',') if x in ('ko', 'en')) or langs
+
     ids = only if only else list(data.keys())
     for pid in ids:
         p = data[pid]
         ent = index.get(pid, {})
-        for lang in ('ko', 'en'):
+        for lang in langs:
             if ent.get(lang) and os.path.exists(os.path.join(OUT, ent[lang]['src'])) and '--force' not in sys.argv:
                 continue
             verses = p['verses']

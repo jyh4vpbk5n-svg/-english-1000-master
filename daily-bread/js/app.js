@@ -134,6 +134,7 @@
     buildQuickChips();
     buildBookGrid('ot');
     bindEvents();
+    inkWatch();
     setView(state.view, true);
     syncSheetA11y();
     if (!LS.get(KEY + 'hintDismissed', false)) {
@@ -156,7 +157,9 @@
   /* ---------------- toolbar ---------------- */
   function buildTools() {
     var wrap = $('#toolsScroll');
-    wrap.innerHTML = '<button class="tool dict" data-kind="dict" title="뜻·지도 모드로 돌아가기">✋ 사전</button><span class="tool sep"></span>' + TOOLS.map(function (t, i) {
+    wrap.innerHTML = '<button class="tool dict" data-kind="dict" title="뜻·지도 모드로 돌아가기">✋ 사전</button>' +
+      '<button class="tool" data-kind="ink" title="본문 위에 손으로 필기하기">✏️ 필기</button>' +
+      '<span class="tool sep"></span>' + TOOLS.map(function (t, i) {
       if (t.k === 'sep') return '<span class="tool sep"></span>';
       if (t.k === 'hl') return '<button class="tool" data-kind="hl" data-color="' + t.color + '">' +
         '<i class="sw ' + t.color + '"></i>' + t.label + '</button>';
@@ -174,16 +177,24 @@
 
   function setTool(t) {
     if (t && toolKey(t) === toolKey(state.tool)) t = null;
+    /* 표시 도구를 고르면 필기 모드는 잠시 물러난다 */
+    if (t && ink.on) inkSetMode(false);
     state.tool = t;
     var key = toolKey(t);
     $$('.tool', $('#toolsScroll')).forEach(function (b) {
-      if (b.dataset.kind === 'dict') { b.classList.toggle('active', !state.tool); return; }
+      if (b.dataset.kind === 'dict') { b.classList.toggle('active', !state.tool && !ink.on); return; }
+      if (b.dataset.kind === 'ink') { b.classList.toggle('active', ink.on); return; }
       var bk = b.dataset.kind === 'hl' ? 'hl:' + b.dataset.color
         : b.dataset.kind === 'sym' ? 'sym:' + b.dataset.sym : b.dataset.kind;
       b.classList.toggle('active', bk === key);
     });
     var hint = $('#toolbarHint');
     var bar = $('#toolbar');
+    if (ink.on) {
+      bar.classList.add('marking');
+      hint.innerHTML = '✏️ <b>필기</b> · 본문 위에 손으로 밑줄·동그라미를 그려 보세요. 두 손가락으로 밀면 스크롤돼요.';
+      return;
+    }
     if (!t) {
       bar.classList.remove('marking');
       hint.innerHTML = '단어를 누르면 뜻과 발음, <b>📍지명</b>을 누르면 3단계 지도가 열려요.';
@@ -355,6 +366,7 @@
   function openPassage(p, verse) {
     if (narr.playing || narr.paused) narrStop(true);
     if (state.passage) flushDraft();
+    if (ink.ready) inkSaveNow();   // 장을 옮기기 전에 지금 장의 필기를 먼저 저장
     state.passage = p;
     state.marks = LS.get(KEY + 'marks.' + p.id, {});
     state.units = {};
@@ -546,6 +558,7 @@
     });
     paintAllMarks();
     renderStudyPanel();
+    inkAttach();
   }
 
   /* ============================================================
@@ -1273,6 +1286,7 @@
     els: {}, timer: null
   };
   var AUDIO_IDX = null, audioIdxP = null;
+  var AUDIO_V = '20261207e';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
 
   function loadAudioIndex() {
     if (audioIdxP) return audioIdxP;
@@ -1323,7 +1337,7 @@
           v: row[0],
           start: row[1],
           end: k + 1 < t.v.length ? t.v[k + 1][1] : t.dur,
-          src: 'audio/tts/' + t.src
+          src: 'audio/tts/' + t.src + '?v=' + AUDIO_V
         });
       });
     });
@@ -1386,8 +1400,8 @@
       tgl.setAttribute('aria-label', narr.paused ? '이어 듣기' : '일시정지');
       tgl.classList.toggle('resume', !!narr.paused);
     }
-    var mref = $('#mpRef');
-    if (mref && state.passage) mref.textContent = state.passage.refKo;
+    var mref = $('#mpVerse');
+    if (mref) mref.textContent = (narr.curV || 1) + '절';
     var mstat = $('#mpStat');
     if (mstat) mstat.textContent = active ? narrStatText() : '';
     updateMiniProgress();
@@ -1833,6 +1847,388 @@
   }
 
   /* ============================================================
+     필기 — 애플펜슬 · S펜 · 손가락 손글씨
+     · 본문 카드 전체 높이에 맞춘 투명 캔버스를 본문 위에 얹는다.
+     · 필기 모드일 때만 포인터를 받고, 끄면 pointer-events:none 이 되어
+       글씨는 그대로 보이면서 단어 사전·지명 지도 클릭이 다시 동작한다.
+     · 장(passage id)과 보기 모드별로 localStorage 에 자동 저장한다.
+     ============================================================ */
+  var INK_COLOR = { black: '#232e28', blue: '#25529b', red: '#b1362f', yellow: '#f2c53d' };
+  var ink = {
+    on: false,
+    canvas: null, ctx: null, dpr: 1, w: 0, h: 0,
+    strokes: [], cur: null, drawing: false,
+    tool: 'pen', color: 'black', size: 2.6,
+    pointers: {}, pan: null,
+    saveTimer: null, ready: false
+  };
+
+  function inkClamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  function inkKeyFor() {
+    return KEY + 'ink.' + (state.passage ? state.passage.id : 'none') + '.' + state.view;
+  }
+
+  /* 본문이 다시 그려질 때마다 캔버스를 새로 얹는다 */
+  function inkAttach() {
+    var cv = $('#inkCanvas', reader);
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.id = 'inkCanvas';
+      cv.className = 'ink-layer';
+      cv.setAttribute('aria-hidden', 'true');
+      reader.appendChild(cv);
+      inkBindCanvas(cv);
+    }
+    ink.canvas = cv;
+    ink.ctx = cv.getContext('2d');
+    ink.ready = true;
+    inkMeasure();
+    inkLoad();
+    inkPaintMode();
+  }
+
+  function inkMeasure() {
+    var cv = ink.canvas;
+    if (!cv) return;
+    var w = Math.max(1, Math.round(reader.clientWidth));
+    var h = Math.max(1, Math.round(reader.clientHeight));
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    ink.dpr = dpr;
+    ink.w = w; ink.h = h;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    if (ink.ctx) ink.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function inkLoad() {
+    var d = LS.get(inkKeyFor(), null);
+    ink.strokes = [];
+    if (d && d.strokes && d.strokes.length) {
+      var sw = d.w > 0 ? d.w : ink.w, sh = d.h > 0 ? d.h : ink.h;
+      var sx = ink.w / sw, sy = ink.h / sh;
+      if (!isFinite(sx) || sx <= 0) sx = 1;
+      if (!isFinite(sy) || sy <= 0) sy = 1;
+      ink.strokes = d.strokes.map(function (st) {
+        return {
+          k: st.k || 'pen',
+          c: st.c || INK_COLOR.black,
+          w: +st.w || 2.6,
+          pts: (st.pts || []).map(function (p) {
+            return [p[0] * sx, p[1] * sy, p[2] == null ? 0.5 : +p[2]];
+          })
+        };
+      });
+    }
+    inkRedraw();
+    inkUpdateUndo();
+  }
+
+  function inkSave() {
+    clearTimeout(ink.saveTimer);
+    ink.saveTimer = setTimeout(inkSaveNow, 350);
+  }
+
+  function inkSaveNow() {
+    clearTimeout(ink.saveTimer);
+    if (!ink.ready || !state.passage) return;
+    var key = inkKeyFor();
+    if (!ink.strokes.length) { LS.del(key); return; }
+    var payload = { w: ink.w, h: ink.h, strokes: ink.strokes };
+    /* 기기 저장 공간을 지키기 위해 너무 길어지면 오래된 획부터 덜어낸다 */
+    var s = '';
+    try { s = JSON.stringify(payload); } catch (e) { return; }
+    while (s.length > 900000 && ink.strokes.length > 1) {
+      ink.strokes.shift();
+      s = JSON.stringify(payload);
+    }
+    LS.set(key, payload);
+  }
+
+  function inkStyle(st) {
+    var ctx = ink.ctx;
+    if (!ctx) return;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (st.k === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+      ctx.fillStyle = 'rgba(0,0,0,1)';
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = st.k === 'hl' ? 0.3 : 1;
+      ctx.strokeStyle = st.c;
+      ctx.fillStyle = st.c;
+    }
+  }
+
+  function inkBaseW(st) {
+    if (st.k === 'hl') return st.w * 5.2;
+    if (st.k === 'eraser') return st.w * 5;
+    return st.w;
+  }
+
+  function inkPress(st, p) {
+    if (st.k !== 'pen') return 1;
+    var v = p[2];
+    if (v == null) v = 0.5;
+    return 0.5 + 0.95 * inkClamp(v, 0, 1);
+  }
+
+  function inkSeg(a, c, b, w) {
+    var ctx = ink.ctx;
+    if (!ctx) return;
+    ctx.lineWidth = Math.max(0.6, w);
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
+    ctx.stroke();
+  }
+
+  function inkDot(p, w) {
+    var ctx = ink.ctx;
+    if (!ctx) return;
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], Math.max(0.5, w / 2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function inkDrawStroke(st) {
+    var pts = st.pts;
+    if (!pts || !pts.length) return;
+    inkStyle(st);
+    var base = inkBaseW(st);
+    if (pts.length === 1) { inkDot(pts[0], base * inkPress(st, pts[0])); return; }
+    if (pts.length === 2) {
+      inkSeg(pts[0], [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2], pts[1], base * inkPress(st, pts[1]));
+      return;
+    }
+    for (var i = 1; i < pts.length - 1; i++) {
+      var a = i === 1 ? pts[0] : [(pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2];
+      var b = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2];
+      inkSeg(a, pts[i], b, base * inkPress(st, pts[i]));
+    }
+    var last = pts[pts.length - 1], prev = pts[pts.length - 2];
+    inkSeg([(prev[0] + last[0]) / 2, (prev[1] + last[1]) / 2], last, last, base * inkPress(st, last));
+  }
+
+  function inkRedraw() {
+    var ctx = ink.ctx;
+    if (!ctx) return;
+    ctx.setTransform(ink.dpr, 0, 0, ink.dpr, 0, 0);
+    ctx.clearRect(0, 0, ink.w, ink.h);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    for (var i = 0; i < ink.strokes.length; i++) inkDrawStroke(ink.strokes[i]);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+
+  function inkXY(e) {
+    var r = ink.canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  function inkBindCanvas(cv) {
+    cv.addEventListener('pointerdown', inkDown, { passive: false });
+    cv.addEventListener('pointermove', inkMove, { passive: false });
+    cv.addEventListener('pointerup', inkUp);
+    cv.addEventListener('pointercancel', inkUp);
+    cv.addEventListener('pointerleave', inkUp);
+    cv.addEventListener('contextmenu', function (e) { if (ink.on) e.preventDefault(); });
+  }
+
+  function inkDown(e) {
+    if (!ink.on) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    ink.pointers[e.pointerId] = { t: e.pointerType, x: e.clientX, y: e.clientY };
+    var ids = Object.keys(ink.pointers);
+    if (ids.length >= 2) {
+      /* 두 손가락 = 본문 스크롤. 그리던 획은 버린다 */
+      if (ink.cur) { ink.strokes.pop(); ink.cur = null; inkRedraw(); }
+      ink.drawing = false;
+      var ys = ids.map(function (id) { return ink.pointers[id].y; });
+      ink.pan = {
+        y: ys.reduce(function (a, b) { return a + b; }, 0) / ys.length,
+        top: window.pageYOffset || document.documentElement.scrollTop || 0
+      };
+      return;
+    }
+    if (e.pointerType === 'touch' && ink.penOnly) return;
+    try { ink.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    ink.drawing = true;
+    var p = inkXY(e);
+    var pr = e.pointerType === 'pen' ? (e.pressure || 0.5) : 0.5;
+    ink.cur = { k: ink.tool, c: ink.color, w: ink.size, pts: [[p[0], p[1], pr]] };
+    ink.strokes.push(ink.cur);
+    inkDrawStroke(ink.cur);
+  }
+
+  function inkMove(e) {
+    var rec = ink.pointers[e.pointerId];
+    if (!rec) return;
+    rec.x = e.clientX; rec.y = e.clientY;
+    var ids = Object.keys(ink.pointers);
+    if (ids.length >= 2) {
+      if (!ink.pan) return;
+      e.preventDefault();
+      var ys = ids.map(function (id) { return ink.pointers[id].y; });
+      var avg = ys.reduce(function (a, b) { return a + b; }, 0) / ys.length;
+      var dy = ink.pan.y - avg;
+      if (Math.abs(dy) > 0.5) window.scrollTo(0, Math.max(0, ink.pan.top + dy));
+      return;
+    }
+    if (!ink.drawing || !ink.cur) return;
+    e.preventDefault();
+    var pts = ink.cur.pts;
+    var list = (e.getCoalescedEvents ? e.getCoalescedEvents() : null);
+    if (!list || !list.length) list = [e];
+    for (var i = 0; i < list.length; i++) {
+      var ev = list[i];
+      var p = inkXY(ev);
+      var last = pts[pts.length - 1];
+      if (Math.abs(p[0] - last[0]) < 0.7 && Math.abs(p[1] - last[1]) < 0.7) continue;
+      var pr = ev.pointerType === 'pen' ? (ev.pressure || 0.5) : 0.5;
+      pts.push([p[0], p[1], pr]);
+      if (pts.length > 3000) break;
+      inkLiveSegment();
+    }
+  }
+
+  function inkLiveSegment() {
+    var st = ink.cur;
+    if (!st) return;
+    var pts = st.pts, n = pts.length;
+    if (n < 2) return;
+    inkStyle(st);
+    var base = inkBaseW(st);
+    if (n === 2) {
+      inkDot(pts[0], base * inkPress(st, pts[0]));
+      inkSeg(pts[0], [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2], pts[1], base * inkPress(st, pts[1]));
+      return;
+    }
+    var a = [(pts[n - 3][0] + pts[n - 2][0]) / 2, (pts[n - 3][1] + pts[n - 2][1]) / 2];
+    var b = [(pts[n - 2][0] + pts[n - 1][0]) / 2, (pts[n - 2][1] + pts[n - 1][1]) / 2];
+    inkSeg(a, pts[n - 2], b, base * inkPress(st, pts[n - 2]));
+  }
+
+  function inkUp(e) {
+    if (!ink.pointers[e.pointerId]) return;
+    delete ink.pointers[e.pointerId];
+    if (Object.keys(ink.pointers).length < 2) ink.pan = null;
+    if (!ink.drawing) return;
+    ink.drawing = false;
+    var st = ink.cur;
+    ink.cur = null;
+    if (!st) return;
+    if (!st.pts.length) { ink.strokes.pop(); inkRedraw(); return; }
+    inkRedraw();
+    inkSave();
+    inkUpdateUndo();
+  }
+
+  function inkUndo() {
+    if (!ink.strokes.length) { toast('되돌릴 필기가 없어요'); return; }
+    ink.strokes.pop();
+    inkRedraw();
+    inkSaveNow();
+    inkUpdateUndo();
+  }
+
+  function inkClear() {
+    if (!ink.strokes.length) { toast('지울 필기가 없어요'); return; }
+    if (!window.confirm('이 장에 그린 필기를 모두 지울까요?')) return;
+    ink.strokes = [];
+    inkRedraw();
+    inkSaveNow();
+    inkUpdateUndo();
+    toast('필기를 모두 지웠어요');
+  }
+
+  function inkUpdateUndo() {
+    var u = $('#inkUndo');
+    if (u) u.classList.toggle('act', ink.strokes.length > 0);
+  }
+
+  function inkSyncTools() {
+    $$('[data-ink-color]').forEach(function (b) { b.classList.toggle('on', b.dataset.inkColor === ink.color); });
+    $$('[data-ink-tool]').forEach(function (b) { b.classList.toggle('on', b.dataset.inkTool === ink.tool); });
+    $$('[data-ink-size]').forEach(function (b) { b.classList.toggle('on', +b.dataset.inkSize === ink.size); });
+  }
+
+  function inkPaintMode() {
+    if (ink.canvas) ink.canvas.classList.toggle('on', ink.on);
+    var bar = $('#inkBar');
+    if (bar) bar.hidden = !ink.on;
+    $$('.tool', $('#toolsScroll')).forEach(function (b) {
+      if (b.dataset.kind === 'ink') b.classList.toggle('active', ink.on);
+      if (b.dataset.kind === 'dict') b.classList.toggle('active', !ink.on && !state.tool);
+    });
+    inkSyncTools();
+    inkUpdateUndo();
+  }
+
+  function inkSetMode(on) {
+    ink.on = !!on;
+    document.body.classList.toggle('inking', ink.on);
+    var hint = $('#toolbarHint');
+    var tb = $('#toolbar');
+    if (ink.on) {
+      if (ink.canvas) { inkMeasure(); inkRedraw(); }
+      inkPaintMode();
+      if (hint) hint.innerHTML = '✏️ <b>필기</b> · 본문 위에 손으로 밑줄·동그라미를 그려 보세요. 두 손가락으로 밀면 스크롤돼요.';
+      if (tb) tb.classList.add('marking');
+      if (ink.strokes.length) toast('이 장 필기 ' + ink.strokes.length + '획 · 이어 그리거나 ↩로 되돌릴 수 있어요');
+    } else {
+      inkSaveNow();
+      ink.pointers = {}; ink.pan = null; ink.drawing = false;
+      if (ink.cur && !ink.cur.pts.length) ink.strokes.pop();
+      ink.cur = null;
+      inkPaintMode();
+      if (!state.tool) {
+        if (hint) hint.innerHTML = '단어를 누르면 뜻과 발음, <b>📍지명</b>을 누르면 3단계 지도가 열려요.';
+        if (tb) tb.classList.remove('marking');
+      }
+    }
+  }
+
+  function inkResize() {
+    if (!ink.canvas || !ink.ctx) return;
+    var ow = ink.w;
+    var w = Math.max(1, Math.round(reader.clientWidth));
+    var h = Math.max(1, Math.round(reader.clientHeight));
+    if (w === ow && h === ink.h) return;
+    /* 폭이 크게 바뀔 때(회전 등)만 좌표를 비율로 맞춘다 */
+    var sx = ow ? w / ow : 1;
+    if (Math.abs(sx - 1) > 0.04 && ink.strokes.length) {
+      for (var i = 0; i < ink.strokes.length; i++) {
+        var pts = ink.strokes[i].pts;
+        for (var j = 0; j < pts.length; j++) pts[j][0] *= sx;
+      }
+      inkSave();
+    }
+    inkMeasure();
+    inkRedraw();
+  }
+
+  function inkWatch() {
+    if (window.ResizeObserver && reader) {
+      try {
+        new ResizeObserver(function () {
+          if (!ink.ready || ink.drawing) return;
+          inkResize();
+        }).observe(reader);
+      } catch (e) {}
+    }
+    window.addEventListener('resize', function () { if (ink.ready && !ink.drawing) inkResize(); });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () { if (ink.ready && !ink.drawing) inkResize(); }, 350);
+    });
+  }
+
+  /* ============================================================
      말씀 카드 (한 절 → 양피지 이미지)
      ============================================================ */
   var CARD_W = 1080, CARD_H = 1350;
@@ -2216,11 +2612,20 @@
     if (['both', 'en', 'ko'].indexOf(v) < 0) v = 'both';
     var narrWasActive = !!(narr.playing || narr.paused);
     var narrAt = narr.curV;
+    /* 필기는 보기 모드별로 따로 저장된다 — 모드를 바꾸기 전에 지금 것을 먼저 저장한다 */
+    if (ink.ready) inkSaveNow();
     state.view = v;
     reader.classList.remove('view-both', 'view-en', 'view-ko');
     reader.classList.add('view-' + v);
     $$('#viewSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.view === v); });
     if (!silent) LS.set(KEY + 'view', v);
+    if (ink.ready) {
+      requestAnimationFrame(function () {
+        if (!ink.canvas) return;
+        inkMeasure();
+        inkLoad();
+      });
+    }
     /* 낭독 중에 보기 모드를 바꾸면 바뀐 모드로 지금 절부터 다시 읽는다 */
     if (narrWasActive && !silent && state.passage) narrStart(narrAt || 0);
   }
@@ -2765,10 +3170,38 @@
       var b = e.target.closest('.tool');
       if (!b || b.classList.contains('sep')) return;
       if (b.dataset.kind === 'dict') { setTool(null); return; }
+      if (b.dataset.kind === 'ink') {
+        if (!ink.on) {
+          state.tool = null;
+          $$('.tool', $('#toolsScroll')).forEach(function (x) { x.classList.remove('active'); });
+        }
+        inkSetMode(!ink.on);
+        return;
+      }
       if (b.dataset.kind === 'hl') setTool({ k: 'hl', color: b.dataset.color, label: { yellow: '노랑', pink: '분홍', blue: '하늘', green: '연두' }[b.dataset.color] });
       else if (b.dataset.kind === 'sym') setTool({ k: 'sym', sym: b.dataset.sym, label: { '△': '하나님', '✝': '예수님', '🕊': '성령님', '♥': '사랑', '⏰': '때', '📍': '장소', '⚡': '대조' }[b.dataset.sym] });
       else setTool({ k: 'erase' });
     });
+
+    /* 필기 도구 줄 */
+    var inkBar = $('#inkBar');
+    if (inkBar) {
+      inkBar.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-ink-color]');
+        if (c) {
+          ink.color = c.dataset.inkColor;
+          if (ink.tool === 'eraser') ink.tool = 'pen';
+          inkSyncTools();
+          return;
+        }
+        var t = e.target.closest('[data-ink-tool]');
+        if (t) { ink.tool = t.dataset.inkTool; inkSyncTools(); return; }
+        var s = e.target.closest('[data-ink-size]');
+        if (s) { ink.size = +s.dataset.inkSize; inkSyncTools(); return; }
+        if (e.target.closest('#inkUndo')) { inkUndo(); return; }
+        if (e.target.closest('#inkClear')) { inkClear(); return; }
+      });
+    }
 
     /* 본문 탭 */
     reader.addEventListener('click', function (e) {
@@ -2966,9 +3399,9 @@
       });
     }
 
-    /* 페이지 이탈 시 노트 저장 */
-    window.addEventListener('beforeunload', flushDraft);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) flushDraft(); });
+    /* 페이지 이탈 시 노트·필기 저장 */
+    window.addEventListener('beforeunload', function () { flushDraft(); inkSaveNow(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDraft(); inkSaveNow(); } });
   }
 
   function tryRefInput() {
