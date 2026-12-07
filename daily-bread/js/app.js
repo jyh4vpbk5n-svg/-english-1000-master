@@ -1282,7 +1282,7 @@
     segs: [], seg: null, i: -1,
     items: [],                // tts 모드 문장 목록
     playing: false, paused: false,
-    rate: 1, token: 0, curV: 0, total: 0, pos: 0,
+    rate: 1, token: 0, curV: 0, total: 0, pos: 0, kick: null,
     els: {}, timer: null
   };
   var AUDIO_IDX = null, audioIdxP = null;
@@ -1496,6 +1496,22 @@
     narrPlay(narr.i + 1);
   }
 
+  /* 다음에 읽을 언어 파일을 미리 그 위치로 옮겨 두어 전환 순간을 줄인다 */
+  function narrPrepare(i) {
+    var seg = narr.segs[i];
+    if (!seg || !narr.playing) return;
+    var a = narrEl(seg.lang);
+    if (a.getAttribute('data-src') !== seg.src) {
+      a.setAttribute('data-src', seg.src);
+      a.src = seg.src;
+      try { a.load(); } catch (e) {}
+    }
+    var t = a.currentTime || 0;
+    if (!a.seeking && Math.abs(t - seg.start) > 0.4) {
+      try { a.currentTime = seg.start; } catch (e) {}
+    }
+  }
+
   function narrPlay(i) {
     if (!narr.playing) return;
     var seg = narr.segs[i];
@@ -1511,8 +1527,24 @@
     var other = narrEl(seg.lang === 'ko' ? 'en' : 'ko');
     try { other.pause(); } catch (e) {}
     var my = ++narr.token;
-    function startIt() {
-      if (my !== narr.token || !narr.playing) return;
+    /* audioStart 가 손가락이 닿은 순간에 이미 재생을 시작했으면 그대로 둔다.
+       (다시 pause() → play() 하면 아이폰에서 제스처 권한이 끊겨 무음이 된다.) */
+    if (narr.kick && narr.kick.el === a) {
+      narr.kick = null;
+      a.muted = false;
+      a.playbackRate = narr.rate;
+      posReset(a.currentTime || seg.start);
+      narr.pos = a.currentTime || seg.start;
+      (function prepareNext() {
+        var nxt = narr.segs[i + 1];
+        if (nxt && nxt.lang !== seg.lang) narrPrepare(i + 1);
+      })();
+      return;
+    }
+    var started = false;
+    function doPlay() {
+      if (started || my !== narr.token || !narr.playing) return;
+      started = true;
       posReset(a.currentTime || seg.start);
       narr.pos = a.currentTime || seg.start;
       a.playbackRate = narr.rate;
@@ -1520,8 +1552,35 @@
       if (pr && pr.then) {
         pr.then(function () {
           if (my === narr.token && narr.playing && a.muted) a.muted = false;
-        }).catch(function () { if (my === narr.token) ttsStart(seg.v); });
+        }).catch(function (err) {
+          if (my !== narr.token) return;
+          if (err && err.name === 'NotAllowedError') {
+            narrStop(true);
+            toast('소리가 막혔어요. ▶ 말씀 듣기를 한 번 더 눌러 주세요.');
+            return;
+          }
+          ttsStart(seg.v);
+        });
       } else if (a.muted) a.muted = false;
+    }
+    /* 파일을 받아 오는 중(seek 중·데이터 부족)이면 재생을 미룬다.
+       아이폰은 이 상태에서 play() 를 부르면 소리가 영영 시작하지 않는다. */
+    var tries = 0;
+    function startIt() {
+      if (my !== narr.token || !narr.playing) return;
+      if ((a.seeking || a.readyState < 2) && tries++ < 3) {
+        var again = function () {
+          a.removeEventListener('seeked', again);
+          a.removeEventListener('canplay', again);
+          clearTimeout(tm);
+          startIt();
+        };
+        var tm = setTimeout(again, 3000);
+        a.addEventListener('seeked', again);
+        a.addEventListener('canplay', again);
+        return;
+      }
+      doPlay();
     }
     function go() {
       if (my !== narr.token || !narr.playing) return;
@@ -1543,6 +1602,13 @@
       try { a.currentTime = seg.start; } catch (e) { afterSeek(); return; }
       setTimeout(afterSeek, 700);
     }
+    /* 다음 절이 다른 언어 파일이면(한영 교차) 미리 그 위치로 옮겨 두어
+       전환 순간에 기다리지 않게 한다. */
+    (function prepareNext() {
+      var nxt = narr.segs[i + 1];
+      if (!nxt || nxt.lang === seg.lang) return;
+      narrPrepare(i + 1);
+    })();
     if (a.getAttribute('data-src') === seg.src && a.readyState >= 1) { go(); return; }
     a.setAttribute('data-src', seg.src);
     a.src = seg.src;
@@ -1556,8 +1622,7 @@
     }, 4500);
   }
 
-  function audioStart(fromV) {
-    var segs = narrSegsFor();
+  function audioStart(fromV) {    var segs = narrSegsFor();
     if (!segs) return false;
     narrStop(true);
     var at = 0;
@@ -1583,17 +1648,40 @@
         try { a.load(); } catch (e) {}
       }
     });
-    /* 아이폰: 첫 재생은 손가락이 닿은 순간에 시작해야 소리가 난다.
-       처음 읽을 언어 요소만 잠깐 무음으로 깨워 두고, 실제 재생에서 소리를 켠다.
-       (두 요소를 함께 재생하면 아이폰이 한쪽을 멈춰 시계가 어긋난다.) */
+    /* 아이폰·카톡 인앱 브라우저: 첫 재생은 손가락이 닿은 순간(이 함수가 불린 같은 호출 안)에
+       play() 를 불러야 소리가 난다. 예전처럼 무음으로 깨운 뒤 나중에 소리를 켜는 방식은
+       iOS 에서 무음인 채로 남는 경우가 있어, 곧바로 소리를 켜고 재생을 시작한다. */
     var first = segs[at] || segs[0];
     if (first) {
       var a0 = narrEl(first.lang);
-      a0.muted = true;
-      try {
-        var pr0 = a0.play();
-        if (pr0 && pr0.catch) pr0.catch(function () {});
-      } catch (e) {}
+      a0.muted = false;
+      try { a0.currentTime = first.start; } catch (e) {}
+      var pr0 = null;
+      try { pr0 = a0.play(); } catch (e) {}
+      if (pr0 && pr0.then) {
+        pr0.catch(function (err) {
+          if (!narr.playing) return;
+          narrStop(true);
+          toast(err && err.name === 'NotAllowedError'
+            ? '소리가 막혔어요. ▶ 말씀 듣기를 한 번 더 눌러 주세요.'
+            : '낭독 소리를 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+        });
+      }
+      narr.kick = { el: a0 };
+      /* 한영 교차에서 두 번째 언어도 같은 제스처 안에서 깨워 둔다 */
+      var o0 = narrEl(first.lang === 'ko' ? 'en' : 'ko');
+      var oSeg = null;
+      for (var q = 0; q < segs.length; q++) {
+        if (segs[q].lang !== first.lang) { oSeg = segs[q]; break; }
+      }
+      if (oSeg && o0.getAttribute('data-src') === oSeg.src) {
+        o0.muted = false;
+        try {
+          var pb = o0.play();
+          if (pb && pb.catch) pb.catch(function () {});
+        } catch (e) {}
+        try { o0.pause(); } catch (e) {}
+      }
     }
     narr.playing = true;
     narr.paused = false;
@@ -1639,7 +1727,7 @@
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () {
         narr.playing = false; narr.paused = false; updateNarrUI();
-        ttsStart(narr.curV);
+        toast('소리가 막혔어요. ▶ 말씀 듣기를 한 번 더 눌러 주세요.');
       });
       narrTimerStart();
     } else {
@@ -1662,6 +1750,7 @@
     narr.i = -1;
     narr.seg = null;
     narr.pos = 0;
+    narr.kick = null;
     narr.items = [];
     posReset(null);
     narrTimerStop();
@@ -1680,6 +1769,7 @@
     narr.i = -1;
     narr.seg = null;
     narr.pos = 0;
+    narr.kick = null;
     posReset(null);
     narrTimerStop();
     $$('#reader .verse.narr-cur').forEach(function (el) { el.classList.remove('narr-cur'); });
@@ -1793,6 +1883,8 @@
     var v = pickNarrVoice(it.lang);
     if (v) u.voice = v;
     var my = ++narr.token;
+    var spoken = false;
+    u.onstart = function () { spoken = true; };
     u.onend = function () {
       if (my !== narr.token || !narr.playing) return;
       ttsSay(i + 1);
@@ -1809,7 +1901,13 @@
       ttsSay(i + 1);
     };
     try { speechSynthesis.speak(u); }
-    catch (e) { toast('낭독을 재생하지 못했어요'); narrStop(true); }
+    catch (e) { toast('낭독을 재생하지 못했어요'); narrStop(true); return; }
+    /* 기기 음성이 아예 시작하지 않으면 읽는 중처럼 보이게 두지 않는다 */
+    setTimeout(function () {
+      if (my !== narr.token || !narr.playing || spoken) return;
+      narrStop(true);
+      toast('낭독 음성을 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    }, 2500);
   }
 
   function ttsStart(fromV) {
