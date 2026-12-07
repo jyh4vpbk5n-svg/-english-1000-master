@@ -852,23 +852,35 @@
     });
     var keys = Object.keys(map).sort(function (a, b) { return b.length - a.length; });
     var re = keys.length ? new RegExp('(' + keys.map(escRe).join('|') + ')', 'g') : null;
+    /* .ko는 항상 renderKorean으로 다시 그린다 — 성경 핵심어(.kw)가 지워지지 않게 */
     $$('.verse', reader).forEach(function (vel) {
       var ko = vel.querySelector('.ko');
       if (!ko) return;
       var txt = state.koText[vel.dataset.v] || '';
-      if (!re) { ko.textContent = txt; return; }
-      /* 성경 핵심어(.kw)가 살아 있으면 그 위에 겹쳐 칠하고, 아니면 새로 그린다 */
-      if (ko.querySelector('.kw')) {
-        $$('.kw', ko).forEach(function (kw) {
-          var m0 = kw.textContent;
-          var c = map[m0];
-          if (!c) return;
-          kw.classList.add('phk', 'ph-' + c);
-        });
-        return;
-      }
-      ko.innerHTML = esc(txt).replace(re, function (m0) {
-        return '<span class="phk ph-' + (map[m0] || 'yellow') + '">' + m0 + '</span>';
+      ko.innerHTML = renderKorean(txt, vel.dataset.v);
+      if (!re) return;
+      /* 텍스트 노드만 골라 프리셋 색을 겹쳐 칠한다 (.kw 보존) */
+      var walker = document.createTreeWalker(ko, 4, null);
+      var nodes = [], n;
+      while ((n = walker.nextNode())) nodes.push(n);
+      nodes.forEach(function (node) {
+        var t = node.nodeValue;
+        re.lastIndex = 0;
+        if (!re.test(t)) return;
+        re.lastIndex = 0;
+        var frag = document.createDocumentFragment();
+        var last = 0, mm;
+        while ((mm = re.exec(t))) {
+          if (mm.index > last) frag.appendChild(document.createTextNode(t.slice(last, mm.index)));
+          var sp = document.createElement('span');
+          sp.className = 'phk ph-' + (map[mm[0]] || 'yellow');
+          sp.textContent = mm[0];
+          frag.appendChild(sp);
+          last = mm.index + mm[0].length;
+          if (!mm[0].length) re.lastIndex++;
+        }
+        if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+        node.parentNode.replaceChild(frag, node);
       });
     });
   }
@@ -2225,9 +2237,6 @@
       return '<span class="kw" data-sem="' + esc(hit.key) + '" data-v="' + v + '" role="button" tabindex="0">' + esc(hit.kw) + '</span>' + esc(tok.slice(hit.kw.length));
     }).join('');
   }
-
-  /* debug hook (임시) */
-  window.__dbDebug = { renderKorean: renderKorean, koKeyOfToken: koKeyOfToken, koSemIndex: koSemIndex };
 
   function koHere(e, v) {
     var pid = state.passage && state.passage.id;
