@@ -1048,3 +1048,353 @@ body.inking .reader.bible-page .verse{transition:none}
 .kw{cursor:pointer;border-bottom:1px dotted rgba(176,139,87,.65);border-radius:3px;padding:0 1px;transition:background .12s}
 .kw:active{background:rgba(249,227,154,.55)}
 .reader.bible-page .ko .kw{color:#4a3c25}
+
+/* ============================================================
+   2026-12-08 — 묵상 모드(빠른/깊은) · 3단계 페이지 · 깊은 묵상 도구
+   ============================================================ */
+:root{
+  --hl-orange:#f6d3a3;
+  --hl-purple:#ddcdf0;
+  --hl-teal:#bfe4de;
+}
+
+/* ---------- 모드 전환 ---------- */
+.mode-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px}
+.mode-seg{
+  display:inline-flex;flex:0 0 auto;background:rgba(217,203,174,.42);
+  border-radius:999px;padding:3px;gap:2px;
+}
+.mode-seg button{
+  display:inline-flex;align-items:center;gap:5px;border:0;background:none;
+  font-size:12.5px;font-weight:600;color:#6b6350;line-height:1.2;
+  padding:7px 13px;border-radius:999px;transition:background .16s,color .16s,box-shadow .16s;
+}
+.mode-seg button i{font-style:normal;font-size:12px;line-height:1}
+.mode-seg button.on{
+  background:var(--card);color:var(--olive-d);font-weight:800;
+  box-shadow:0 1px 3px rgba(70,58,34,.16);
+}
+body.mode-deep .mode-seg button.on{color:#7a4d18;background:linear-gradient(180deg,#fff7e6,#f7e7c6)}
+.mode-tip{font-size:10.5px;color:var(--muted);line-height:1.4;flex:1 1 auto;min-width:0}
+@media (max-width:420px){ .mode-tip{display:none} }
+
+/* ---------- 단계 이동 (sticky) ---------- */
+.stepnav{
+  position:sticky;top:var(--topbar-h,52px);z-index:34;
+  display:flex;align-items:stretch;gap:3px;
+  margin:12px -2px 12px;padding:5px;
+  background:rgba(246,240,226,.94);
+  backdrop-filter:saturate(1.15) blur(10px);-webkit-backdrop-filter:saturate(1.15) blur(10px);
+  border:1px solid rgba(217,203,174,.85);border-radius:16px;
+  box-shadow:0 8px 20px -18px rgba(52,44,26,.8);
+}
+.stepnav>button{
+  flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;
+  border:0;background:none;padding:6px 4px;border-radius:12px;color:#7a715f;
+  transition:background .16s,color .16s;
+}
+.stepnav .sn-n{
+  flex:0 0 auto;width:19px;height:19px;border-radius:50%;
+  display:grid;place-items:center;font-size:11px;font-weight:800;
+  background:rgba(217,203,174,.7);color:#7a715f;line-height:1;
+}
+.stepnav .sn-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
+.stepnav .sn-t b{font-size:12px;font-weight:700;white-space:nowrap}
+.stepnav .sn-t em{font-style:normal;font-size:9px;color:#9a917f;white-space:nowrap;letter-spacing:-.2px}
+.stepnav>button.on{background:var(--olive);color:#fff}
+.stepnav>button.on .sn-n{background:rgba(255,255,255,.28);color:#fff}
+.stepnav>button.on .sn-t em{color:rgba(255,255,255,.78)}
+.stepnav .sn-rec{flex:0 0 auto;gap:4px;padding:6px 9px;border-left:1px solid rgba(217,203,174,.9);border-radius:0 12px 12px 0}
+.stepnav .sn-r-ico{font-size:13px;line-height:1}
+.stepnav .sn-rec .sn-t{align-items:center;flex-direction:row;gap:3px}
+.stepnav .sn-rec .cnt{
+  font-size:9.5px;font-weight:700;background:rgba(176,139,87,.18);color:#8a6a3d;
+  border-radius:999px;padding:0 5px;line-height:1.6;
+}
+@media (max-width:420px){
+  .stepnav .sn-t em{display:none}
+  .stepnav>button{gap:4px}
+  .stepnav .sn-t b{font-size:11.5px}
+}
+
+/* ---------- 단계 페이지 ---------- */
+.step-page{display:none}
+.step-page.on{display:block;animation:stepin .2s ease}
+@keyframes stepin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+
+/* ---------- 아래 단계 이동 바 ---------- */
+.stepfoot{
+  position:fixed;left:0;right:0;bottom:0;z-index:46;
+  display:flex;align-items:center;gap:8px;
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(246,240,226,.95);
+  backdrop-filter:saturate(1.2) blur(12px);-webkit-backdrop-filter:saturate(1.2) blur(12px);
+  border-top:1px solid rgba(217,203,174,.9);
+  max-width:860px;margin:0 auto;
+}
+.sf-btn{
+  flex:0 0 auto;border:1px solid var(--line-2);background:var(--card);
+  border-radius:12px;padding:9px 14px;font-size:12.5px;font-weight:700;color:#5f5949;
+  min-width:88px;
+}
+.sf-btn.primary{
+  background:linear-gradient(180deg,#5d7350,var(--olive));border-color:var(--olive-d);color:#fff;
+  flex:1 1 auto;
+}
+.sf-btn.save{background:linear-gradient(180deg,#b08b57,#8f6c3d);border-color:#7c5c31}
+.sf-btn.dim{opacity:.4}
+.sf-btn:active{transform:translateY(1px)}
+.sf-mid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:64px}
+.sf-pos{font-family:var(--serif);font-size:12px;font-weight:700;color:var(--olive);letter-spacing:.3px}
+.save-state{font-size:9px;color:var(--muted);white-space:nowrap}
+@media (max-width:420px){
+  .sf-btn{min-width:72px;padding:9px 10px;font-size:12px}
+  .sf-mid{min-width:52px}
+}
+
+/* 미니 낭독 바는 단계 바 위로 */
+.miniplayer{bottom:calc(70px + env(safe-area-inset-bottom))}
+body.dock-open .miniplayer{bottom:calc(70px + env(safe-area-inset-bottom))}
+body.dock-open.dock-tall .miniplayer{bottom:calc(70px + env(safe-area-inset-bottom))}
+
+/* ---------- 깊은 묵상 노출 제어 ---------- */
+body.mode-quick .deep-only{display:none}
+body.mode-deep .quick-only{display:none}
+body.mode-quick .vkey{display:none}
+
+/* 절 핵심 요절 별 · 표시된 절 */
+.vkey{
+  position:absolute;right:44px;top:4px;border:0;background:transparent;
+  font-size:11px;line-height:1;color:#b08b57;padding:2px 3px;border-radius:7px;opacity:.34;
+  transition:opacity .15s,background .15s,color .15s;
+}
+.vkey:hover,.vkey:focus-visible{opacity:.95;background:rgba(176,139,87,.14)}
+body.mode-deep .vkey{opacity:.55}
+.vkey.on{opacity:1;color:#c8912c}
+.verse.is-key{background:rgba(249,227,154,.22);box-shadow:inset 3px 0 0 #d9a83f;border-radius:8px}
+
+/* ---------- 새 마킹 색 (원인·결과 / 조건 / 비유·상징) ---------- */
+.pc-sw.orange{background:var(--hl-orange)} .pc-sw.purple{background:var(--hl-purple)} .pc-sw.teal{background:var(--hl-teal)}
+.rdot.orange{background:var(--hl-orange)} .rdot.purple{background:var(--hl-purple)} .rdot.teal{background:var(--hl-teal)}
+.wd.ph-orange,.pl.ph-orange{background:linear-gradient(180deg,transparent 8%,rgba(246,211,163,.95) 8%,rgba(246,211,163,.95) 94%,transparent 94%);box-shadow:inset 0 -2px 0 rgba(186,131,60,.5)}
+.wd.ph-purple,.pl.ph-purple{background:linear-gradient(180deg,transparent 8%,rgba(221,205,240,.95) 8%,rgba(221,205,240,.95) 94%,transparent 94%);box-shadow:inset 0 -2px 0 rgba(126,96,168,.45)}
+.wd.ph-teal,.pl.ph-teal{background:linear-gradient(180deg,transparent 8%,rgba(191,228,222,.95) 8%,rgba(191,228,222,.95) 94%,transparent 94%);box-shadow:inset 0 -2px 0 rgba(64,140,130,.45)}
+.phk.ph-orange{background:rgba(246,211,163,.9)}
+.phk.ph-purple{background:rgba(221,205,240,.9)}
+.phk.ph-teal{background:rgba(191,228,222,.9)}
+
+/* ---------- 메모 카드 (관찰·해석·적용·기도) ---------- */
+.memo-card{margin:0 0 14px;padding:14px 14px 12px}
+.nc-head2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.nc-head2 .flabel{margin-bottom:0}
+.memo-card textarea{
+  width:100%;min-height:118px;resize:vertical;border-radius:12px;
+  border:1px solid rgba(217,203,174,.95);background:#fffdf6;
+  padding:10px 11px;font-size:13px;line-height:1.68;color:var(--ink);
+}
+.memo-card textarea:focus{outline:none;border-color:var(--olive-l);box-shadow:0 0 0 3px rgba(78,98,66,.1);background:#fffdf6}
+.memo-card textarea::placeholder{color:#b2a793}
+.nc-hint{font-size:10.5px;color:var(--olive);margin:6px 0 0;display:none}
+.nc-hint.show{display:block}
+.obs-status{margin:0 0 7px}
+.obs-fill{margin-left:auto}
+
+/* ---------- 깊은 묵상 공통 ---------- */
+.deep-only{display:block}
+#deepObs,#deepInt,#deepApp{margin:0 0 14px}
+.db-sec{margin:0 0 12px;padding:14px 14px 12px}
+.db-sec:last-child{margin-bottom:0}
+.db-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:5px}
+.db-n{
+  flex:0 0 auto;width:20px;height:20px;border-radius:7px;
+  display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;
+  background:rgba(78,98,66,.12);color:var(--olive);
+}
+.db-head>b{font-family:var(--serif);font-size:14px;color:#3c4a38;letter-spacing:.1px}
+body.mode-deep .db-head>b{color:#4a3f2c}
+.db-head>em{font-family:var(--serif);font-style:italic;font-size:10.5px;color:var(--muted);letter-spacing:.2px}
+.db-count{
+  margin-left:auto;font-size:10px;font-weight:700;color:var(--olive);
+  background:rgba(78,98,66,.1);border-radius:999px;padding:2px 8px;line-height:1.6;white-space:nowrap;
+}
+.db-note{margin:2px 0 9px;font-size:10.5px;line-height:1.5;color:var(--muted)}
+.db-note b{color:#8a6a3d}
+
+/* 육하원칙 */
+.six-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.six-cell{
+  border:1px solid rgba(217,203,174,.95);border-radius:12px;background:rgba(253,248,236,.6);
+  padding:8px 9px 7px;transition:border-color .15s,background .15s;
+}
+.six-cell.done{border-color:rgba(78,98,66,.5);background:rgba(200,226,172,.22)}
+.six-label{display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.six-label b{font-size:12px;color:#3c4a38;font-weight:800}
+.six-label em{font-style:normal;font-size:9px;color:var(--muted);letter-spacing:.2px}
+.six-chk{
+  margin-left:auto;width:20px;height:20px;border-radius:50%;border:1px solid rgba(140,150,130,.5);
+  background:#fff;color:transparent;font-size:11px;font-weight:800;line-height:1;padding:0;
+}
+.six-chk.on{background:var(--olive);border-color:var(--olive);color:#fff}
+.six-hint{font-size:10px;line-height:1.45;color:#8a8069;margin:0 0 5px}
+.six-ta{
+  width:100%;border:1px solid rgba(217,203,174,.8);border-radius:9px;background:#fffdf6;
+  padding:6px 7px;font-size:11.5px;line-height:1.5;color:var(--ink);resize:vertical;min-height:46px;
+}
+.six-ta:focus{outline:none;border-color:var(--olive-l);box-shadow:0 0 0 2px rgba(78,98,66,.09)}
+.six-ta::placeholder{color:#bcb2a0}
+@media (max-width:400px){ .six-grid{grid-template-columns:1fr} }
+
+/* 정밀 마킹 칩 */
+.dc-row{margin:0 0 9px}
+.dc-row:last-child{margin-bottom:0}
+.dc-label{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.dc-label b{font-size:11.5px;font-weight:800;color:#3c4a38}
+.dc-label em{font-style:normal;font-size:9.5px;color:var(--muted)}
+.dc-chips{display:flex;flex-wrap:wrap;gap:5px}
+
+/* 문단 제목 */
+.para-list{display:flex;flex-direction:column;gap:7px}
+.para-row{
+  display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;
+  padding:7px 9px;border-radius:11px;background:rgba(253,248,236,.62);
+  border:1px solid rgba(217,203,174,.8);
+}
+.para-ref{
+  grid-row:1;border:1px solid rgba(176,139,87,.45);background:rgba(176,139,87,.1);
+  color:#8a6a3d;font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;line-height:1.6;white-space:nowrap;
+}
+.para-tx{
+  grid-column:2;border:0;border-bottom:1px dashed rgba(176,139,87,.5);background:transparent;
+  font-size:12.5px;font-weight:600;color:var(--ink);padding:3px 2px;width:100%;
+}
+.para-tx:focus{outline:none;border-bottom-color:var(--olive)}
+.para-tx::placeholder{color:#bcb2a0;font-weight:400}
+.para-prev{grid-column:2;font-size:9.5px;color:#a39a86;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 핵심 요절 */
+.keyverse-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.kv-empty{font-size:11.5px;color:var(--muted)}
+.kv-chip{
+  display:flex;align-items:center;gap:6px;max-width:100%;
+  border:1px solid rgba(200,145,44,.45);background:rgba(249,227,154,.28);
+  border-radius:11px;padding:5px 9px;text-align:left;
+}
+.kv-chip b{font-size:10.5px;color:#8a6a1d;white-space:nowrap}
+.kv-chip span{font-family:var(--serif);font-size:11.5px;color:#5d5a44;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kv-clear{border:0;background:none;font-size:10.5px;color:var(--muted);text-decoration:underline}
+
+/* 앞뒤 문맥 */
+.flow{display:flex;flex-direction:column;gap:7px;margin-top:3px}
+.flow-row{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start}
+.flow-row>b{
+  font-size:10px;font-weight:800;color:#8a8069;background:rgba(217,203,174,.35);
+  border-radius:7px;padding:2px 0;text-align:center;line-height:1.7;
+}
+.flow-row p{font-size:12px;line-height:1.62;color:var(--ink-2);margin:0}
+.flow-row.here>b{background:rgba(78,98,66,.16);color:var(--olive)}
+.flow-row.here p{font-family:var(--serif);color:#3c4a38}
+
+/* 연결 성구 */
+.xref-list{display:flex;flex-direction:column;gap:8px}
+.xref-card{
+  border:1px solid rgba(176,139,87,.32);border-radius:12px;
+  background:linear-gradient(180deg,rgba(255,252,244,.95),rgba(253,246,232,.8));
+  padding:9px 11px;cursor:pointer;
+}
+.xref-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.xref-ref{font-family:var(--serif);font-size:12.5px;font-weight:700;color:#8a5f22}
+.xref-open{margin-left:auto;font-size:9.5px;color:var(--olive);font-weight:700}
+.xref-text{font-family:var(--serif);font-size:12px;line-height:1.7;color:#3f4a3d;margin:0 0 5px;word-break:keep-all}
+.xref-text .xv-n{font-size:9px;font-weight:800;color:#b08b57;vertical-align:super;margin:0 2px 0 3px}
+.xref-why{font-size:11px;line-height:1.55;color:#6b6350;margin:0}
+
+/* 심화 질문 */
+.q-list{display:flex;flex-direction:column;gap:9px}
+.q-card{border:1px solid rgba(217,203,174,.9);border-radius:12px;background:rgba(253,248,236,.6);padding:9px 10px}
+.q-head{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
+.q-lv{
+  flex:0 0 auto;font-size:9.5px;font-weight:800;color:#fff;border-radius:999px;
+  padding:1px 7px;line-height:1.7;background:var(--olive-l);
+}
+.q-lv.q-표면{background:#8aa06e}
+.q-lv.q-근거{background:#b08b57}
+.q-lv.q-신학{background:#6a7f9b}
+.q-lv.q-적용{background:#a4776b}
+.q-tx{font-size:12px;line-height:1.62;color:#3c4a38;margin:0}
+.q-ta{
+  width:100%;border:1px solid rgba(217,203,174,.85);border-radius:10px;background:#fffdf6;
+  padding:8px 9px;font-size:12px;line-height:1.62;color:var(--ink);resize:vertical;min-height:64px;
+}
+.q-ta:focus{outline:none;border-color:var(--olive-l);box-shadow:0 0 0 2px rgba(78,98,66,.09)}
+.q-ta::placeholder{color:#bcb2a0}
+
+/* 대상별 적용 */
+.apply-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:3px}
+.apply-cell{border:1px solid rgba(217,203,174,.95);border-radius:12px;background:rgba(253,248,236,.6);padding:8px 9px}
+.apply-cell.done{border-color:rgba(78,98,66,.5);background:rgba(200,226,172,.2)}
+.apply-head{display:flex;align-items:center;gap:4px;margin-bottom:5px;flex-wrap:wrap}
+.apply-head b{font-size:12px;color:#3c4a38;font-weight:800}
+.apply-head em{font-style:normal;font-size:8.5px;color:var(--muted);line-height:1.3}
+.apply-chk{
+  margin-left:auto;width:19px;height:19px;border-radius:50%;border:1px solid rgba(140,150,130,.5);
+  background:#fff;color:transparent;font-size:10px;font-weight:800;padding:0;
+}
+.apply-chk.on{background:var(--olive);border-color:var(--olive);color:#fff}
+.apply-cell textarea{
+  width:100%;border:1px solid rgba(217,203,174,.8);border-radius:9px;background:#fffdf6;
+  padding:6px 7px;font-size:11.5px;line-height:1.5;color:var(--ink);resize:vertical;min-height:62px;
+}
+.apply-cell textarea:focus{outline:none;border-color:var(--olive-l)}
+.apply-cell textarea::placeholder{color:#bcb2a0}
+@media (max-width:560px){ .apply-grid{grid-template-columns:1fr} }
+
+/* 오늘의 한 가지 · 한 줄 기도 */
+.act-list{display:flex;flex-direction:column;gap:7px}
+.act-row{display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:center}
+.act-k{
+  font-size:10.5px;font-weight:800;color:#8a6a3d;background:rgba(176,139,87,.13);
+  border-radius:8px;padding:4px 0;text-align:center;line-height:1.5;
+}
+.act-row input,.pray1{
+  width:100%;border:1px solid rgba(217,203,174,.9);border-radius:10px;background:#fffdf6;
+  padding:8px 9px;font-size:12.5px;color:var(--ink);
+}
+.act-row input:focus,.pray1:focus{outline:none;border-color:var(--olive-l);box-shadow:0 0 0 2px rgba(78,98,66,.09)}
+.act-row input::placeholder,.pray1::placeholder{color:#bcb2a0}
+
+/* ---------- 오늘 묵상 완료 카드 ---------- */
+.done-card{
+  margin:0 0 16px;padding:15px 15px 13px;
+  background:linear-gradient(180deg,rgba(255,253,247,.97),rgba(247,240,224,.92));
+  border:1px solid rgba(176,139,87,.4);
+}
+.done-head{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.done-head .dh-ico{font-size:15px}
+.done-head b{font-family:var(--serif);font-size:15px;color:#3c4a38;letter-spacing:.2px}
+.dh-date{margin-left:auto;font-size:10px;font-weight:700;color:#8a6a3d;background:rgba(176,139,87,.14);border-radius:999px;padding:2px 9px;line-height:1.6}
+.done-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:11px}
+.done-stat{
+  display:flex;flex-direction:column;gap:1px;background:rgba(255,255,255,.62);
+  border:1px solid rgba(217,203,174,.8);border-radius:10px;padding:6px 8px;
+}
+.done-stat b{font-size:9.5px;color:var(--muted);font-weight:700}
+.done-stat em{font-style:normal;font-size:12px;font-weight:800;color:#3c4a38;line-height:1.35}
+.done-one{background:rgba(249,227,154,.24);border-radius:11px;padding:8px 10px;margin-bottom:10px}
+.done-one b{font-size:10px;color:#8a6a1d;letter-spacing:.2px}
+.done-one p{font-family:var(--serif);font-size:12.5px;line-height:1.7;color:#4a4433;margin:3px 0 0}
+.done-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.done-actions .btn.primary{flex:1 1 auto}
+.done-saved{font-size:10.5px;font-weight:700;color:var(--olive);background:rgba(78,98,66,.12);border-radius:999px;padding:3px 9px}
+
+/* ---------- 해석 가이드 카드 ---------- */
+.guide-card{margin:0 0 14px;padding:13px 14px}
+.guide-card .guide-box[hidden]+.dpane-empty{display:block}
+.guide-card .dpane-empty{margin:0;padding:6px 2px}
+.note-card .nc-mode{display:inline-block;font-size:9.5px;font-weight:700;color:#8a6a1d;background:rgba(249,227,154,.5);border-radius:999px;padding:1px 7px;margin-bottom:4px}
+
+@media (max-width:420px){
+  .db-sec,.memo-card{padding:12px 11px 11px}
+  .done-stats{grid-template-columns:repeat(2,1fr)}
+  .xref-text{font-size:11.5px}
+}

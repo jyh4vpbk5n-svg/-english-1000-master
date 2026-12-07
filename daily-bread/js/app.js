@@ -22,8 +22,18 @@
   var CTX = window.DBCTX || { books: {}, chapters: {} };
   var DBA = window.DBA || null;
   var HL_COLORS = { yellow: '#f9e39a', pink: '#f6c2cd', blue: '#bcdff0', green: '#c8e2ac' };
-  var PRESET_COLOR = { people: 'pink', repeat: 'yellow', place: 'green', contrast: 'blue' };
-  var PRESET_PRIORITY = ['repeat', 'contrast', 'place', 'people'];
+  var PRESET_COLOR = {
+    people: 'pink', repeat: 'yellow', place: 'green', contrast: 'blue',
+    cause: 'orange', cond: 'purple', symbol: 'teal'
+  };
+  var PRESET_PRIORITY = ['cause', 'cond', 'symbol', 'repeat', 'contrast', 'place', 'people'];
+  /* 깊은 묵상에서만 쓰는 정밀 마킹 갈래 */
+  var DEEP_ORDER = ['cause', 'cond', 'symbol'];
+  var DEEP_META = {
+    cause: { icon: '⇒', name: '원인·결과', color: 'orange', hint: '그러므로 · 왜냐하면 · so that' },
+    cond: { icon: '◇', name: '조건', color: 'purple', hint: '만일 ~하면 · if · unless' },
+    symbol: { icon: '≈', name: '비유·상징', color: 'teal', hint: '같이 · 처럼 · like · as' }
+  };
   var KIND_KO = { city: '도시', region: '지역', country: '나라', water: '물', mountain: '산', island: '섬', valley: '골짜기', garden: '동산', harbor: '항구' };
 
   var TOOLS = [
@@ -108,6 +118,11 @@
   /* ---------------- state ---------------- */
   var state = {
     passage: null,
+    mode: LS.get(KEY + 'mode', 'quick') === 'deep' ? 'deep' : 'quick',
+    step: 1,
+    deep: null,
+    deepSrc: null,
+    deepFor: null,
     view: LS.get(KEY + 'view', 'both'),
     translation: LS.get(KEY + 'translation', 'bsb'),
     tool: null,
@@ -141,8 +156,15 @@
     });
   }
 
+  function syncTopbarH() {
+    var tb = $('.topbar');
+    if (tb) document.documentElement.style.setProperty('--topbar-h', tb.offsetHeight + 'px');
+  }
+
   function init() {
     addSheetBackButtons();
+    syncTopbarH();
+    window.addEventListener('resize', syncTopbarH);
     $('#placeCount').textContent = PLACES.length;
     applyTodayDate();
     buildTools();
@@ -152,6 +174,8 @@
     inkWatch();
     setView(state.view, true);
     syncSheetA11y();
+    applyMode(state.mode, true);
+    setStep(LS.get(KEY + 'step', 1) || 1, { nohist: true, noscroll: true });
     if (!LS.get(KEY + 'hintDismissed', false)) {
       $('#hintbar').classList.add('show');
       setTimeout(function () { $('#hintbar').classList.remove('show'); }, 9000);
@@ -393,6 +417,7 @@
     loadDraft();
     updateNoteCount();
     updateStudySaved();
+    if (state.step !== 1) setStep(1, { nohist: true, noscroll: true });
     if (verse) {
       setTimeout(function () { goVerse(verse); }, 220);
     } else {
@@ -404,8 +429,6 @@
   function applyTodayDate() {
     var tx = $('#studyDateTx');
     if (tx) tx.textContent = todayFullKo();
-    var dd = $('#dockDate');
-    if (dd) dd.textContent = '오늘 · ' + todayShortKo();
     updateStudySaved();
   }
   function updateStudySaved() {
@@ -551,6 +574,7 @@
       if (en) out.push('<p class="en">' + renderEnglish(en, n) + '</p>');
       else out.push('<p class="en missing">영어 본문이 없습니다.</p>');
       out.push('</div>');
+      out.push('<button class="vkey" data-v="' + n + '" aria-label="' + n + '절을 핵심 요절로 표시" title="핵심 요절">☆</button>');
       out.push('<button class="vgram" data-v="' + n + '" aria-label="' + n + '절 문법 풀이" title="문법·구문 풀이">문법</button>');
       out.push('<button class="vcard" data-v="' + n + '" aria-label="' + n + '절 말씀 카드 만들기" title="말씀 카드">🃏</button>');
       out.push('</div>');
@@ -584,7 +608,10 @@
     people: { icon: '👤', name: '인물', color: 'pink' },
     repeat: { icon: '🔁', name: '반복 핵심어', color: 'yellow' },
     place: { icon: '📍', name: '장소', color: 'green' },
-    contrast: { icon: '⚡', name: '대조 표현', color: 'blue' }
+    contrast: { icon: '⚡', name: '대조 표현', color: 'blue' },
+    cause: { icon: '⇒', name: '원인·결과', color: 'orange' },
+    cond: { icon: '◇', name: '조건', color: 'purple' },
+    symbol: { icon: '≈', name: '비유·상징', color: 'teal' }
   };
   var PRESET_ORDER = ['people', 'repeat', 'place', 'contrast'];
 
@@ -645,6 +672,10 @@
       }
     }
     var m = DBA ? DBA.analyze(p, state.tokenIndex, state.koText) : null;
+    if (m) {
+      var dm = deepModel(p);
+      DEEP_ORDER.forEach(function (cat) { m[cat] = dm[cat]; });
+    }
     state.preset.data = m;
     state.preset.active = restorePresetActive(m);
     renderPresetChips(m);
@@ -653,6 +684,9 @@
     updateChipStates();
     applyPresetHighlights();
     updatePresetSummary(m);
+    renderDeep();
+    renderDone();
+    paintKeyVerses();
   }
 
   function chipHtml(cat, it) {
@@ -691,7 +725,9 @@
 
   function activeCount() {
     var n = 0;
-    PRESET_ORDER.forEach(function (c) { n += Object.keys(state.preset.active[c]).length; });
+    PRESET_ORDER.concat(DEEP_ORDER).forEach(function (c) {
+      n += Object.keys(state.preset.active[c] || {}).length;
+    });
     return n;
   }
 
@@ -718,7 +754,7 @@
   }
 
   /* ---------------- 켜 둔 칩 · 내 마킹 → 관찰 요약 ---------------- */
-  var SUM_LABEL = { people: '인물', repeat: '반복 핵심어', place: '장소', contrast: '대조' };
+  var SUM_LABEL = { people: '인물', repeat: '반복 핵심어', place: '장소', contrast: '대조', cause: '원인·결과', cond: '조건', symbol: '비유·상징' };
   var HL_KO = { yellow: '노랑', pink: '분홍', blue: '하늘', green: '연두' };
   var HL_ORDER = ['yellow', 'pink', 'blue', 'green'];
 
@@ -808,9 +844,9 @@
   function savePresetActive() { if (state.passage) LS.set(presetActiveKey(), state.preset.active); }
   function restorePresetActive(m) {
     var saved = LS.get(presetActiveKey(), null);
-    var out = { people: {}, repeat: {}, place: {}, contrast: {} };
+    var out = { people: {}, repeat: {}, place: {}, contrast: {}, cause: {}, cond: {}, symbol: {} };
     if (!saved) return out;
-    PRESET_ORDER.forEach(function (cat) {
+    PRESET_ORDER.concat(DEEP_ORDER).forEach(function (cat) {
       Object.keys(saved[cat] || {}).forEach(function (id) {
         if (findPresetItem(cat, id)) out[cat][id] = 1;
       });
@@ -842,7 +878,7 @@
     var m = state.preset.data;
     if (!m) return;
     var map = {};
-    ['people', 'contrast', 'place', 'repeat'].forEach(function (cat) {
+    ['people', 'contrast', 'place', 'repeat'].concat(DEEP_ORDER).forEach(function (cat) {
       var color = PRESET_COLOR[cat];
       Object.keys(state.preset.active[cat] || {}).forEach(function (id) {
         var item = findPresetItem(cat, id);
@@ -900,14 +936,14 @@
     });
     $$('.wd,.pl', reader).forEach(function (el) {
       var k = unitKeyFromEl(el);
-      el.classList.remove('ph-pink', 'ph-yellow', 'ph-blue', 'ph-green');
+      el.classList.remove('ph-pink', 'ph-yellow', 'ph-blue', 'ph-green', 'ph-orange', 'ph-purple', 'ph-teal');
       if (colorOf[k]) el.classList.add('ph-' + colorOf[k]);
     });
     paintKoreanPresets();
   }
 
   function updateChipStates() {
-    $$('#presetBody .pchip').forEach(function (b) {
+    $$('.pchip').forEach(function (b) {
       var acts = state.preset.active[b.dataset.cat] || {};
       b.classList.toggle('on', !!acts[b.dataset.id]);
     });
@@ -927,7 +963,7 @@
   function setAllPresets(on) {
     var m = state.preset.data;
     if (!m) return;
-    PRESET_ORDER.forEach(function (cat) {
+    PRESET_ORDER.concat(DEEP_ORDER).forEach(function (cat) {
       state.preset.active[cat] = {};
       if (on) (m[cat] || []).forEach(function (it) { state.preset.active[cat][it.id] = 1; });
     });
@@ -1760,6 +1796,7 @@
   }
 
   function narrStart(fromV) {
+    if (state.step !== 1) setStep(1, { nohist: true, noscroll: true });
     if (AUDIO_IDX === null) {
       toast('낭독을 준비하고 있어요');
       loadAudioIndex().then(function () { narrStart(fromV); });
@@ -3224,6 +3261,7 @@
 
   function goVerse(v) {
     closeSheet();
+    if (state.step !== 1) setStep(1, { nohist: true, noscroll: true });
     var el = reader.querySelector('.verse[data-v="' + v + '"]');
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3249,7 +3287,7 @@
 
   function updateObsStatus() {
     var el = $('#obsStatus');
-    var hint = $('#dockHint');
+    var hint = $('#obsAutoHint');
     if (el) {
       if (obsMeta.locked) {
         el.hidden = false;
@@ -3266,7 +3304,7 @@
     }
     if (hint) {
       var show = !obsMeta.locked && !!obsMeta.auto;
-      hint.textContent = show ? '관찰 자동 정리됨' : '';
+      hint.textContent = show ? '분석 칩과 마킹을 자동으로 정리해 두었어요.' : '';
       hint.classList.toggle('show', show);
     }
   }
@@ -3360,7 +3398,12 @@
   function saveNote() {
     if (!state.passage) return;
     var d = currentDraft();
-    if (!d.obs && !d.int && !d.app && !d.prayer) { toast('노트를 먼저 적어 주세요'); return; }
+    var deepHas = !!(state.deep && (
+      sixCount() || paraCount() || qCount() || applyCount() ||
+      (state.deep.key && state.deep.key.length) ||
+      String(state.deep.pray1 || '').trim() || String((state.deep.act || {}).do || '').trim()
+    ));
+    if (!d.obs && !d.int && !d.app && !d.prayer && !deepHas) { toast('노트를 먼저 적어 주세요'); return; }
     var list = LS.get(KEY + 'notes', []);
     var date = todayStr();
     var idx = -1;
@@ -3374,6 +3417,8 @@
       custom: !!state.passage.custom,
       verses: state.passage.custom ? state.passage.verses : null,
       obs: d.obs, int: d.int, app: d.app, prayer: d.prayer,
+      mode: state.mode,
+      deep: state.deep ? JSON.parse(JSON.stringify(state.deep)) : null,
       ts: Date.now()
     };
     if (idx >= 0) list[idx] = rec; else list.unshift(rec);
@@ -3389,6 +3434,37 @@
     $('#noteCount').textContent = list.length;
   }
 
+  function deepNoteSections(dp) {
+    var out = [];
+    var SIXL = { who: '누가', when: '언제', where: '어디서', what: '무엇을', why: '왜', how: '어떻게' };
+    var six = Object.keys(SIXL).filter(function (k) { return dp.six && String(dp.six[k] || '').trim(); })
+      .map(function (k) { return SIXL[k] + ' ' + dp.six[k]; });
+    if (six.length) out.push('<div class="nd-sec"><b>육하원칙</b><p>' + esc(six.join(' · ')) + '</p></div>');
+    var paras = dp.para ? Object.keys(dp.para).filter(function (k) { return String(dp.para[k] || '').trim(); }) : [];
+    if (paras.length) {
+      out.push('<div class="nd-sec"><b>문단 제목</b><p>' + esc(paras.map(function (k) {
+        return (Number(k) + 1) + '문단 ' + dp.para[k];
+      }).join(' / ')) + '</p></div>');
+    }
+    if (dp.key && dp.key.length) out.push('<div class="nd-sec"><b>핵심 요절</b><p>' + esc(dp.key.slice().sort(function (a, b) { return a - b; }).join(', ') + '절') + '</p></div>');
+    var qs = dp.q ? Object.keys(dp.q).filter(function (k) { return String(dp.q[k] || '').trim(); }) : [];
+    if (qs.length) {
+      out.push('<div class="nd-sec"><b>심화 질문 답변</b><p>' + qs.map(function (k) {
+        return '· ' + esc(String(dp.q[k]).slice(0, 200));
+      }).join('<br>') + '</p></div>');
+    }
+    var ap = dp.apply || {};
+    var apTxt = [['나', ap.me], ['가정', ap.family], ['공동체', ap.church]]
+      .filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' — ' + x[1]; });
+    if (apTxt.length) out.push('<div class="nd-sec"><b>대상별 적용</b><p>' + esc(apTxt.join(' / ')) + '</p></div>');
+    var act = dp.act || {};
+    var actTxt = [['회개', act.repent], ['감사', act.thanks], ['실천', act.do]]
+      .filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' · ' + x[1]; });
+    if (actTxt.length) out.push('<div class="nd-sec"><b>오늘의 한 가지</b><p>' + esc(actTxt.join(' / ')) + '</p></div>');
+    if (dp.pray1) out.push('<div class="nd-sec"><b>한 줄 기도</b><p>' + esc(dp.pray1) + '</p></div>');
+    return out.join('');
+  }
+
   function renderNotesList() {
     var list = LS.get(KEY + 'notes', []);
     var body = $('#notesListBody');
@@ -3400,8 +3476,17 @@
     }
     body.innerHTML = list.map(function (n) {
       var pre = [n.obs, n.int, n.app, n.prayer].filter(Boolean).join(' ');
+      var deepBits = [];
+      if (n.deep) {
+        if (n.deep.act && n.deep.act.do) deepBits.push('실천 · ' + n.deep.act.do);
+        if (n.deep.pray1) deepBits.push('기도 · ' + n.deep.pray1);
+        if (n.deep.key && n.deep.key.length) deepBits.push('요절 ' + n.deep.key.join(', ') + '절');
+        if (n.deep.apply && n.deep.apply.me) deepBits.push('적용 · ' + n.deep.apply.me);
+      }
+      if (deepBits.length) pre = deepBits.join(' · ') + ' ' + pre;
       return '<div class="note-card">' +
         '<div class="nc-head"><span class="nc-ref">' + esc(n.refKo) + '</span><span class="nc-date">' + dateKo(n.date) + '</span></div>' +
+        (n.mode === 'deep' ? '<span class="nc-mode">📖 깊은 묵상</span>' : '') +
         '<p class="nc-pre">' + esc(pre.slice(0, 90) || '(빈 기록)') + '</p>' +
         '<div class="nc-actions"><button class="btn small" data-note="' + n.id + '">펼쳐 보기</button>' +
         '<button class="btn small primary" data-openpass="' + n.id + '">이 본문 열기</button></div>' +
@@ -3413,9 +3498,10 @@
     var list = LS.get(KEY + 'notes', []);
     var n = list.filter(function (x) { return x.id === id; })[0];
     if (!n) return;
-    var secs = [['관찰', n.obs], ['해석', n.int], ['적용', n.app], ['오늘의 기도', n.prayer]]
+    var secs = [['관찰 메모', n.obs], ['해석 메모', n.int], ['적용 메모', n.app], ['오늘의 기도', n.prayer]]
       .filter(function (s) { return s[1]; })
       .map(function (s) { return '<div class="nd-sec"><b>' + s[0] + '</b><p>' + esc(s[1]) + '</p></div>'; }).join('');
+    if (n.deep) secs = deepNoteSections(n.deep) + secs;
     $('#notesListBody').innerHTML =
       '<button class="btn small" id="ndBack">‹ 목록</button>' +
       '<div class="note-detail" style="margin-top:10px">' +
@@ -3427,93 +3513,791 @@
   }
 
   /* ============================================================
-     묵상 노트 고정 도크 (분할 화면)
+     묵상 모드 · 단계 (① 관찰 → ② 해석 → ③ 적용)
      ============================================================ */
-  function setDock(open, silent) {
-    var d = $('#notesDock');
-    if (!d) return;
-    d.classList.toggle('open', !!open);
-    document.body.classList.toggle('dock-open', !!open);
-    document.body.classList.toggle('dock-tall', !!open && d.classList.contains('tall'));
-    var h = $('#dockHandle');
-    if (h) {
-      h.setAttribute('aria-expanded', open ? 'true' : 'false');
-      var lb = $('.dh-label', h);
-      if (lb) lb.textContent = open ? '묵상 노트' : '묵상 노트 열기';
-    }
-    var ob = $('#btnOpenDock');
-    if (ob) ob.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (!silent) LS.set(KEY + 'dockOpen', !!open);
-    if (open) {
-      switchDockTab(LS.get(KEY + 'dockTab', 'obs'));
-      updateObsStatus();
-    }
-  }
+  var MODE_TIP = {
+    quick: '10분 묵상 · 핵심만 표시하고 세 단계로 가볍게',
+    deep: '정통 프리셉트 · 육하원칙부터 기도문까지 차례로'
+  };
+  var SIX = [
+    ['who', '누가', 'Who'],
+    ['when', '언제', 'When'],
+    ['where', '어디서', 'Where'],
+    ['what', '무엇을', 'What'],
+    ['why', '왜', 'Why'],
+    ['how', '어떻게', 'How']
+  ];
+  var APPLY_TARGETS = [
+    ['me', '나', '오늘 나의 삶에서'],
+    ['family', '가정', '우리 가정에서'],
+    ['church', '공동체', '교회 · 이웃 공동체에서']
+  ];
+  var ACT_ITEMS = [
+    ['repent', '회개', '내려놓을 것'],
+    ['thanks', '감사', '감사할 것'],
+    ['do', '실천', '오늘 할 한 가지']
+  ];
 
-  function switchDockTab(name) {
-    if (!name) name = 'obs';
-    var tabs = $('#dockTabs');
-    if (!tabs) return;
-    $$('button[data-pane]', tabs).forEach(function (b) {
-      var on = b.dataset.pane === name;
+  function applyMode(mode, silent) {
+    if (mode !== 'deep') mode = 'quick';
+    state.mode = mode;
+    LS.set(KEY + 'mode', mode);
+    document.body.classList.toggle('mode-deep', mode === 'deep');
+    document.body.classList.toggle('mode-quick', mode === 'quick');
+    $$('#modeSeg button').forEach(function (b) {
+      var on = b.dataset.mode === mode;
       b.classList.toggle('on', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    var hit = false;
-    $$('#dockPanes .dpane').forEach(function (p) {
-      var on = p.dataset.pane === name;
-      p.classList.toggle('on', on);
-      if (on) hit = true;
-    });
-    if (!hit) {
-      var first = $('#dockPanes .dpane');
-      if (first) first.classList.add('on');
-    }
-    LS.set(KEY + 'dockTab', name);
-    if (name === 'list') renderNotesList();
+    var tip = $('#modeTip');
+    if (tip) tip.textContent = MODE_TIP[mode];
+    renderPresetChips(state.preset.data);
+    updateChipStates();
+    renderDeep();
+    renderDone();
+    paintKeyVerses();
+    if (!silent) toast(mode === 'deep' ? '깊은 묵상 · 프리셉트 3단계로 엽니다' : '빠른 묵상으로 엽니다');
   }
 
-  function setDockTall(on) {
-    var d = $('#notesDock');
-    if (!d) return;
-    d.classList.toggle('tall', !!on);
-    document.body.classList.toggle('dock-tall', !!(on && d.classList.contains('open')));
-    var b = $('#dockSize');
-    if (b) {
-      b.textContent = on ? '보통 크기' : '전체 크게';
-      b.setAttribute('title', on ? '노트를 보통 크기로 줄입니다' : '노트를 화면 가득 크게 엽니다');
+  function stepTop() {
+    var nav = $('#stepNav');
+    var tb = $('.topbar');
+    if (!nav) return 0;
+    var h = tb ? tb.offsetHeight : 0;
+    return Math.max(0, nav.getBoundingClientRect().top + (window.pageYOffset || 0) - h - 2);
+  }
+
+  function setStep(n, opts) {
+    opts = opts || {};
+    n = Math.max(1, Math.min(3, n | 0 || 1));
+    state.step = n;
+    LS.set(KEY + 'step', n);
+    document.body.setAttribute('data-step', String(n));
+    $$('#stepNav button[data-step]').forEach(function (b) {
+      var on = +b.dataset.step === n;
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    $$('.step-page').forEach(function (pg) { pg.classList.toggle('on', +pg.dataset.step === n); });
+    var pos = $('#stepPos');
+    if (pos) pos.textContent = n + ' / 3';
+    var prev = $('#stepPrev'), next = $('#stepNext');
+    if (prev) prev.classList.toggle('dim', n === 1);
+    if (next) {
+      next.textContent = n === 3 ? '오늘 기록 저장 ✓' : '다음 →';
+      next.classList.toggle('save', n === 3);
+    }
+    if (n === 3) renderDone();
+    if (!opts.noscroll) {
+      var y = stepTop();
+      try { window.scrollTo({ top: y, behavior: opts.smooth ? 'smooth' : 'auto' }); } catch (e) { window.scrollTo(0, y); }
+    }
+    if (!opts.nohist) {
+      try {
+        if (!history.state || history.state.dbStep !== n) history.pushState({ dbStep: n }, '');
+      } catch (e) {}
     }
   }
 
-  function bindDock() {
-    var h = $('#dockHandle');
-    if (h) h.addEventListener('click', function () {
-      var d = $('#notesDock');
-      setDock(!(d && d.classList.contains('open')));
+  /* ============================================================
+     깊은 묵상 — 장별 자료 · 저장
+     ============================================================ */
+  var deepTimer = null;
+  var BOOK_XREF = {
+    Genesis: [
+      { r: '히브리서 11:3', b: 58, c: 11, v: [3], why: '보이는 세계가 하나님의 말씀으로 지어졌음을 믿음으로 보게 합니다.' },
+      { r: '요한복음 1:1-3', b: 43, c: 1, v: [1, 2, 3], why: '태초의 말씀이 곧 하나님이시며 만물이 그로 지어졌다는 증언입니다.' }
+    ],
+    Exodus: [
+      { r: '고린도전서 5:7', b: 46, c: 5, v: [7], why: '유월절 어린 양이신 그리스도 — 애굽에서의 구원이 복음의 그림자입니다.' },
+      { r: '히브리서 11:24-27', b: 58, c: 11, v: [24, 25, 26, 27], why: '모세가 애굽의 영화를 버리고 하나님의 백성과 고난받기를 택한 믿음입니다.' }
+    ],
+    Deuteronomy: [
+      { r: '마태복음 22:37', b: 40, c: 22, v: [37], why: '마음을 다하고 목숨을 다하고 뜻을 다해 사랑하라는 큰 계명이 신명기에서 나옵니다.' },
+      { r: '마태복음 4:4', b: 40, c: 4, v: [4], why: '사람이 떡으로만 살 것이 아니라는 예수님의 인용이 신명기 8:3입니다.' }
+    ],
+    Joshua: [
+      { r: '히브리서 4:8-9', b: 58, c: 4, v: [8, 9], why: '여호수아의 안식이 완성되지 않았고, 하나님의 백성에게 남은 안식이 있습니다.' },
+      { r: '마태복음 28:20', b: 40, c: 28, v: [20], why: '함께 하시겠다는 약속이 여호수아 1:5의 “내가 너와 함께 하리라”를 이어 받습니다.' }
+    ],
+    '1 Samuel': [
+      { r: '사도행전 13:22', b: 44, c: 13, v: [22], why: '내 마음에 합한 사람 다윗 — 사무엘의 선택과 하나님의 선택을 대조합니다.' },
+      { r: '시편 51:1-2', b: 19, c: 51, v: [1, 2], why: '다윗의 자백과 회개의 시가 그의 삶의 깊이를 보여 줍니다.' }
+    ],
+    '2 Samuel': [
+      { r: '사도행전 13:22-23', b: 44, c: 13, v: [22, 23], why: '다윗의 후손에서 구주 예수님이 나신다는 약속입니다.' },
+      { r: '시편 51:10-12', b: 19, c: 51, v: [10, 11, 12], why: '다윗의 범죄 뒤에 드린 회복의 기도입니다.' }
+    ],
+    '1 Kings': [
+      { r: '야고보서 5:17-18', b: 59, c: 5, v: [17, 18], why: '엘리야의 기도와 비가 그친 사건을 야고보가 인용합니다.' },
+      { r: '로마서 11:2-4', b: 45, c: 11, v: [2, 3, 4], why: '바알에게 무릎을 꿇지 않은 칠천 명 — 엘리야 시대의 남은 자입니다.' }
+    ],
+    Job: [
+      { r: '로마서 8:28', b: 45, c: 8, v: [28], why: '고난의 의미를 다 알 수 없어도 합력하여 선을 이루시는 분을 신뢰하는 자리입니다.' },
+      { r: '야고보서 5:11', b: 59, c: 5, v: [11], why: '주의 인내를 들었고 주께서 주신 결말을 보았으니 — 욥의 결말을 가리킵니다.' }
+    ],
+    Psalms: [
+      { r: '골로새서 3:16', b: 51, c: 3, v: [16], why: '시와 찬송과 신령한 노래로 감사하며 마음에 말씀을 풍성히 채우라는 권면입니다.' },
+      { r: '히브리서 4:12', b: 58, c: 4, v: [12], why: '하나님의 말씀은 살았고 운동력이 있어 마음의 생각을 드러냅니다.' }
+    ],
+    Proverbs: [
+      { r: '야고보서 1:5', b: 59, c: 1, v: [5], why: '지혜가 부족하면 하나님께 구하라 — 잠언의 지혜를 구하는 자리입니다.' },
+      { r: '고린도전서 1:30', b: 46, c: 1, v: [30], why: '그리스도가 우리에게 하나님의 지혜가 되셨습니다.' }
+    ],
+    Isaiah: [
+      { r: '마태복음 1:22-23', b: 40, c: 1, v: [22, 23], why: '처녀가 잉태하여 아들을 낳으리라는 이사야의 예고가 예수님께 성취되었습니다.' },
+      { r: '사도행전 8:32-35', b: 44, c: 8, v: [32, 33, 34, 35], why: '이사야의 고난받는 종이 예수님이심을 빌립이 설명합니다.' }
+    ],
+    Jeremiah: [
+      { r: '마태복음 26:28', b: 40, c: 26, v: [28], why: '새 언약을 세우는 피 — 예레미야 31장의 약속이 성찬에서 성취됩니다.' },
+      { r: '다니엘 9:2-3', b: 27, c: 9, v: [2, 3], why: '다니엘이 예레미야의 칠십 년 말씀을 읽고 기도했습니다.' }
+    ],
+    Ezekiel: [
+      { r: '요한복음 3:5', b: 43, c: 3, v: [5], why: '마른 뼈에 새 영을 부으시는 환상이 물과 성령으로 거듭남과 이어집니다.' },
+      { r: '에스겔 36:26-27', b: 26, c: 36, v: [26, 27], why: '새 영을 주시고 돌같이 굳은 마음을 새롭게 하시는 약속입니다.' }
+    ],
+    Daniel: [
+      { r: '마태복음 24:15', b: 40, c: 24, v: [15], why: '다니엘의 예언을 예수님이 종말의 표적으로 다시 가리키십니다.' },
+      { r: '로마서 13:1-2', b: 45, c: 13, v: [1, 2], why: '세상 권세와 하나님의 통치를 함께 보게 합니다.' }
+    ],
+    Jonah: [
+      { r: '마태복음 12:40', b: 40, c: 12, v: [40], why: '요나의 표적 — 인자가 사흘 밤낮 땅속에 있은 후 살아나실 표적입니다.' },
+      { r: '요나 4:2', b: 32, c: 4, v: [2], why: '은혜로우시고 자비하신 하나님 — 니느웨를 향한 하나님의 마음입니다.' }
+    ],
+    Matthew: [
+      { r: '로마서 8:4', b: 45, c: 8, v: [4], why: '율법의 요구가 성령을 따라 사는 자에게서 이루어집니다.' },
+      { r: '베드로전서 2:21', b: 60, c: 2, v: [21], why: '그리스도가 남겨 두신 본을 따라 사는 삶입니다.' }
+    ],
+    Mark: [
+      { r: '마가복음 10:45', b: 41, c: 10, v: [45], why: '인자가 온 것은 섬기려 하고 목숨을 대속으로 주려 함 — 마가복음의 열쇠 구절입니다.' },
+      { r: '이사야 42:1', b: 23, c: 42, v: [1], why: '내가 택한 종 — 복음서가 그려 내는 종의 모습입니다.' }
+    ],
+    Luke: [
+      { r: '누가복음 19:10', b: 42, c: 19, v: [10], why: '인자가 온 것은 잃어버린 자를 찾아 구원하려 함이라는 목적입니다.' },
+      { r: '사도행전 1:1-2', b: 44, c: 1, v: [1, 2], why: '누가가 같은 기록자로 이어서 기록한 사도행전의 서론입니다.' }
+    ],
+    John: [
+      { r: '요한복음 20:31', b: 43, c: 20, v: [31], why: '이것을 기록한 목적은 예수가 그리스도요 하나님의 아들임을 믿게 하려 함입니다.' },
+      { r: '요한일서 5:13', b: 62, c: 5, v: [13], why: '영생을 가진 자임을 알게 하려고 쓴 편지 — 같은 목적입니다.' }
+    ],
+    Acts: [
+      { r: '마태복음 28:19-20', b: 40, c: 28, v: [19, 20], why: '모든 민족을 제자로 삼으라는 명령이 사도행전에서 땅 끝까지 이루어집니다.' },
+      { r: '누가복음 24:49', b: 42, c: 24, v: [49], why: '아버지의 약속을 기다리라 — 오순절의 출발점입니다.' }
+    ],
+    Romans: [
+      { r: '하박국 2:4', b: 35, c: 2, v: [4], why: '의인은 믿음으로 살리라 — 로마서 1:17의 근거 구절입니다.' },
+      { r: '창세기 15:6', b: 1, c: 15, v: [6], why: '아브라함이 믿은 것이 의로 여겨졌다 — 칭의 교리의 기초입니다.' }
+    ],
+    '1 Corinthians': [
+      { r: '고린도전서 12:4-7', b: 46, c: 12, v: [4, 5, 6, 7], why: '은사는 여러 가지나 성령은 같은 — 공동체의 덕을 세우기 위함입니다.' },
+      { r: '요한복음 13:35', b: 43, c: 13, v: [35], why: '서로 사랑하는 것이 제자의 표지입니다.' }
+    ],
+    '2 Corinthians': [
+      { r: '로마서 8:18', b: 45, c: 8, v: [18], why: '장차 나타날 영광과 고난을 비교할 수 없다는 위로입니다.' },
+      { r: '이사야 53:5', b: 23, c: 53, v: [5], why: '그가 채찍에 맞음으로 우리가 나음을 얻었다는 대속입니다.' }
+    ],
+    Galatians: [
+      { r: '로마서 3:28', b: 45, c: 3, v: [28], why: '사람이 의롭다 함을 얻는 것은 율법의 행위가 아이라 믿음입니다.' },
+      { r: '요한복음 8:36', b: 43, c: 8, v: [36], why: '아들이 너희를 자유롭게 하면 참으로 자유하리라' }
+    ],
+    Ephesians: [
+      { r: '골로새서 1:16-17', b: 51, c: 1, v: [16, 17], why: '만물이 그로 말미암아 지어졌고 그 안에서 유지된다는 같은 고백입니다.' },
+      { r: '베드로전서 2:5', b: 60, c: 2, v: [5], why: '산 돌같이 살아 있는 집을 지어 성전이 된다는 그림입니다.' }
+    ],
+    Philippians: [
+      { r: '마태복음 6:33', b: 40, c: 6, v: [33], why: '먼저 그의 나라와 의를 구하라는 가르침이 자족하고 기뻐하는 삶의 근거입니다.' },
+      { r: '고린도후서 12:9', b: 47, c: 12, v: [9], why: '내 은혜가 네게 족하도다 — 약함 속의 은혜입니다.' }
+    ],
+    Colossians: [
+      { r: '요한복음 1:3', b: 43, c: 1, v: [3], why: '만물이 그로 말미암아 지어졌다 — 그리스도의 탁월을 밝히는 이 편지의 주제입니다.' },
+      { r: '골로새서 3:12-14', b: 51, c: 3, v: [12, 13, 14], why: '사랑은 온전하게 매는 띠 — 새 사람의 옷 목록의 결론입니다.' }
+    ],
+    '1 Thessalonians': [
+      { r: '데살로니가전서 5:16-18', b: 52, c: 5, v: [16, 17, 18], why: '항상 기뻐하고 쉬지 말고 기도하고 범사에 감사하라는 권면입니다.' },
+      { r: '마태복음 24:42', b: 40, c: 24, v: [42], why: '깨어 있으라 — 다시 오실 주를 기다리는 자세입니다.' }
+    ],
+    '1 Timothy': [
+      { r: '디모데전서 6:6-8', b: 54, c: 6, v: [6, 7, 8], why: '경건에 만족하는 것이 큰 이익이라는 가르침입니다.' },
+      { r: '디모데후서 3:16-17', b: 55, c: 3, v: [16, 17], why: '모든 성경은 하나님의 감동으로 된 것으로 가르침과 바른 삶에 유익합니다.' }
+    ],
+    '2 Timothy': [
+      { r: '디모데후서 3:16-17', b: 55, c: 3, v: [16, 17], why: '성경이 하나님의 감동으로 되었고 모든 선한 일을 위해 온전하게 합니다.' },
+      { r: '히브리서 4:12', b: 58, c: 4, v: [12], why: '하나님의 말씀은 살았고 운동력이 있어 마음을 나눕니다.' }
+    ],
+    Hebrews: [
+      { r: '히브리서 12:1-2', b: 58, c: 12, v: [1, 2], why: '많은 증인이 둘러선 자리에서 예수님을 바라보며 인내하는 경주를 권면합니다.' },
+      { r: '레위기 16:30', b: 3, c: 16, v: [30], why: '속죄일의 규례가 그리스도의 단번 속죄로 완성되었습니다.' }
+    ],
+    James: [
+      { r: '마태복음 7:24-25', b: 40, c: 7, v: [24, 25], why: '말씀을 듣고 행하는 자가 반석 위에 집을 지은 지혜로운 사람입니다.' },
+      { r: '잠언 3:5-6', b: 20, c: 3, v: [5, 6], why: '마음을 다하여 여호와를 의뢰하고 그분을 인정하는 삶입니다.' }
+    ],
+    '1 Peter': [
+      { r: '베드로전서 2:24-25', b: 60, c: 2, v: [24, 25], why: '그가 채찍에 맞음으로 우리를 고치셨고 목자의 감독을 받는다는 고백입니다.' },
+      { r: '로마서 8:18', b: 45, c: 8, v: [18], why: '장차 나타날 영광과 현재의 고난을 비교할 수 없습니다.' }
+    ],
+    '1 John': [
+      { r: '요한복음 1:4-5', b: 43, c: 1, v: [4, 5], why: '그 생명은 사람들의 빛이었고 빛이 어둠에 비치었다는 같은 언어입니다.' },
+      { r: '요한일서 4:8', b: 62, c: 4, v: [8], why: '사랑하지 않는 자는 하나님을 알지 못함 — 사랑은 하나님의 속성입니다.' }
+    ],
+    Revelation: [
+      { r: '이사야 65:17', b: 23, c: 65, v: [17], why: '보라 내가 새 하늘과 새 땅을 창조하리니 — 마지막 회복의 첫 약속입니다.' },
+      { r: '로마서 8:19', b: 45, c: 8, v: [19], why: '피조물이 하나님의 아들들의 나타남을 기다리며 탄식합니다.' }
+    ]
+  };
+  var BOOK_XREF_DEFAULT = [
+    { r: '히브리서 4:12', b: 58, c: 4, v: [12], why: '하나님의 말씀은 살았고 운동력이 있어 마음의 생각과 뜻을 판단합니다.' },
+    { r: '디모데후서 3:16-17', b: 55, c: 3, v: [16, 17], why: '모든 성경은 하나님의 감동으로 되었고 모든 선한 일을 위해 온전하게 합니다.' }
+  ];
+
+  function deepBlank() {
+    return {
+      six: { who: '', when: '', where: '', what: '', why: '', how: '' },
+      sixDone: {}, para: {}, key: [], q: {},
+      apply: { me: '', family: '', church: '' }, applyDone: {},
+      act: { repent: '', thanks: '', do: '' }, pray1: ''
+    };
+  }
+  function deepKey() { return KEY + 'deep.' + (state.passage ? state.passage.id : 'none'); }
+  function loadDeepStore() {
+    var d = LS.get(deepKey(), null), b = deepBlank();
+    if (d && typeof d === 'object') {
+      ['six', 'sixDone', 'para', 'q', 'apply', 'applyDone', 'act'].forEach(function (k) {
+        if (d[k] && typeof d[k] === 'object') for (var kk in d[k]) b[k][kk] = d[k][kk];
+      });
+      if (Object.prototype.toString.call(d.key) === '[object Array]') b.key = d.key.slice();
+      if (typeof d.pray1 === 'string') b.pray1 = d.pray1;
+    }
+    state.deep = b;
+  }
+  function saveDeepNow() {
+    if (!state.passage || !state.deep) return;
+    clearTimeout(deepTimer);
+    LS.set(deepKey(), state.deep);
+    setSaveState('저장됨 · ' + timeStr());
+  }
+  function scheduleDeep() {
+    clearTimeout(deepTimer);
+    setSaveState('저장 중…');
+    deepTimer = setTimeout(saveDeepNow, 500);
+  }
+
+  /* 정밀 마킹 자동 탐지 — 원인·결과 / 조건 / 비유·상징 */
+  var DEEP_DETECT = {
+    cause: {
+      words: [['therefore'], ['because'], ['so', 'that'], ['thus'], ['wherefore'], ['since'], ['consequently'], ['for', 'this', 'reason'], ['on', 'account', 'of']],
+      ko: ['그러므로', '그런즉', '왜냐하면', '이러므로', '때문에', '인하여'],
+      koPaint: ['그러므로', '그런즉', '왜냐하면', '이러므로']
+    },
+    cond: {
+      words: [['if'], ['unless'], ['as', 'long', 'as'], ['whoever'], ['whatever'], ['whenever'], ['provided'], ['if', 'then']],
+      ko: ['만일', '만약', '할지라도'],
+      koPaint: ['만일', '만약']
+    },
+    symbol: {
+      words: [['like'], ['as', 'though'], ['as', 'if'], ['parable'], ['is', 'like'], ['are', 'like'], ['sign']],
+      ko: ['비유', '같으니', '같도다', '같이', '처럼'],
+      koPaint: ['같으니', '같도다', '처럼', '비유']
+    }
+  };
+
+  function deepModel(passage) {
+    var m = { cause: [], cond: [], symbol: [] };
+    if (!passage || !passage.verses || !passage.verses.length) return m;
+    var idx = state.tokenIndex || {};
+    DEEP_ORDER.forEach(function (cat) {
+      var cfg = DEEP_DETECT[cat], out = [];
+      cfg.words.forEach(function (ph) {
+        var count = 0;
+        for (var v in idx) {
+          var units = idx[v], words = [], i;
+          for (i = 0; i < units.length; i++) words.push(units[i].w);
+          for (var s = 0; s + ph.length <= words.length; s++) {
+            var ok = true;
+            for (var k = 0; k < ph.length; k++) if (words[s + k] !== ph[k]) { ok = false; break; }
+            if (ok) count++;
+          }
+        }
+        if (count) {
+          out.push({
+            id: 'd-' + cat + '-' + ph.join('-'), label: ph.join(' '), ko: '', count: count,
+            needles: [ph], koN: cfg.koPaint
+          });
+        }
+      });
+      if (!out.length) {
+        var allKo = Object.keys(state.koText || {}).map(function (v) { return String(state.koText[v] || ''); }).join(' ');
+        cfg.ko.forEach(function (n) {
+          var c = allKo.split(n).length - 1;
+          if (c) out.push({ id: 'd-' + cat + '-ko-' + n, label: n, ko: n, count: c, needles: [], koN: [n] });
+        });
+      }
+      out.sort(function (a, b) { return b.count - a.count || a.label.localeCompare(b.label); });
+      m[cat] = out.slice(0, 5);
     });
-    var fold = $('#dockFold');
-    if (fold) fold.addEventListener('click', function () { setDock(false); });
-    var size = $('#dockSize');
-    if (size) size.addEventListener('click', function () {
-      var d = $('#notesDock');
-      setDockTall(!(d && d.classList.contains('tall')));
+    return m;
+  }
+
+  function offlineVerseText(b, c, vs) {
+    if (!b || !c) return '';
+    var book = byNr(b);
+    if (!book) return '';
+    var off = OFFLINE[chapKey(book, c)];
+    if (!off) return '';
+    var want = (vs && vs.length) ? vs : null;
+    var lines = [];
+    off.verses.forEach(function (row) {
+      if (want && want.indexOf(row[0]) < 0) return;
+      var ko = row[2] || '';
+      if (!ko) return;
+      lines.push('<span class="xv-n">' + row[0] + '</span>' + esc(ko));
     });
-    var open = $('#btnOpenDock');
-    if (open) open.addEventListener('click', function () {
-      setDock(true);
-      switchDockTab('obs');
-      var obs = $('#obs');
-      if (obs) setTimeout(function () { obs.focus(); }, 260);
+    return lines.slice(0, 2).join(' ');
+  }
+
+  function autoParas(p) {
+    var out = [], start = null, count = 0;
+    var MARK = /^(then|now|and it came to pass|after these things|in those days|at that time|when|but|therefore|for this cause|so|finally|again)\b/i;
+    p.verses.forEach(function (row) {
+      var v = row[0], en = String(row[1] || '').trim();
+      if (start === null) { start = v; count = 1; return; }
+      if (count >= 3 && MARK.test(en)) { out.push([start, v - 1]); start = v; count = 1; return; }
+      count++;
+      if (count >= 7) { out.push([start, v]); start = null; count = 0; }
     });
-    var tabs = $('#dockTabs');
-    if (tabs) tabs.addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-pane]');
-      if (b) switchDockTab(b.dataset.pane);
+    if (start !== null) out.push([start, p.verses[p.verses.length - 1][0]]);
+    return out;
+  }
+
+  function deepFallback(p) {
+    var ctx = resolveContext(p) || {};
+    var m = state.preset.data || {};
+    var peo = (m.people || []).slice(0, 3).map(function (x) { return x.ko || x.label; });
+    var pl = (m.places || []).slice(0, 3).map(function (x) { return x.ko || x.label; });
+    var rep = (m.repeats || [])[0];
+    var book = p.bookNr ? byNr(p.bookNr) : null;
+    var g = (ctx.guide && ctx.guide.q) || [];
+    var prevLine = '', nextLine = '';
+    if (book && p.chapter > 1) {
+      var pk = CTX.chapters[chapKey(book, p.chapter - 1)];
+      prevLine = pk && pk.line ? pk.line : '';
+    }
+    if (book && p.chapter < book.chapters) {
+      var nk = CTX.chapters[chapKey(book, p.chapter + 1)];
+      nextLine = nk && nk.line ? nk.line : '';
+    }
+    var blurb = book ? (CTX.books[book.en] || '') : '';
+    return {
+      six: {
+        who: peo.length ? peo.join(' · ') + ' — 이 장에 자주 나오는 인물입니다.' : '등장인물(하나님 · 사람 · 무리)을 먼저 표시해 보세요.',
+        when: ctx.line || '본문의 시간 표현(때 · 날 · 해)을 찾아 적어 보세요.',
+        where: pl.length ? pl.join(' · ') : (ctx.line || '장소 표현을 찾아 적어 보세요.'),
+        what: rep ? '이 장은 ‘' + rep.label + '’이(가) ' + rep.count + '회 반복됩니다. 무엇을 말하고 있나요?' : '하나님이 이 장에서 하신 일을 한 문장으로 적어 보세요.',
+        why: g[0] || '이 장이 이 말씀을 왜 전하고 있는지 적어 보세요.',
+        how: '말씀하심 · 행하심 · 사람의 반응이 어떻게 이어지는지 살펴보세요.'
+      },
+      para: autoParas(p),
+      xref: BOOK_XREF[book ? book.en : ''] || BOOK_XREF_DEFAULT,
+      q: [
+        { lv: '표면', t: rep ? '‘' + rep.label + '’이(가) ' + rep.count + '회 반복됩니다. 반복될 때마다 무엇이 강조되나요?' : '이 장에서 가장 눈에 띄는 단어나 표현은 무엇이며, 몇 번 나오나요?' },
+        { lv: '근거', t: '이 장을 문단으로 나눌 때 각 문단의 중심 문장은 무엇이며, 그 근거가 되는 절은 어디인가요?' },
+        { lv: '신학', t: '이 본문에서 하나님(예수님)은 어떤 분으로 드러나며, 그것을 보여 주는 절은 어디인가요?' },
+        { lv: '적용', t: '이 말씀이 오늘 나에게 요구하는 한 가지는 무엇인가요?' }
+      ],
+      flow: {
+        prev: (p.chapter > 1 ? (prevLine ? '앞 장 — ' + prevLine : '앞 장의 흐름을 함께 살펴보세요.') : (blurb ? blurb : '이 책의 시작입니다.')),
+        next: (nextLine ? '다음 장 — ' + nextLine : (blurb || '이 책의 흐름 속에서 이 장의 자리를 살펴보세요.'))
+      },
+      key: ''
+    };
+  }
+
+  function deepSource() {
+    var p = state.passage;
+    if (!p) return null;
+    var d = (window.DBDEEP && window.DBDEEP.chapters && window.DBDEEP.chapters[p.id]) || null;
+    return d || deepFallback(p);
+  }
+
+  /* --- 개수 표시 --- */
+  function sixCount() {
+    if (!state.deep) return 0;
+    return SIX.filter(function (s) {
+      return String(state.deep.six[s[0]] || '').trim().length > 0;
+    }).length;
+  }
+  function sixDoneCount() {
+    if (!state.deep) return 0;
+    return SIX.filter(function (s) { return !!state.deep.sixDone[s[0]]; }).length;
+  }
+  function paraCount() {
+    if (!state.deep) return 0;
+    return Object.keys(state.deep.para).filter(function (k) { return String(state.deep.para[k] || '').trim(); }).length;
+  }
+  function qCount() {
+    if (!state.deep) return 0;
+    return Object.keys(state.deep.q).filter(function (k) { return String(state.deep.q[k] || '').trim(); }).length;
+  }
+  function applyCount() {
+    if (!state.deep) return 0;
+    return APPLY_TARGETS.filter(function (t) {
+      return String(state.deep.apply[t[0]] || '').trim() || state.deep.applyDone[t[0]];
+    }).length;
+  }
+  function updateSixCount() {
+    var el = $('#sixCount');
+    if (el) el.textContent = sixDoneCount() + ' / 6 확인';
+  }
+  function updateParaCount() {
+    var el = $('#paraCount');
+    var all = (state.deepSrc && state.deepSrc.para) ? state.deepSrc.para.length : 0;
+    if (el) el.textContent = paraCount() + ' / ' + all;
+  }
+  function updateQCount() {
+    var el = $('#qCount');
+    var all = (state.deepSrc && state.deepSrc.q) ? state.deepSrc.q.length : 0;
+    if (el) el.textContent = qCount() + ' / ' + all;
+  }
+  function updateApplyCount() {
+    var el = $('#applyCount');
+    if (el) el.textContent = applyCount() + ' / 3';
+  }
+
+  function renderDeepChips() {
+    var box = $('#deepChips');
+    if (!box) return;
+    var m = state.preset.data || deepModel(state.passage);
+    var html = '';
+    DEEP_ORDER.forEach(function (cat) {
+      var meta = DEEP_META[cat];
+      var list = (m && m[cat]) || [];
+      html += '<div class="dc-row" data-cat="' + cat + '">' +
+        '<div class="dc-label"><i class="pc-sw ' + meta.color + '"></i><b>' + meta.icon + ' ' + meta.name + '</b><em>' + esc(meta.hint) + '</em></div>' +
+        '<div class="dc-chips">' + (list.length
+          ? list.map(function (it) { return chipHtml(cat, it); }).join('')
+          : '<span class="pr-empty">이 장에는 없어요</span>') + '</div></div>';
     });
-    var fill = $('#btnObsFill');
-    if (fill) fill.addEventListener('click', insertObservationSummary);
-    var obs = $('#obs');
-    if (obs) obs.addEventListener('input', onObsInput);
+    box.innerHTML = html;
+    updateChipStates();
+  }
+
+  function renderDeepObs(d) {
+    var box = $('#deepObs');
+    if (!box) return;
+    var html = '';
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">1</span><b>육하원칙으로 보기</b><em>Who · When · Where · What · Why · How</em>' +
+      '<span class="db-count" id="sixCount"></span></div>' +
+      '<p class="db-note">장마다 자동으로 채운 힌트를 보고, 내 말로 고쳐 적어 보세요. <b>✓</b>는 확인 표시입니다.</p>' +
+      '<div class="six-grid">' +
+      SIX.map(function (s) {
+        var k = s[0], done = !!state.deep.sixDone[k];
+        return '<div class="six-cell' + (done ? ' done' : '') + '" data-sixcell="' + k + '">' +
+          '<div class="six-label"><b>' + s[1] + '</b><em>' + s[2] + '</em>' +
+          '<button type="button" class="six-chk' + (done ? ' on' : '') + '" data-sixdone="' + k + '" aria-label="' + s[1] + ' 확인">✓</button></div>' +
+          '<p class="six-hint">' + esc(d.six[k] || '') + '</p>' +
+          '<textarea class="six-ta" data-six="' + k + '" rows="2" placeholder="내 말로 적어 보세요">' + esc(state.deep.six[k] || '') + '</textarea>' +
+          '</div>';
+      }).join('') +
+      '</div></section>';
+
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">2</span><b>정밀 마킹</b><em>원인·결과 · 조건 · 비유·상징</em></div>' +
+      '<div class="deep-chips" id="deepChips"></div>' +
+      '<p class="db-note">칩을 누르면 본문에 그 색이 칠해져요. 위의 표시 도구로 직접 표시해도 됩니다.</p></section>';
+
+    var paras = d.para || [];
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">3</span><b>문단 제목 달기</b><em>Paragraph Titles</em>' +
+      '<span class="db-count" id="paraCount"></span></div>' +
+      '<p class="db-note">문단마다 한 줄 제목을 붙여 이 장의 흐름을 잡아 보세요.</p>' +
+      '<div class="para-list">' +
+      paras.map(function (rg, i) {
+        var txt = '';
+        for (var j = 0; j < state.passage.verses.length; j++) {
+          var row = state.passage.verses[j];
+          if (row[0] === rg[0]) { txt = (row[2] || row[1] || '').slice(0, 26); break; }
+        }
+        return '<div class="para-row">' +
+          '<button type="button" class="para-ref" data-gov="' + rg[0] + '">' + rg[0] + '–' + rg[1] + '절</button>' +
+          '<input class="para-tx" type="text" data-para="' + i + '" value="' + esc(state.deep.para[i] || '') + '" placeholder="이 문단의 제목">' +
+          '<span class="para-prev">' + esc(txt) + '…</span></div>';
+      }).join('') +
+      '</div></section>';
+
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">4</span><b>핵심 요절</b><em>Key Verse</em></div>' +
+      '<p class="db-note">본문의 절 번호 옆 <b>☆</b>를 눌러 이 장의 핵심 요절을 고르세요.' +
+      (d.key ? ' <span class="tiny">힌트: ' + esc(d.key) + '</span>' : '') + '</p>' +
+      '<div class="keyverse-box" id="keyVerseBox"></div></section>';
+
+    box.innerHTML = html;
+    renderDeepChips();
+    renderKeyVerseBox();
+    updateSixCount();
+    updateParaCount();
+  }
+
+  function renderKeyVerseBox() {
+    var box = $('#keyVerseBox');
+    if (!box) return;
+    var keys = (state.deep && state.deep.key) || [];
+    if (!keys.length) {
+      box.innerHTML = '<span class="kv-empty">아직 고른 요절이 없어요.</span>';
+      return;
+    }
+    box.innerHTML = keys.slice().sort(function (a, b) { return a - b; }).map(function (v) {
+      var txt = state.koText[v] || '';
+      return '<button type="button" class="kv-chip" data-gov="' + v + '"><b>' + v + '절</b>' +
+        '<span>' + esc(String(txt).slice(0, 34)) + (txt.length > 34 ? '…' : '') + '</span></button>';
+    }).join('') + '<button type="button" class="kv-clear" id="kvClear">지우기</button>';
+  }
+
+  function renderDeepInt(d) {
+    var box = $('#deepInt');
+    if (!box) return;
+    var ctx = resolveContext(state.passage) || {};
+    var html = '';
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">1</span><b>앞뒤 문맥</b><em>Context</em></div>' +
+      '<div class="flow">' +
+      '<div class="flow-row prev"><b>앞</b><p>' + esc(d.flow.prev || '') + '</p></div>' +
+      '<div class="flow-row here"><b>이 장</b><p>' + esc(ctx.bg || ctx.line || state.passage.refKo) + '</p></div>' +
+      '<div class="flow-row next"><b>뒤</b><p>' + esc(d.flow.next || '') + '</p></div>' +
+      '</div></section>';
+
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">2</span><b>연결 성구</b><em>Cross Reference</em></div>' +
+      '<p class="db-note">이 장의 주제가 성경 다른 곳에서 어떻게 이어지는지 살펴보세요.</p>' +
+      '<div class="xref-list">' +
+      (d.xref || []).map(function (x, i) {
+        var text = offlineVerseText(x.b, x.c, x.v);
+        return '<div class="xref-card" data-gexref="' + (x.b || '') + ':' + (x.c || '') + '">' +
+          '<div class="xref-head"><span class="xref-ref">' + esc(x.r) + '</span>' +
+          (x.b && x.c ? '<span class="xref-open">열어 보기 ›</span>' : '') + '</div>' +
+          (text ? '<p class="xref-text">' + text + '</p>' : '') +
+          '<p class="xref-why">' + esc(x.why) + '</p></div>';
+      }).join('') +
+      '</div></section>';
+
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">3</span><b>심화 해석 질문</b><em>표면 → 근거 → 신학</em>' +
+      '<span class="db-count" id="qCount"></span></div>' +
+      '<p class="db-note">질문마다 내 답을 적어 보세요. 본문으로 돌아가 근거 절을 확인하는 것이 핵심입니다.</p>' +
+      '<div class="q-list">' +
+      (d.q || []).map(function (q, i) {
+        return '<div class="q-card">' +
+          '<div class="q-head"><span class="q-lv q-' + esc(q.lv) + '">' + esc(q.lv) + '</span>' +
+          '<p class="q-tx">' + esc(q.t) + '</p></div>' +
+          '<textarea class="q-ta" data-q="' + i + '" rows="3" placeholder="내 답을 적어 보세요">' + esc(state.deep.q[i] || '') + '</textarea>' +
+          '</div>';
+      }).join('') +
+      '</div></section>';
+    box.innerHTML = html;
+    updateQCount();
+  }
+
+  function renderDeepApp(d) {
+    var box = $('#deepApp');
+    if (!box) return;
+    var html = '';
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">1</span><b>대상별 적용</b><em>나 · 가정 · 공동체</em>' +
+      '<span class="db-count" id="applyCount"></span></div>' +
+      '<div class="apply-grid">' +
+      APPLY_TARGETS.map(function (t) {
+        var k = t[0], done = !!state.deep.applyDone[k];
+        return '<div class="apply-cell' + (done ? ' done' : '') + '">' +
+          '<div class="apply-head"><b>' + t[1] + '</b><em>' + t[2] + '</em>' +
+          '<button type="button" class="apply-chk' + (done ? ' on' : '') + '" data-applydone="' + k + '" aria-label="' + t[1] + ' 적용 확인">✓</button></div>' +
+          '<textarea data-apply="' + k + '" rows="3" placeholder="' + t[2] + ' 어떻게 살까요?">' + esc(state.deep.apply[k] || '') + '</textarea>' +
+          '</div>';
+      }).join('') +
+      '</div></section>';
+
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">2</span><b>오늘의 한 가지</b><em>회개 · 감사 · 실천</em></div>' +
+      '<div class="act-list">' +
+      ACT_ITEMS.map(function (a) {
+        return '<label class="act-row"><span class="act-k">' + a[1] + '</span>' +
+          '<input type="text" data-act="' + a[0] + '" value="' + esc(state.deep.act[a[0]] || '') + '" placeholder="' + a[2] + '"></label>';
+      }).join('') +
+      '</div></section>';
+
+    html += '<section class="db-sec card">' +
+      '<div class="db-head"><span class="db-n">3</span><b>한 줄 기도문</b><em>One-line Prayer</em></div>' +
+      '<input class="pray1" id="dvPray1" type="text" value="' + esc(state.deep.pray1 || '') + '" placeholder="오늘 이 말씀으로 드리는 한 줄 기도">' +
+      '</section>';
+    box.innerHTML = html;
+    updateApplyCount();
+  }
+
+  function renderDeep() {
+    var p = state.passage;
+    if (!p) {
+      ['#deepObs', '#deepInt', '#deepApp'].forEach(function (sel) {
+        var el = $(sel); if (el) el.innerHTML = '';
+      });
+      return;
+    }
+    if (state.deepFor === p.id) saveDeepNow();
+    else { state.deepFor = p.id; loadDeepStore(); }
+    var d = deepSource();
+    state.deepSrc = d;
+    renderDeepObs(d);
+    renderDeepInt(d);
+    renderDeepApp(d);
+    renderDone();
+  }
+
+  function paintKeyVerses() {
+    if (!state.deep) return;
+    var keys = state.deep.key || [];
+    $$('#reader .verse').forEach(function (el) {
+      var v = +el.dataset.v;
+      var on = keys.indexOf(v) >= 0;
+      el.classList.toggle('is-key', on);
+      var b = el.querySelector('.vkey');
+      if (b) {
+        b.classList.toggle('on', on);
+        b.textContent = on ? '★' : '☆';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    });
+  }
+
+  function toggleKeyVerse(v) {
+    if (!state.deep) loadDeepStore();
+    var keys = state.deep.key || (state.deep.key = []);
+    var i = keys.indexOf(v);
+    if (i >= 0) keys.splice(i, 1); else keys.push(v);
+    saveDeepNow();
+    paintKeyVerses();
+    renderKeyVerseBox();
+    renderDone();
+    toast(i >= 0 ? v + '절 핵심 요절을 해제했어요' : v + '절을 핵심 요절로 표시했어요');
+  }
+
+  /* ============================================================
+     오늘 묵상 완료 카드
+     ============================================================ */
+  function renderDone() {
+    var box = $('#doneCard');
+    if (!box) return;
+    var p = state.passage;
+    if (!p) { box.innerHTML = ''; return; }
+    var deep = state.mode === 'deep';
+    var stats = [];
+    stats.push(['본문', p.chapter ? p.verses.length + '절' : p.verses.length + '절']);
+    stats.push(['표시', Object.keys(state.marks || {}).length + '개']);
+    if (deep) {
+      var allPara = (state.deepSrc && state.deepSrc.para) ? state.deepSrc.para.length : 0;
+      var allQ = (state.deepSrc && state.deepSrc.q) ? state.deepSrc.q.length : 0;
+      stats.push(['육하원칙', sixDoneCount() + '/6']);
+      stats.push(['문단 제목', paraCount() + '/' + allPara]);
+      stats.push(['핵심 요절', (state.deep && state.deep.key.length) ? state.deep.key.slice().sort(function (a, b) { return a - b; }).join(', ') + '절' : '—']);
+      stats.push(['심화 질문', qCount() + '/' + allQ]);
+      stats.push(['대상별 적용', applyCount() + '/3']);
+    }
+    var one = '';
+    if (deep && state.deep) {
+      one = state.deep.act.do || state.deep.pray1 || '';
+    } else {
+      var dd = currentDraft();
+      one = (dd.app || dd.prayer || '').split('\n')[0] || '';
+    }
+    var today = todayStr();
+    var saved = LS.get(KEY + 'notes', []).some(function (n) { return n.date === today && n.passageId === p.id; });
+    box.innerHTML =
+      '<div class="done-head"><span class="dh-ico" aria-hidden="true">✅</span><b>오늘 묵상 완료</b>' +
+      '<span class="dh-date">' + todayShortKo() + '</span></div>' +
+      '<div class="done-stats">' + stats.map(function (st) {
+        return '<span class="done-stat"><b>' + esc(st[0]) + '</b><em>' + esc(st[1]) + '</em></span>';
+      }).join('') + '</div>' +
+      (one ? '<div class="done-one"><b>오늘의 한 문장</b><p>' + esc(one) + '</p></div>' : '<p class="db-note">3단계에서 실천 한 가지와 기도문을 남겨 보세요.</p>') +
+      '<div class="done-actions"><button type="button" class="btn primary" id="btnSaveNote">오늘 기록 저장</button>' +
+      (saved ? '<span class="done-saved">저장됨</span>' : '') + '</div>' +
+      '<p class="tiny center">저장한 기록은 위 <b>📚 기록</b>에서 다시 볼 수 있어요.</p>';
+  }
+
+  /* 깊은 묵상 입력 처리 */
+  function onDeepInput(e) {
+    var t = e.target;
+    if (!t || !state.deep) return;
+    if (t.hasAttribute('data-six')) {
+      state.deep.six[t.getAttribute('data-six')] = t.value;
+      scheduleDeep(); return;
+    }
+    if (t.hasAttribute('data-para')) {
+      state.deep.para[t.getAttribute('data-para')] = t.value;
+      updateParaCount(); scheduleDeep(); return;
+    }
+    if (t.hasAttribute('data-q')) {
+      state.deep.q[t.getAttribute('data-q')] = t.value;
+      updateQCount(); scheduleDeep(); return;
+    }
+    if (t.hasAttribute('data-apply')) {
+      state.deep.apply[t.getAttribute('data-apply')] = t.value;
+      updateApplyCount(); scheduleDeep(); return;
+    }
+    if (t.hasAttribute('data-act')) {
+      state.deep.act[t.getAttribute('data-act')] = t.value;
+      scheduleDeep(); return;
+    }
+    if (t.id === 'dvPray1') {
+      state.deep.pray1 = t.value;
+      scheduleDeep(); return;
+    }
+  }
+
+  function onDeepClick(e) {
+    var chk = e.target.closest('[data-sixdone]');
+    if (chk && state.deep) {
+      var k = chk.getAttribute('data-sixdone');
+      if (state.deep.sixDone[k]) delete state.deep.sixDone[k]; else state.deep.sixDone[k] = 1;
+      chk.classList.toggle('on');
+      var cell = chk.closest('.six-cell');
+      if (cell) cell.classList.toggle('done');
+      updateSixCount(); saveDeepNow(); renderDone();
+      return;
+    }
+    var ap = e.target.closest('[data-applydone]');
+    if (ap && state.deep) {
+      var ak = ap.getAttribute('data-applydone');
+      if (state.deep.applyDone[ak]) delete state.deep.applyDone[ak]; else state.deep.applyDone[ak] = 1;
+      ap.classList.toggle('on');
+      var acell = ap.closest('.apply-cell');
+      if (acell) acell.classList.toggle('done');
+      updateApplyCount(); saveDeepNow(); renderDone();
+      return;
+    }
+    if (e.target.closest('#kvClear') && state.deep) {
+      state.deep.key = [];
+      saveDeepNow(); paintKeyVerses(); renderKeyVerseBox(); renderDone();
+      return;
+    }
+    var gov = e.target.closest('[data-gov]');
+    if (gov) { goVerse(+gov.dataset.gov); return; }
+    var xr = e.target.closest('[data-gexref]');
+    if (xr) {
+      var parts = String(xr.dataset.gexref).split(':');
+      var b = +parts[0], c = +parts[1];
+      if (b && c) loadChapter(b, c, null);
+      return;
+    }
+    var chip = e.target.closest('.pchip');
+    if (chip && chip.dataset.cat && DEEP_ORDER.indexOf(chip.dataset.cat) >= 0) {
+      togglePreset(chip.dataset.cat, chip.dataset.id);
+      return;
+    }
+  }
+
+  /* ============================================================
+     묵상 기록 시트
+     ============================================================ */
+  function openNotes() {
+    renderNotesList();
+    openSheet('notesSheet');
   }
 
   /* ============================================================
@@ -3718,8 +4502,11 @@
       try { history.back(); } catch (e) {}
     }
   }
-  window.addEventListener('popstate', function () {
-    if ($('.sheet.open')) closeSheet(true);
+  window.addEventListener('popstate', function (ev) {
+    if ($('.sheet.open')) { closeSheet(true); return; }
+    var st = (ev && ev.state) || {};
+    if (st.dbSheet) return;
+    setStep(st.dbStep || 1, { nohist: true, force: true, noscroll: true });
   });
 
   /* ============================================================
@@ -3843,6 +4630,8 @@
       }
       var kw = e.target.closest('.kw');
       if (kw) { openKoreanWord(kw.dataset.sem, +kw.dataset.v); return; }
+      var keyBtn = e.target.closest('.vkey');
+      if (keyBtn) { toggleKeyVerse(+keyBtn.dataset.v); return; }
       var gramBtn = e.target.closest('.vgram');
       if (gramBtn) { openGram(+gramBtn.dataset.v); return; }
       var cardBtn = e.target.closest('.vcard');
@@ -3964,9 +4753,35 @@
 
     /* 노트 */
     NOTE_FIELDS.forEach(function (f) { $('#' + f).addEventListener('input', scheduleDraft); });
-    $('#btnSaveNote').addEventListener('click', saveNote);
-    bindDock();
-    setDock(LS.get(KEY + 'dockOpen', false) === true, true);
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('#btnSaveNote')) { saveNote(); renderDone(); return; }
+    });
+    /* 묵상 모드 */
+    var modeSeg = $('#modeSeg');
+    if (modeSeg) modeSeg.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-mode]');
+      if (b && b.dataset.mode !== state.mode) applyMode(b.dataset.mode);
+    });
+    /* 단계 이동 */
+    var stepNav = $('#stepNav');
+    if (stepNav) stepNav.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-step]');
+      if (b) { setStep(+b.dataset.step, { smooth: true }); return; }
+      if (e.target.closest('#btnNotes')) openNotes();
+    });
+    var sp = $('#stepPrev');
+    if (sp) sp.addEventListener('click', function () { setStep(state.step - 1, { smooth: true }); });
+    var sn = $('#stepNext');
+    if (sn) sn.addEventListener('click', function () {
+      if (state.step >= 3) { saveNote(); renderDone(); }
+      else setStep(state.step + 1, { smooth: true });
+    });
+    /* 깊은 묵상 입력·확인 */
+    var pages = $('#stepPages');
+    if (pages) {
+      pages.addEventListener('input', onDeepInput);
+      pages.addEventListener('click', onDeepClick);
+    }
     $('#notesListBody').addEventListener('click', function (e) {
       var d = e.target.closest('[data-note]');
       if (d) { showNoteDetail(d.dataset.note); return; }
@@ -4035,8 +4850,8 @@
     }
 
     /* 페이지 이탈 시 노트·필기 저장 */
-    window.addEventListener('beforeunload', function () { flushDraft(); inkSaveNow(); });
-    document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDraft(); inkSaveNow(); } });
+    window.addEventListener('beforeunload', function () { flushDraft(); inkSaveNow(); saveDeepNow(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDraft(); inkSaveNow(); saveDeepNow(); } });
   }
 
   function tryRefInput() {
