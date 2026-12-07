@@ -670,12 +670,12 @@
     parts.push(placeP());
     return parts.join(' ');
   }
-  function eventName() { return S.events[0] || '그 일'; }
+  function eventName() { return S.events[0] || '낯선 사건'; }
   function secondEvent() { return S.events[1] || ''; }
   function actOf(n) {
     var e = D.events.filter(function (x) { return x.n === n; })[0];
     if (e) return e.act;
-    if (!n) return '버티';
+    if (!n) return '하루를 버티';
     return j(n, '을를') + ' 겪으며 버티';
   }
   function goalP() { return (GOAL[eventName()] || '살아남') + '기 위해'; }
@@ -722,6 +722,13 @@
     var e = D.events.filter(function (x) { return x.n === (pick || eventName()); })[0];
     return e ? e.loss : '이름 없는 사건 하나가 삶을 덮쳤다';
   }
+  function genreFams() {
+    var f = {};
+    S.genres.forEach(function (g) {
+      D.genres.forEach(function (grp) { if (grp.items.indexOf(g) >= 0) f[grp.fam] = (f[grp.fam] || 0) + 1; });
+    });
+    return f;
+  }
   function familyFor(kind) {
     var has = function (n) { return S.events.indexOf(n) >= 0; };
     var fams = {};
@@ -735,6 +742,7 @@
       if (has('회귀') || has('복수')) return 'A';
       if (fams.rom) return 'C';
       if (fams.mys) return 'E';
+      if (S.genres.indexOf('청소년 성장물') >= 0 || S.genres.indexOf('스포츠 성장') >= 0) return 'D';
       if (fams.day) return 'F';
       return 'D';
     }
@@ -742,6 +750,7 @@
     if (has('회귀') || has('복수')) return 'A';
     if (fams.rom) return 'C';
     if (fams.fan || fams.mur || has('게이트 붕괴') || has('탑 등반') || has('문파 재건') || has('창업·투자 대박')) return 'D';
+    if (S.genres.indexOf('청소년 성장물') >= 0 || S.genres.indexOf('스포츠 성장') >= 0) return 'D';
     if (fams.day) return 'F';
     return 'C';
   }
@@ -801,7 +810,7 @@
     var motiveLine = S.motive.trim() ? '이유는 단 하나, ' + S.motive.trim() + '.' : '';
 
     return [
-      { no: 1, tag: '정통 사이다 · 로맨스', note: '목표 → 행동 → 장애. 가장 안전하게 읽히는 기본형.', text: p1, fam: plan1Fam, voice: vs, motive: motiveLine },
+      { no: 1, tag: (genreFams().rom ? '정통 사이다 · 로맨스' : '정통 사이다 · 성장'), note: '목표 → 행동 → 장애. 가장 안전하게 읽히는 기본형.', text: p1, fam: plan1Fam, voice: vs, motive: motiveLine },
       { no: 2, tag: '미스터리 · 긴장', note: '장소의 규칙과 단서 하나로 끌고 가는 형태.', text: p2, fam: plan2Fam, voice: vs, motive: '' },
       { no: 3, tag: '반전 강조', note: '믿음이 깨지는 순간을 전면에 세운 형태.', text: p3, fam: plan3Fam, voice: vs, motive: motiveLine },
       { no: 4, tag: '감성 · 여운', note: '상처와 회복, 사람 냄새로 가는 형태.', text: p4, fam: plan4Fam, voice: vs, motive: '' }
