@@ -192,7 +192,7 @@
     eraBox.appendChild(chipsRow(D.eras, function (n) { return S.era === n; }, function (n) {
       S.era = (S.era === n) ? '' : n;
       putStr('era', S.era); touch(); renderWhen(); renderResult();
-    }, { custom: function (v) { S.eraCustom = v; putStr('eraCustom', v); touch(); renderWhen(); renderResult(); }, placeholder: '시대 직접 입력' }));
+    }, { custom: function (v) { S.eraCustom = v; putStr('eraCustom', v); touch(); renderWhen(); renderResult(); }, placeholder: '시대·연도 직접 입력 (예: 1957년)' }));
     if (S.eraCustom) {
       var rowc = $('#eraBox .chips');
       var c = chip(S.eraCustom, true);

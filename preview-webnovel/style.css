@@ -82,6 +82,13 @@ h1 span::after{
   background:var(--accent); opacity:.18; z-index:-1;
 }
 .lede{ margin:0 0 20px; color:var(--ink-2); max-width:38em; font-size:14.5px; }
+.seal{
+  position:absolute; top:46px; right:2px;
+  writing-mode:vertical-rl;
+  font-family:'Hahmlet', serif; font-size:11px; letter-spacing:.32em;
+  color:var(--accent); border:2px solid var(--accent); border-radius:3px;
+  padding:7px 3px 7px 6px; opacity:.72; transform:rotate(2.5deg);
+}
 .jump{ display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
 .jump::-webkit-scrollbar{ display:none; }
 .jump a{
