@@ -1136,7 +1136,11 @@
     $('#resetBtn').onclick = function () {
       var b = $('#resetBtn');
       if (b.dataset.arm === '1') {
-        Object.keys(localStorage).forEach(function (k) { if (k.indexOf(NS) === 0 && k.indexOf(NS + 'work.') !== 0) localStorage.removeItem(k); });
+        Object.keys(localStorage).forEach(function (k) {
+          if (k.indexOf(NS) !== 0) return;
+          if (k === NS + 'works' || k.indexOf(NS + 'work.') === 0) return;
+          localStorage.removeItem(k);
+        });
         S.works = getArr('works') || [];
         location.reload();
       } else {
