@@ -361,20 +361,27 @@
     var f = other.filter(function (c) { return c.role === '남주' || c.role === '여주'; })[0];
     return f || other[0] || null;
   }
-  function saveChar(c) {
-    putArr('chars', S.chars.map(function (x) { return x.id; }));
+  function saveCharFields(c) {
     putStr('c' + c.id + '.role', c.role);
     putStr('c' + c.id + '.name', c.name || '');
     putArr('c' + c.id + '.pers', c.pers || []);
     putStr('c' + c.id + '.job', c.job || '');
     putStr('c' + c.id + '.voice', c.voice || '');
   }
+  function saveChar(c) {
+    putArr('chars', S.chars.map(function (x) { return x.id; }));
+    saveCharFields(c);
+  }
+  function saveAllChars() {
+    putArr('chars', S.chars.map(function (x) { return x.id; }));
+    S.chars.forEach(saveCharFields);
+  }
   function addChar() {
     var max = 0;
     S.chars.forEach(function (c) { max = Math.max(max, parseInt(c.id, 10) || 0); });
     var c = { id: String(max + 1), role: S.chars.length ? '주변인물' : '여주', name: '', pers: [], job: '', voice: '' };
     S.chars.push(c);
-    saveChar(c); touch(); renderWho(); renderResult();
+    saveAllChars(); touch(); renderWho(); renderResult();
     setTimeout(function () {
       var card = document.querySelector('.charcard[data-id="' + c.id + '"]');
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -383,7 +390,7 @@
   function removeChar(id) {
     S.chars = S.chars.filter(function (c) { return c.id !== id; });
     ['role', 'name', 'pers', 'job', 'voice'].forEach(function (f) { del('c' + id + '.' + f); });
-    putArr('chars', S.chars.map(function (c) { return c.id; }));
+    saveAllChars();
     touch(); renderWho(); renderResult();
   }
 
@@ -635,9 +642,11 @@
   };
 
   function isModernEra() { return !S.era || /현대|2000|1990|1980|1970|1950|근미래|22세기/.test(S.era); }
+  function placeOne(p) { return p.real ? p.name + ' ' + p.short : p.name; }
   function placeP() {
-    var p = currentPlace();
-    if (p) return p.real ? p.name + ' ' + p.short : p.name;
+    var list = S.places.map(findPlace).filter(function (x) { return !!x; });
+    if (list.length >= 2) return j(placeOne(list[0]), '과와') + ' ' + placeOne(list[1]);
+    if (list.length === 1) return placeOne(list[0]);
     if (S.placeCustom) return S.placeCustom;
     return '낯선 동네';
   }
@@ -989,7 +998,7 @@
     S.placeCustom = d.placeCustom || ''; putStr('placeCustom', S.placeCustom);
     S.chars = (d.chars || []).map(function (c) { return { id: String(c.id), role: c.role || '주변인물', name: c.name || '', pers: c.pers || [], job: c.job || '', voice: c.voice || '' }; });
     putArr('chars', S.chars.map(function (c) { return c.id; }));
-    S.chars.forEach(saveChar);
+    saveAllChars();
     S.events = d.events || []; putArr('events', S.events);
     S.customEvents = d.customEvents || []; putArr('customEvents', S.customEvents);
     S.twists = d.twists || []; putArr('twists', S.twists);
