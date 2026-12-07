@@ -656,7 +656,10 @@
     var parts = [];
     var s = seasonP() || momentP();
     if (s) parts.push(s);
-    if (S.era && !isModernEra()) parts.push((D.eraWords[S.era] || S.era) + '의');
+    if (S.era && !isModernEra()) {
+      var ew = D.eraWords[S.era] || S.era;
+      if (placeP().indexOf(ew) < 0) parts.push(ew + '의');
+    }
     parts.push(placeP());
     return parts.join(' ');
   }
@@ -769,7 +772,10 @@
     var plan3Fam = familyFor('twist');
     var plan4Fam = 'F';
 
-    var p1 = scene + '에서 ' + whoS + ' ' + goalP() + ' ' + act + '는데, '
+    var goalStem = GOAL[eventName()] || '살아남';
+    var dup = act.indexOf(goalStem.slice(0, 3)) >= 0 || goalStem.indexOf(act.slice(0, 3)) >= 0;
+    var mid = dup ? act : goalStem + '기 위해 ' + act;
+    var p1 = scene + '에서 ' + whoS + ' ' + mid + '는데, '
       + (twF ? twF : (act2 ? act2 + '다가 판이 뒤집힌다' : '판은 생각보다 크게 짜여 있었다')) + '.';
 
     var pObj = currentPlace();
