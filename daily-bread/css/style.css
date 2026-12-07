@@ -1306,7 +1306,8 @@ body.mode-deep .db-head>b{color:#4a3f2c}
 .xref-ref{font-family:var(--serif);font-size:12.5px;font-weight:700;color:#8a5f22}
 .xref-open{margin-left:auto;font-size:9.5px;color:var(--olive);font-weight:700}
 .xref-text{font-family:var(--serif);font-size:12px;line-height:1.7;color:#3f4a3d;margin:0 0 5px;word-break:keep-all}
-.xref-text .xv-n{font-size:9px;font-weight:800;color:#b08b57;vertical-align:super;margin:0 2px 0 3px}
+.xref-text .xv-n{display:inline-block;font-size:8.5px;font-weight:800;color:#b08b57;vertical-align:2px;margin:0 3px 0 5px;min-width:6px}
+.xref-text .xv-n:first-child{margin-left:0}
 .xref-why{font-size:11px;line-height:1.55;color:#6b6350;margin:0}
 
 /* 심화 질문 */
