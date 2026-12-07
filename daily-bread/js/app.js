@@ -857,6 +857,16 @@
       if (!ko) return;
       var txt = state.koText[vel.dataset.v] || '';
       if (!re) { ko.textContent = txt; return; }
+      /* 성경 핵심어(.kw)가 살아 있으면 그 위에 겹쳐 칠하고, 아니면 새로 그린다 */
+      if (ko.querySelector('.kw')) {
+        $$('.kw', ko).forEach(function (kw) {
+          var m0 = kw.textContent;
+          var c = map[m0];
+          if (!c) return;
+          kw.classList.add('phk', 'ph-' + c);
+        });
+        return;
+      }
       ko.innerHTML = esc(txt).replace(re, function (m0) {
         return '<span class="phk ph-' + (map[m0] || 'yellow') + '">' + m0 + '</span>';
       });
