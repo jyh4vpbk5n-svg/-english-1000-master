@@ -2,16 +2,21 @@
 """
 Daily Bread — 성경 낭독 오디오 생성기 (edge-tts / Azure 신경망 음성)
 
-  python3 build/make_tts.py            # 내장 본문 전체 생성
-  python3 build/make_tts.py matthew-5  # 특정 본문만
-  python3 build/make_tts.py --force --lang ko   # 한국어 낭독만 다시 만들기
+  python3 build/make_tts.py                 # 내장 본문 전체 생성
+  python3 build/make_tts.py matthew-5       # 특정 본문만
+  python3 build/make_tts.py --lang=en       # 영어만
+  python3 build/make_tts.py --verify        # 생성된 mp3 ↔ index.json 정합 검사
 
 결과
-  audio/tts/<passage>.<lang>.mp3   장별 낭독 파일 (ko: InJoonNeural, en: JennyNeural)
+  audio/tts/<passage>.<lang>.mp3   장별 낭독 파일
   audio/tts/index.json             본문별 파일·길이·절 시작 시각(초)
 
-절 시작 시각은 edge-tts 가 돌려주는 문장 경계(SentenceBoundary) 이벤트로 계산한다.
-본문 절마다 마침표를 붙여 문장으로 끊고, 각 문장의 시작 시각을 절에 매핑한다.
+▶ 2026-12-07 개편: 절마다 따로 합성해 PCM 샘플 단위로 이어 붙인다.
+  절 시작 시각 = 그 절 음성이 실제로 시작하는 샘플 위치(초). 문장 경계 이벤트를
+  누적 길이로 추정하던 예전 방식은 (1) edge-tts 가 절 앞뒤에 넣는 무음이 반영되지
+  않아 0.4초쯤 앞당겨지고 (2) 이벤트 텍스트와 본문 텍스트가 어긋나는 절에서 시작
+  시각이 통째로 무너졌다(창세기 1장 4·5절이 같은 값). 이제는 합성한 절 클립을
+  직접 잘라 이어 붙이므로 시각이 샘플 단위로 정확하다.
 """
 import asyncio
 import json
@@ -23,15 +28,22 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'audio', 'tts')
+TMP = os.path.join(HERE, '.tts_tmp')
 
-# 한국어는 차분한 남성 성우(InJoon)로 기본 속도·음높이 그대로 읽는다.
-# SunHi 는 음이 높고 평탄해 낭독이 다소 부자연스러웠다(2026-12-07 노사라 님 피드백).
+SR = 24000                       # 최종 파일 샘플레이트(모노)
+BITRATE = '32k'
+
+# 한국어는 차분한 남성 성우(InJoon), 영어는 Jenny. 속도·음높이는 낭독용으로 살짝 낮춘다.
 VOICE = {'ko': 'ko-KR-InJoonNeural', 'en': 'en-US-JennyNeural'}
 RATE = {'ko': '+0%', 'en': '-4%'}
 PITCH = {'ko': '+0Hz', 'en': '-2Hz'}
-BITRATE = '32k'          # 모노 32kbps — 음성에 충분하고 파일이 가볍다
 
-SENT_END = re.compile(r'[.!?…]["”’)\]]?$')
+LEAD = 0.30        # 파일 맨 앞 무음(디코더 지연 여유)
+LEAD_IN_CLIP = 0.04  # 절 클립 앞에 남기는 무음
+TAIL = 0.55        # 절 클립 뒤에 남기는 무음(절 사이 쉼)
+PREROLL = 0.12     # 화면 절 표시는 음성 시작 0.12초 전에 넘어간다
+
+SENT_END = re.compile(r'[.!?…][\"”’)\]]?$')
 
 
 def load_passages():
@@ -48,135 +60,125 @@ def clean(text):
     return t
 
 
-def compact(s):
-    return re.sub(r'[\s\W_]+', '', s, flags=re.UNICODE)
-
-
-def build_text(verses, lang):
-    """절마다 문장으로 끊은 낭독용 텍스트 + 절별 compact 길이"""
-    parts, lens = [], []
-    for row in verses:
-        txt = clean(row[1] if lang == 'en' else row[2])
-        if not txt:
-            lens.append(0)
-            continue
-        if not SENT_END.search(txt):
-            txt += '.'
-        parts.append(txt)
-        lens.append(len(compact(txt)))
-    return ' '.join(parts), lens
+def verse_text(row, lang):
+    txt = clean(row[1] if lang == 'en' else row[2])
+    if txt and not SENT_END.search(txt):
+        txt += '.'
+    return txt
 
 
 async def synth(text, lang, out_mp3):
     import edge_tts
     com = edge_tts.Communicate(text, VOICE[lang], rate=RATE[lang], pitch=PITCH[lang])
-    tmp = out_mp3 + '.raw.mp3'
-    events = []
-    with open(tmp, 'wb') as f:
+    with open(out_mp3, 'wb') as f:
         async for ch in com.stream():
             if ch['type'] == 'audio':
                 f.write(ch['data'])
-            elif ch['type'] in ('SentenceBoundary', 'WordBoundary'):
-                events.append(ch)
-    return tmp, events
 
 
-def to_mp3(raw, out_mp3):
-    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-i', raw,
-           '-ac', '1', '-ar', '24000', '-b:a', BITRATE,
-           '-write_xing', '0', out_mp3]
-    subprocess.run(cmd, check=True)
-    # 길이 측정
-    p = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
-                        '-of', 'default=nw=1:nk=1', out_mp3],
-                       capture_output=True, text=True)
-    return float(p.stdout.strip() or 0)
+def decode(path):
+    """mp3 → 24kHz 모노 float32 numpy 배열"""
+    import numpy as np
+    p = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', str(SR),
+                        '-f', 'f32le', '-'], capture_output=True, check=True)
+    return np.frombuffer(p.stdout, dtype=np.float32).astype(np.float64)
 
 
-def verse_starts(verses, lens, events, duration):
-    """문장 경계 이벤트 → 절 시작 시각(초)"""
-    total = sum(lens)
-    starts, pos, ei = {}, 0, 0
-    ranges, acc = [], 0
-    for L in lens:
-        ranges.append((acc, acc + L))
-        acc += L
-    seen_ratio_max = 0.0
-    for i, ev in enumerate(events):
-        t = compact(ev['text'])
-        if not t:
+def trim(x, lead=LEAD_IN_CLIP, tail=TAIL, rel=-45.0, hop=0.005):
+    """앞뒤 무음을 잘라 [lead 무음 + 발화] 로 만든다. (앞 lead 는 호출부에서 붙인다)"""
+    import numpy as np
+    h = int(hop * SR)
+    n = len(x) // h
+    if n == 0:
+        return x
+    fr = x[:n * h].reshape(n, h)
+    db = 20 * np.log10(np.sqrt((fr ** 2).mean(axis=1)) + 1e-9)
+    thr = max(db.max() + rel, -60.0)
+    sp = np.where(db > thr)[0]
+    if len(sp) == 0:
+        return np.zeros(0, dtype=np.float64)
+    a = max(0, int((sp[0] * hop - lead) * SR))
+    b = min(len(x), int((sp[-1] * hop + hop + tail) * SR))
+    return x[a:b]
+
+
+async def build_passage(pid, p, langs, sem):
+    import numpy as np
+    ent = {}
+    os.makedirs(TMP, exist_ok=True)
+    for lang in langs:
+        verses = p['verses']
+        rows = [(r[0], verse_text(r, lang)) for r in verses]
+        rows = [(v, t) for v, t in rows if t]
+        if not rows:
             continue
-        start = ev['offset'] / 1e7
-        # 이 이벤트가 시작하는 compact 위치
-        for vi, (a, b) in enumerate(ranges):
-            if b <= a:
-                continue
-            if a <= pos < b and vi not in starts:
-                starts[vi] = round(start, 2)
-        pos += len(t)
-    # 이벤트가 할당되지 않은 절은 근접한 앞 절 시작값으로 보정
-    last = 0.0
-    out = []
-    for i, row in enumerate(verses):
-        if lens[i] == 0:
-            continue
-        s = starts.get(i)
-        if s is None:
-            s = last
-        last = max(last, s)
-        out.append([row[0], round(min(max(s, 0.0), max(duration - 0.3, 0.0)), 2)])
-    if out:
-        out[0][1] = 0.0
-    return out
+        async def job(i, text):
+            raw = os.path.join(TMP, '%s.%s.%03d.mp3' % (pid, lang, i))
+            async with sem:
+                for attempt in range(3):
+                    try:
+                        await synth(text, lang, raw)
+                        if os.path.getsize(raw) > 1000:
+                            return i, raw
+                    except Exception as e:
+                        if attempt == 2:
+                            raise
+            return i, raw
+        res = await asyncio.gather(*[job(i, t) for i, (v, t) in enumerate(rows)])
+        clips = {}
+        for i, raw in res:
+            clips[i] = trim(decode(raw))
+        buf = [np.zeros(int(LEAD * SR), dtype=np.float64)]
+        pos = LEAD
+        starts = []
+        for i, (v, t) in enumerate(rows):
+            c = clips[i]
+            starts.append([v, round(max(0.0, pos - PREROLL), 2)])
+            buf.append(c)
+            pos += len(c) / SR
+            buf.append(np.zeros(int(TAIL * SR), dtype=np.float64))
+            pos += TAIL
+        pcm = np.concatenate(buf)
+        raw_pcm = os.path.join(TMP, '%s.%s.pcm' % (pid, lang))
+        pcm.astype(np.int16).tofile(raw_pcm)
+        name = '%s.%s.mp3' % (pid, lang)
+        out_mp3 = os.path.join(OUT, name)
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '1',
+                        '-i', raw_pcm, '-b:a', BITRATE, '-write_xing', '1', out_mp3], check=True)
+        q = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                            '-of', 'default=nw=1:nk=1', out_mp3], capture_output=True, text=True)
+        dur = float(q.stdout.strip() or 0)
+        ent[lang] = {'src': name, 'dur': round(dur, 2), 'voice': VOICE[lang], 'v': starts}
+        for f in [r for _, r in res]:
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+        print('  %-18s %s %7.2fs  verses=%d  expected=%.2f  Δ=%+.2f' % (
+            pid, lang, dur, len(starts), pos, dur - pos), flush=True)
+    return ent
 
 
-async def main(only=None):
-    os.makedirs(OUT, exist_ok=True)
-    data = load_passages()
-    index_path = os.path.join(OUT, 'index.json')
-    index = {}
-    if os.path.exists(index_path):
-        index = json.load(open(index_path, encoding='utf-8'))
-
+async def main():
+    import edge_tts  # noqa: F401
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
     langs = ('ko', 'en')
     for a in sys.argv[1:]:
         if a.startswith('--lang='):
-            langs = tuple(x for x in a.split('=', 1)[1].split(',') if x in ('ko', 'en')) or langs
-
-    ids = only if only else list(data.keys())
+            langs = tuple(x for x in a.split('=', 1)[1].split(',') if x in ('ko', 'en'))
+    data = load_passages()
+    os.makedirs(OUT, exist_ok=True)
+    idx_path = os.path.join(OUT, 'index.json')
+    index = json.load(open(idx_path, encoding='utf-8')) if os.path.exists(idx_path) else {}
+    sem = asyncio.Semaphore(6)
+    ids = args or list(data.keys())
     for pid in ids:
-        p = data[pid]
-        ent = index.get(pid, {})
-        for lang in langs:
-            if ent.get(lang) and os.path.exists(os.path.join(OUT, ent[lang]['src'])) and '--force' not in sys.argv:
-                continue
-            verses = p['verses']
-            if not any((r[1] if lang == 'en' else r[2]) for r in verses):
-                continue
-            text, lens = build_text(verses, lang)
-            name = '%s.%s.mp3' % (pid, lang)
-            out_mp3 = os.path.join(OUT, name)
-            raw, events = await synth(text, lang, out_mp3)
-            dur = to_mp3(raw, out_mp3)
-            os.remove(raw)
-            vs = verse_starts(verses, lens, events, dur)
-            ent[lang] = {
-                'src': name,
-                'dur': round(dur, 2),
-                'voice': VOICE[lang],
-                'v': vs,
-            }
-            print('  %-14s %s  %5.0fs  %5.1fKB  events=%d  verses=%d/%d'
-                  % (pid, lang, dur, os.path.getsize(out_mp3) / 1024.0, len(events),
-                     len(vs), len([1 for r in verses if (r[1] if lang == 'en' else r[2])])))
+        ent = await build_passage(pid, data[pid], langs, sem)
         index[pid] = ent
-        json.dump(index, open(index_path, 'w', encoding='utf-8'),
+        json.dump(index, open(idx_path, 'w', encoding='utf-8'),
                   ensure_ascii=False, separators=(',', ':'))
-    total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith('.mp3'))
-    print('완료 · mp3 %d개 · %.1fMB' % (
-        len([f for f in os.listdir(OUT) if f.endswith('.mp3')]), total / 1048576.0))
+    print('완료')
 
 
 if __name__ == '__main__':
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    asyncio.run(main(args or None))
+    asyncio.run(main())

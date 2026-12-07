@@ -1282,15 +1282,47 @@
     segs: [], seg: null, i: -1,
     items: [],                // tts 모드 문장 목록
     playing: false, paused: false,
-    rate: 1, token: 0, curV: 0, total: 0,
+    rate: 1, token: 0, curV: 0, total: 0, pos: 0,
     els: {}, timer: null
   };
   var AUDIO_IDX = null, audioIdxP = null;
-  var AUDIO_V = '20261207e';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
+  var AUDIO_V = '20261207g';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
+
+  /* ---- 재생 위치 추정 -------------------------------------------------
+     화면의 절·진행 막대는 모두 이 위치 하나에서 계산한다(누적 상태 없음).
+     · 평소에는 오디오 요소의 currentTime 을 그대로 쓴다.
+     · currentTime 이 0.7초 넘게 멈춰 있는데 소리는 계속 나면(아이폰에서 긴
+       파일을 읽을 때 시계가 멈추는 경우가 있다) 마지막 값 + 실제 경과 시간으로
+       이어서 계산한다.
+     · currentTime 이 다시 움직이면 즉시 그 값으로 되돌린다. ------------------ */
+  var nowMs = (window.performance && performance.now)
+    ? function () { return performance.now(); }
+    : function () { return Date.now(); };
+  var posWatch = { raw: -1, at: 0, pos: 0 };
+
+  function posReset(t) {
+    posWatch.raw = (t === null || t === undefined) ? -1 : t;
+    posWatch.at = nowMs();
+    posWatch.pos = (t === null || t === undefined) ? 0 : t;
+  }
+
+  function narrPos(a) {
+    var raw = a.currentTime || 0;
+    var now = nowMs();
+    if (posWatch.raw < 0 || Math.abs(raw - posWatch.raw) > 0.03) {
+      posWatch.raw = raw; posWatch.at = now; posWatch.pos = raw;
+      return raw;
+    }
+    if (now - posWatch.at > 700 && !a.paused && !a.seeking && a.readyState >= 3) {
+      var est = posWatch.raw + (now - posWatch.at) / 1000 * narr.rate;
+      if (est > posWatch.pos) posWatch.pos = est;
+    }
+    return Math.max(raw, posWatch.pos);
+  }
 
   function loadAudioIndex() {
     if (audioIdxP) return audioIdxP;
-    audioIdxP = fetch('audio/tts/index.json', { cache: 'no-cache' })
+    audioIdxP = fetch('audio/tts/index.json?v=' + AUDIO_V, { cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : {}; })
       .catch(function () { return {}; })
       .then(function (j) { AUDIO_IDX = j || {}; return AUDIO_IDX; });
@@ -1306,6 +1338,9 @@
       a.setAttribute('playsinline', '');
       a.addEventListener('ended', function () { if (narr.playing && narr.seg && narr.seg.lang === k) narrPlay(narr.i + 1); });
       a.addEventListener('loadeddata', function () { narrTick(); });
+      a.addEventListener('timeupdate', function () { if (narr.seg && narr.seg.lang === k) narrTick(); });
+      a.addEventListener('seeking', function () { posReset(a.currentTime); });
+      a.addEventListener('waiting', function () { posReset(a.currentTime); });
       a.addEventListener('error', function () {
         if (narr.mode === 'audio' && narr.seg && narr.seg.lang === k && (narr.playing || narr.paused)) {
           var v = narr.seg.v;
@@ -1415,9 +1450,8 @@
       var done = 0;
       for (var k = 0; k < narr.i && k < narr.segs.length; k++) done += narr.segs[k].len;
       var seg = narr.seg;
-      var a = seg ? narr.els[seg.lang] : null;
       var cur = 0;
-      if (seg && a) cur = Math.max(0, Math.min(seg.end - seg.start, (a.currentTime || 0) - seg.start));
+      if (seg) cur = Math.max(0, Math.min(seg.end - seg.start, (narr.pos || seg.start) - seg.start));
       pct = ((done + cur) / narr.total) * 100;
     } else if (narr.items.length) {
       pct = ((Math.max(0, narr.i) + 0.35) / narr.items.length) * 100;
@@ -1434,21 +1468,28 @@
   }
   function narrTimerStop() { clearInterval(narr.timer); narr.timer = null; }
 
-  /* 오디오 재생 중 절 경계를 넘기면 다음 절로 */
+  /* 오디오 재생 위치(초) → 지금 읽는 절. 누적 상태에 기대지 않고 매번 위치에서 계산한다. */
   function narrTick() {
     if (!narr.playing || narr.mode !== 'audio' || !narr.seg) return;
     var seg = narr.seg;
     var a = narr.els[seg.lang];
-    if (!a) return;
-    var t = a.currentTime || 0;
-    if (t < seg.end - 0.05) return;
-    var nxt = narr.segs[narr.i + 1];
-    if (nxt && nxt.lang === seg.lang && Math.abs(nxt.start - seg.end) < 0.05) {
-      /* 같은 파일 안에서 이어 읽는 중 — 표시만 다음 절로 넘긴다 */
+    if (!a || a.paused) return;
+    var pos = narrPos(a);
+    narr.pos = pos;
+    if (pos < seg.end - 0.03) return;
+    var startI = narr.i, moved = false;
+    while (true) {
+      var nxt = narr.segs[narr.i + 1];
+      if (!nxt || nxt.lang !== seg.lang || nxt.start > pos + 0.03) break;
       narr.i++;
-      narr.seg = nxt;
+      narr.seg = seg = nxt;
       narr.curV = nxt.v;
-      narrHighlight(nxt.v);
+      moved = true;
+      if (narr.i - startI > 60) break;
+    }
+    if (moved) {
+      /* 같은 파일 안에서 이어 읽는 중 — 표시만 다음 절로 넘긴다 */
+      narrHighlight(narr.curV);
       updateNarrUI();
       return;
     }
@@ -1462,6 +1503,7 @@
     narr.i = i;
     narr.seg = seg;
     narr.curV = seg.v;
+    narr.pos = seg.start;
     narrHighlight(seg.v);
     updateNarrUI();
     narrTimerStart();
@@ -1469,13 +1511,10 @@
     var other = narrEl(seg.lang === 'ko' ? 'en' : 'ko');
     try { other.pause(); } catch (e) {}
     var my = ++narr.token;
-    function go() {
+    function startIt() {
       if (my !== narr.token || !narr.playing) return;
-      try { a.pause(); } catch (e) {}
-      var t = a.currentTime || 0;
-      if (t < seg.start - 0.25 || t > seg.end - 0.08) {
-        try { a.currentTime = seg.start; } catch (e) {}
-      }
+      posReset(a.currentTime || seg.start);
+      narr.pos = a.currentTime || seg.start;
       a.playbackRate = narr.rate;
       var pr = a.play();
       if (pr && pr.then) {
@@ -1483,6 +1522,26 @@
           if (my === narr.token && narr.playing && a.muted) a.muted = false;
         }).catch(function () { if (my === narr.token) ttsStart(seg.v); });
       } else if (a.muted) a.muted = false;
+    }
+    function go() {
+      if (my !== narr.token || !narr.playing) return;
+      try { a.pause(); } catch (e) {}
+      var t = a.currentTime || 0;
+      var needSeek = (Math.abs(t - seg.start) > 0.20) || (t > seg.end - 0.08);
+      a.playbackRate = narr.rate;
+      if (!needSeek) { startIt(); return; }
+      /* 아이폰은 재생 중이 아닐 때 currentTime 대입을 미뤄 두는 경우가 있어
+         seeked 를 기다린 뒤 재생을 시작한다(오지 않으면 0.7초 뒤 그냥 시작). */
+      var doneSeek = false;
+      var afterSeek = function () {
+        if (doneSeek) return;
+        doneSeek = true;
+        a.removeEventListener('seeked', afterSeek);
+        startIt();
+      };
+      a.addEventListener('seeked', afterSeek);
+      try { a.currentTime = seg.start; } catch (e) { afterSeek(); return; }
+      setTimeout(afterSeek, 700);
     }
     if (a.getAttribute('data-src') === seg.src && a.readyState >= 1) { go(); return; }
     a.setAttribute('data-src', seg.src);
@@ -1525,18 +1584,21 @@
       }
     });
     /* 아이폰: 첫 재생은 손가락이 닿은 순간에 시작해야 소리가 난다.
-       잠깐 무음으로 두 언어 요소를 깨워 두고, 실제 재생에서 소리를 켠다. */
-    ['ko', 'en'].forEach(function (lang) {
-      var a = narrEl(lang);
-      if (!a.getAttribute('data-src')) return;
-      a.muted = true;
+       처음 읽을 언어 요소만 잠깐 무음으로 깨워 두고, 실제 재생에서 소리를 켠다.
+       (두 요소를 함께 재생하면 아이폰이 한쪽을 멈춰 시계가 어긋난다.) */
+    var first = segs[at] || segs[0];
+    if (first) {
+      var a0 = narrEl(first.lang);
+      a0.muted = true;
       try {
-        var pr = a.play();
-        if (pr && pr.catch) pr.catch(function () {});
+        var pr0 = a0.play();
+        if (pr0 && pr0.catch) pr0.catch(function () {});
       } catch (e) {}
-    });
+    }
     narr.playing = true;
     narr.paused = false;
+    narr.pos = 0;
+    posReset(null);
     narrPlay(at);
     return true;
   }
@@ -1573,6 +1635,7 @@
     if (narr.mode === 'audio' && narr.seg) {
       var a = narrEl(narr.seg.lang);
       a.playbackRate = narr.rate;
+      posReset(a.currentTime || narr.seg.start);
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () {
         narr.playing = false; narr.paused = false; updateNarrUI();
@@ -1598,7 +1661,9 @@
     narr.paused = false;
     narr.i = -1;
     narr.seg = null;
+    narr.pos = 0;
     narr.items = [];
+    posReset(null);
     narrTimerStop();
     Object.keys(narr.els).forEach(function (k) {
       try { narr.els[k].pause(); narr.els[k].muted = false; } catch (e) {}
@@ -1614,6 +1679,8 @@
     narr.paused = false;
     narr.i = -1;
     narr.seg = null;
+    narr.pos = 0;
+    posReset(null);
     narrTimerStop();
     $$('#reader .verse.narr-cur').forEach(function (el) { el.classList.remove('narr-cur'); });
     updateNarrUI();
