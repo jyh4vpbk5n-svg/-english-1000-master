@@ -536,6 +536,7 @@
       if (en) out.push('<p class="en">' + renderEnglish(en, n) + '</p>');
       else out.push('<p class="en missing">영어 본문이 없습니다.</p>');
       out.push('</div>');
+      out.push('<button class="vgram" data-v="' + n + '" aria-label="' + n + '절 문법 풀이" title="문법·구문 풀이">문법</button>');
       out.push('<button class="vcard" data-v="' + n + '" aria-label="' + n + '절 말씀 카드 만들기" title="말씀 카드">🃏</button>');
       out.push('</div>');
     });
@@ -1281,43 +1282,86 @@
     mode: 'audio',            // 'audio' | 'tts'
     segs: [], seg: null, i: -1,
     items: [],                // tts 모드 문장 목록
-    playing: false, paused: false,
-    rate: 1, token: 0, curV: 0, total: 0, pos: 0, kick: null,
-    els: {}, timer: null
+    playing: false, paused: false, loading: false,
+    rate: 1, token: 0, curV: 0, total: 0, pos: 0,
+    voice: 'injun', timer: null
   };
   var AUDIO_IDX = null, audioIdxP = null;
-  var AUDIO_V = '20261207g';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
+  var AUDIO_V = '20261207n';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
+  var VOICE_KEY = { injun: 'ko-injun', sunhi: 'ko-sunhi', hyunsu: 'ko-hyunsu' };
+  var VOICE_NAME = { injun: '인준', sunhi: '선희', hyunsu: '현수' };
+  var VOICE_ORDER = ['injun', 'sunhi', 'hyunsu'];
 
-  /* ---- 재생 위치 추정 -------------------------------------------------
-     화면의 절·진행 막대는 모두 이 위치 하나에서 계산한다(누적 상태 없음).
-     · 평소에는 오디오 요소의 currentTime 을 그대로 쓴다.
-     · currentTime 이 0.7초 넘게 멈춰 있는데 소리는 계속 나면(아이폰에서 긴
-       파일을 읽을 때 시계가 멈추는 경우가 있다) 마지막 값 + 실제 경과 시간으로
-       이어서 계산한다.
-     · currentTime 이 다시 움직이면 즉시 그 값으로 되돌린다. ------------------ */
-  var nowMs = (window.performance && performance.now)
-    ? function () { return performance.now(); }
-    : function () { return Date.now(); };
-  var posWatch = { raw: -1, at: 0, pos: 0 };
+  /* ============================================================
+     낭독 엔진 — Web Audio (AudioContext + AudioBufferSourceNode)
+     ------------------------------------------------------------
+     아이폰 사파리·카톡 인앱 브라우저에서 <audio> 요소는 첫 재생 뒤
+     currentTime 점프·다음 파일 전환에서 소리가 잠기거나 무음으로 남는
+     일이 잦다. 그래서 장별 MP3를 fetch → decodeAudioData 로 한 번에
+     디코딩해 두고, AudioBufferSourceNode.start(0, 절시각) 으로 정확한
+     위치에서 바로 재생한다. 재생 위치는 ctx.currentTime 에서 계산하므로
+     화면의 절 표시도 샘플 단위로 어긋나지 않는다.
+     · 첫 ▶ 누름(제스처) 안에서 ctx.resume() + 무음 1샘플 재생으로 잠금 해제
+     · 디코딩·네트워크 실패 시 기기 음성(Web Speech)으로 자동 폴백
+     ============================================================ */
+  var AC = null;                 // AudioContext
+  var ABUF = {};                 // src -> { promise, buf }
+  var ABUF_ORDER = [];           // 메모리 관리(LRU)
+  var srcNode = null;            // 지금 재생 중인 소스
+  var srcStart = 0, srcAnchor = 0;
 
-  function posReset(t) {
-    posWatch.raw = (t === null || t === undefined) ? -1 : t;
-    posWatch.at = nowMs();
-    posWatch.pos = (t === null || t === undefined) ? 0 : t;
+  function acUnlock() {
+    try {
+      if (!AC) {
+        var Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return null;
+        AC = new Ctor();
+        try {
+          AC.addEventListener('statechange', function () {
+            if (AC.state === 'interrupted' && narr.playing) {
+              narr.playing = false; narr.paused = true; narrTimerStop();
+              updateNarrUI();
+              toast('낭독이 멈췄어요. ▶ 이어 듣기를 눌러 주세요.');
+            }
+          });
+        } catch (e) {}
+      }
+      if (AC.state === 'suspended') { var r = AC.resume(); if (r && r.catch) r.catch(function () {}); }
+      /* iOS 잠금 해제: 제스처 안에서 무음 1샘플을 실제로 재생한다 */
+      var b = AC.createBuffer(1, 1, AC.sampleRate || 24000);
+      var s = AC.createBufferSource();
+      s.buffer = b; s.connect(AC.destination); s.start(0);
+      return AC;
+    } catch (e) { AC = null; return null; }
   }
 
-  function narrPos(a) {
-    var raw = a.currentTime || 0;
-    var now = nowMs();
-    if (posWatch.raw < 0 || Math.abs(raw - posWatch.raw) > 0.03) {
-      posWatch.raw = raw; posWatch.at = now; posWatch.pos = raw;
-      return raw;
-    }
-    if (now - posWatch.at > 700 && !a.paused && !a.seeking && a.readyState >= 3) {
-      var est = posWatch.raw + (now - posWatch.at) / 1000 * narr.rate;
-      if (est > posWatch.pos) posWatch.pos = est;
-    }
-    return Math.max(raw, posWatch.pos);
+  function bufferFor(src) {
+    var c = ABUF[src];
+    if (c && c.buf) return Promise.resolve(c.buf);
+    if (c && c.promise) return c.promise;
+    if (!AC) return Promise.reject(new Error('no-audio-context'));
+    var p = fetch(src, { cache: 'force-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (ab) {
+      return new Promise(function (res, rej) {
+        var ret = AC.decodeAudioData(ab, res, rej);
+        if (ret && ret.then) ret.then(res, rej);
+      });
+    }).then(function (buf) {
+      ABUF[src] = { buf: buf };
+      ABUF_ORDER.push(src);
+      while (ABUF_ORDER.length > 3) {
+        var old = ABUF_ORDER.shift();
+        if (old !== src) delete ABUF[old];
+      }
+      return buf;
+    }).catch(function (e) {
+      delete ABUF[src];
+      throw e;
+    });
+    ABUF[src] = { promise: p };
+    return p;
   }
 
   function loadAudioIndex() {
@@ -1330,50 +1374,26 @@
   }
   loadAudioIndex();
 
-  function narrEl(lang) {
-    var k = lang === 'en' ? 'en' : 'ko';
-    if (!narr.els[k]) {
-      var a = new Audio();
-      a.preload = 'auto';
-      a.setAttribute('playsinline', '');
-      a.setAttribute('webkit-playsinline', '');
-      /* 아이폰·카톡 인앱 브라우저는 문서에 붙지 않은 오디오 요소를 무음으로
-         다루는 경우가 있어 화면 밖에 붙여 둔다. */
-      a.style.cssText = 'position:fixed;left:-100px;bottom:-100px;width:1px;height:1px;opacity:0;pointer-events:none';
-      try { (document.body || document.documentElement).appendChild(a); } catch (e) {}
-      a.addEventListener('ended', function () { if (narr.playing && narr.seg && narr.seg.lang === k) narrPlay(narr.i + 1); });
-      a.addEventListener('loadeddata', function () { narrTick(); });
-      a.addEventListener('timeupdate', function () { if (narr.seg && narr.seg.lang === k) narrTick(); });
-      a.addEventListener('seeking', function () { posReset(a.currentTime); });
-      a.addEventListener('waiting', function () { posReset(a.currentTime); });
-      /* 전화 수신·오디오 세션 회수 등으로 요소가 저절로 멈추면
-         '읽는 중'만 띄운 채 소리가 없는 상태를 두지 않는다. */
-      a.addEventListener('pause', function () {
-        if (narr.mode !== 'audio' || !narr.playing || narr.paused) return;
-        if (!narr.seg || narr.seg.lang !== k) return;
-        setTimeout(function () {
-          if (narr.playing && !narr.paused && narr.seg && narr.seg.lang === k &&
-              a.paused && !a.seeking && a.readyState >= 3) {
-            narr.playing = false;
-            narr.paused = true;
-            narrTimerStop();
-            updateNarrUI();
-            toast('낭독이 멈췄어요. ▶ 이어 듣기를 눌러 주세요.');
-          }
-        }, 500);
-      });
-      a.addEventListener('error', function () {
-        if (narr.mode === 'audio' && narr.seg && narr.seg.lang === k && (narr.playing || narr.paused)) {
-          var v = narr.seg.v;
-          narr.playing = false;
-          narr.paused = false;
-          narrTimerStop();
-          ttsStart(v);
-        }
-      });
-      narr.els[k] = a;
+  /* 이 장에서 쓸 한국어 목소리 키. 없으면 인준 → 옛 키 순으로 물러난다. */
+  function koIndexKey(m) {
+    var want = VOICE_KEY[narr.voice] || 'ko-injun';
+    if (m && m[want]) return want;
+    if (m && m['ko-injun']) return 'ko-injun';
+    if (m && m.ko) return 'ko';
+    return want;
+  }
+
+  function stopSource() {
+    if (srcNode) {
+      try { srcNode.onended = null; srcNode.stop(0); } catch (e) {}
+      try { srcNode.disconnect(); } catch (e) {}
+      srcNode = null;
     }
-    return narr.els[k];
+  }
+
+  function nowPos() {
+    if (!AC || !narr.playing || narr.paused) return narr.pos;
+    return srcStart + Math.max(0, AC.currentTime - srcAnchor) * narr.rate;
   }
 
   /* 절 목록 → 재생 구간 (보기 모드에 맞춰 한글 → 영어 순서) */
@@ -1385,7 +1405,8 @@
     var order = state.view === 'ko' ? ['ko'] : state.view === 'en' ? ['en'] : ['ko', 'en'];
     var out = [];
     order.forEach(function (lang) {
-      var t = m[lang];
+      var key = lang === 'ko' ? koIndexKey(m) : 'en';
+      var t = m[key];
       if (!t || !t.v || !t.v.length) return;
       t.v.forEach(function (row, k) {
         out.push({
@@ -1397,7 +1418,10 @@
         });
       });
     });
-    if (!out.length) return null;
+    if (out.length !== order.reduce(function (n, l) {
+      var key = l === 'ko' ? koIndexKey(m) : 'en';
+      return n + ((m[key] && m[key].v) ? m[key].v.length : 0);
+    }, 0)) return null;   // 한쪽 언어 파일이 없으면 기기 음성으로
     if (order.length > 1) out.sort(function (a, b) { return a.v - b.v || (a.lang === 'ko' ? -1 : 1); });
     return out;
   }
@@ -1415,13 +1439,16 @@
     if (!narr.playing && !narr.paused) return '';
     var s = narr.paused ? (narr.curV + '절에서 멈춤') : (narr.curV + '절 듣는 중');
     if (narr.mode === 'tts') s += ' · 기기 음성';
+    else if (narr.loading) s = narr.curV + '절 준비 중';
     return s;
   }
 
   function narrStatusFull() {
     if (narr.paused) return narr.curV + '절에서 멈췄어요';
     if (!narr.playing) return '';
-    return narr.curV + '절을 읽는 중' + (narr.mode === 'tts' ? ' · 기기 음성' : '');
+    if (narr.mode === 'tts') return narr.curV + '절을 읽는 중 · 기기 음성';
+    if (narr.loading) return '낭독을 준비하는 중…';
+    return narr.curV + '절을 읽는 중 · ' + (VOICE_NAME[narr.voice] || '인준');
   }
 
   function updateNarrUI() {
@@ -1462,6 +1489,15 @@
     var mstat = $('#mpStat');
     if (mstat) mstat.textContent = active ? narrStatText() : '';
     updateMiniProgress();
+    updateVoiceUI();
+  }
+
+  function updateVoiceUI() {
+    $$('#narrVoice button').forEach(function (b) {
+      var on = b.dataset.voice === narr.voice;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
 
   function updateMiniProgress() {
@@ -1473,7 +1509,7 @@
       for (var k = 0; k < narr.i && k < narr.segs.length; k++) done += narr.segs[k].len;
       var seg = narr.seg;
       var cur = 0;
-      if (seg) cur = Math.max(0, Math.min(seg.end - seg.start, (narr.pos || seg.start) - seg.start));
+      if (seg) cur = Math.max(0, Math.min(seg.end - seg.start, (nowPos() || seg.start) - seg.start));
       pct = ((done + cur) / narr.total) * 100;
     } else if (narr.items.length) {
       pct = ((Math.max(0, narr.i) + 0.35) / narr.items.length) * 100;
@@ -1490,48 +1526,73 @@
   }
   function narrTimerStop() { clearInterval(narr.timer); narr.timer = null; }
 
-  /* 오디오 재생 위치(초) → 지금 읽는 절. 누적 상태에 기대지 않고 매번 위치에서 계산한다. */
+  /* 재생 위치(초) → 지금 읽는 절. 누적 상태에 기대지 않고 매번 위치에서 계산한다. */
   function narrTick() {
     if (!narr.playing || narr.mode !== 'audio' || !narr.seg) return;
+    if (narr.loading || !AC || AC.state !== 'running') return;
     var seg = narr.seg;
-    var a = narr.els[seg.lang];
-    if (!a || a.paused) return;
-    var pos = narrPos(a);
+    var pos = srcStart + Math.max(0, AC.currentTime - srcAnchor) * narr.rate;
     narr.pos = pos;
     if (pos < seg.end - 0.03) return;
-    var startI = narr.i, moved = false;
-    while (true) {
+    var startI = narr.i;
+    while (narr.i + 1 < narr.segs.length) {
       var nxt = narr.segs[narr.i + 1];
-      if (!nxt || nxt.lang !== seg.lang || nxt.start > pos + 0.03) break;
+      if (nxt.lang !== seg.lang || nxt.start > pos + 0.03) break;
       narr.i++;
-      narr.seg = seg = nxt;
+      seg = narr.seg = nxt;
       narr.curV = nxt.v;
-      moved = true;
       if (narr.i - startI > 60) break;
     }
-    if (moved) {
-      /* 같은 파일 안에서 이어 읽는 중 — 표시만 다음 절로 넘긴다 */
-      narrHighlight(narr.curV);
-      updateNarrUI();
-      return;
+    if (narr.i !== startI) {
+      if (!narr.segs[narr.i + 1] || narr.segs[narr.i + 1].lang === seg.lang) {
+        /* 같은 파일 안에서 이어 읽는 중 — 표시만 다음 절로 넘긴다 */
+        narrHighlight(narr.curV);
+        updateNarrUI();
+        return;
+      }
     }
+    var nx = narr.segs[narr.i + 1];
+    if (!nx) { narrFinished(); return; }
     narrPlay(narr.i + 1);
   }
 
-  /* 다음에 읽을 언어 파일을 미리 그 위치로 옮겨 두어 전환 순간을 줄인다 */
-  function narrPrepare(i) {
-    var seg = narr.segs[i];
-    if (!seg || !narr.playing) return;
-    var a = narrEl(seg.lang);
-    if (a.getAttribute('data-src') !== seg.src) {
-      a.setAttribute('data-src', seg.src);
-      a.src = seg.src;
-      try { a.load(); } catch (e) {}
-    }
-    var t = a.currentTime || 0;
-    if (!a.seeking && Math.abs(t - seg.start) > 0.4) {
-      try { a.currentTime = seg.start; } catch (e) {}
-    }
+  /* 소스 하나를 만들어 offset(초)부터 재생한다 */
+  function wSwitch(seg, offset) {
+    var my = ++narr.token;
+    narr.loading = true;
+    updateNarrUI();
+    bufferFor(seg.src).then(function (buf) {
+      if (my !== narr.token || !narr.playing) return;
+      narr.loading = false;
+      stopSource();
+      if (AC.state === 'suspended' && !narr.paused) {
+        try { var rp = AC.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {}
+      }
+      var off = Math.max(0, Math.min(offset, (buf.duration || 1) - 0.06));
+      var s = AC.createBufferSource();
+      s.buffer = buf;
+      s.playbackRate.value = narr.rate;
+      s.connect(AC.destination);
+      s.onended = function () {
+        if (my !== narr.token || !narr.playing || narr.paused) return;
+        narrTick();
+      };
+      s.start(0, off);
+      srcNode = s;
+      srcStart = off;
+      srcAnchor = AC.currentTime;
+      narr.pos = off;
+      narrTick();
+      updateMiniProgress();
+      updateNarrUI();
+    }).catch(function (e) {
+      if (my !== narr.token) return;
+      narr.loading = false;
+      var v = seg.v;
+      narrStop(true);
+      if (window.__DB_AUDIO_FALLBACK !== String(e)) window.__DB_AUDIO_FALLBACK = String(e);
+      ttsStart(v);
+    });
   }
 
   function narrPlay(i) {
@@ -1543,109 +1604,15 @@
     narr.curV = seg.v;
     narr.pos = seg.start;
     narrHighlight(seg.v);
-    updateNarrUI();
     narrTimerStart();
-    var a = narrEl(seg.lang);
-    var other = narrEl(seg.lang === 'ko' ? 'en' : 'ko');
-    try { other.pause(); } catch (e) {}
-    var my = ++narr.token;
-    /* audioStart 가 손가락이 닿은 순간에 이미 재생을 시작했으면 그대로 둔다.
-       (다시 pause() → play() 하면 아이폰에서 제스처 권한이 끊겨 무음이 된다.) */
-    if (narr.kick && narr.kick.el === a) {
-      narr.kick = null;
-      a.muted = false;
-      a.playbackRate = narr.rate;
-      posReset(a.currentTime || seg.start);
-      narr.pos = a.currentTime || seg.start;
-      (function prepareNext() {
-        var nxt = narr.segs[i + 1];
-        if (nxt && nxt.lang !== seg.lang) narrPrepare(i + 1);
-      })();
-      return;
-    }
-    var started = false;
-    function doPlay() {
-      if (started || my !== narr.token || !narr.playing) return;
-      started = true;
-      posReset(a.currentTime || seg.start);
-      narr.pos = a.currentTime || seg.start;
-      a.playbackRate = narr.rate;
-      var pr = a.play();
-      if (pr && pr.then) {
-        pr.then(function () {
-          if (my === narr.token && narr.playing && a.muted) a.muted = false;
-        }).catch(function (err) {
-          if (my !== narr.token) return;
-          if (err && err.name === 'NotAllowedError') {
-            narrStop(true);
-            toast('소리가 막혔어요. ▶ 말씀 듣기를 한 번 더 눌러 주세요.');
-            return;
-          }
-          ttsStart(seg.v);
-        });
-      } else if (a.muted) a.muted = false;
-    }
-    /* 파일을 받아 오는 중(seek 중·데이터 부족)이면 재생을 미룬다.
-       아이폰은 이 상태에서 play() 를 부르면 소리가 영영 시작하지 않는다. */
-    var tries = 0;
-    function startIt() {
-      if (my !== narr.token || !narr.playing) return;
-      if ((a.seeking || a.readyState < 2) && tries++ < 3) {
-        var again = function () {
-          a.removeEventListener('seeked', again);
-          a.removeEventListener('canplay', again);
-          clearTimeout(tm);
-          startIt();
-        };
-        var tm = setTimeout(again, 3000);
-        a.addEventListener('seeked', again);
-        a.addEventListener('canplay', again);
-        return;
-      }
-      doPlay();
-    }
-    function go() {
-      if (my !== narr.token || !narr.playing) return;
-      try { a.pause(); } catch (e) {}
-      var t = a.currentTime || 0;
-      var needSeek = (Math.abs(t - seg.start) > 0.20) || (t > seg.end - 0.08);
-      a.playbackRate = narr.rate;
-      if (!needSeek) { startIt(); return; }
-      /* 아이폰은 재생 중이 아닐 때 currentTime 대입을 미뤄 두는 경우가 있어
-         seeked 를 기다린 뒤 재생을 시작한다(오지 않으면 0.7초 뒤 그냥 시작). */
-      var doneSeek = false;
-      var afterSeek = function () {
-        if (doneSeek) return;
-        doneSeek = true;
-        a.removeEventListener('seeked', afterSeek);
-        startIt();
-      };
-      a.addEventListener('seeked', afterSeek);
-      try { a.currentTime = seg.start; } catch (e) { afterSeek(); return; }
-      setTimeout(afterSeek, 700);
-    }
-    /* 다음 절이 다른 언어 파일이면(한영 교차) 미리 그 위치로 옮겨 두어
-       전환 순간에 기다리지 않게 한다. */
-    (function prepareNext() {
-      var nxt = narr.segs[i + 1];
-      if (!nxt || nxt.lang === seg.lang) return;
-      narrPrepare(i + 1);
-    })();
-    if (a.getAttribute('data-src') === seg.src && a.readyState >= 1) { go(); return; }
-    a.setAttribute('data-src', seg.src);
-    a.src = seg.src;
-    var once = function () { a.removeEventListener('loadedmetadata', once); go(); };
-    a.addEventListener('loadedmetadata', once);
-    a.load();
-    setTimeout(function () {
-      if (my !== narr.token) return;
-      a.removeEventListener('loadedmetadata', once);
-      if (a.readyState < 1) go();
-    }, 4500);
+    updateNarrUI();
+    wSwitch(seg, seg.start);
   }
 
-  function audioStart(fromV) {    var segs = narrSegsFor();
+  function audioStart(fromV) {
+    var segs = narrSegsFor();
     if (!segs) return false;
+    if (!acUnlock()) return false;      // 손가락이 닿은 제스처 안에서 잠금 해제
     narrStop(true);
     var at = 0;
     if (fromV) {
@@ -1658,57 +1625,9 @@
       s.len = Math.max(0.2, s.end - s.start);
       narr.total += s.len;
     });
-    /* 두 언어 파일을 미리 받아 두어 절마다 끊김이 없게 한다 */
-    ['ko', 'en'].forEach(function (lang) {
-      var src = null;
-      for (var k = 0; k < segs.length; k++) if (segs[k].lang === lang) { src = segs[k].src; break; }
-      if (!src) return;
-      var a = narrEl(lang);
-      if (a.getAttribute('data-src') !== src) {
-        a.setAttribute('data-src', src);
-        a.src = src;
-        try { a.load(); } catch (e) {}
-      }
-    });
-    /* 아이폰·카톡 인앱 브라우저: 첫 재생은 손가락이 닿은 순간(이 함수가 불린 같은 호출 안)에
-       play() 를 불러야 소리가 난다. 예전처럼 무음으로 깨운 뒤 나중에 소리를 켜는 방식은
-       iOS 에서 무음인 채로 남는 경우가 있어, 곧바로 소리를 켜고 재생을 시작한다. */
-    var first = segs[at] || segs[0];
-    if (first) {
-      var a0 = narrEl(first.lang);
-      a0.muted = false;
-      try { a0.currentTime = first.start; } catch (e) {}
-      var pr0 = null;
-      try { pr0 = a0.play(); } catch (e) {}
-      if (pr0 && pr0.then) {
-        pr0.catch(function (err) {
-          if (!narr.playing) return;
-          narrStop(true);
-          toast(err && err.name === 'NotAllowedError'
-            ? '소리가 막혔어요. ▶ 말씀 듣기를 한 번 더 눌러 주세요.'
-            : '낭독 소리를 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
-        });
-      }
-      narr.kick = { el: a0 };
-      /* 한영 교차에서 두 번째 언어도 같은 제스처 안에서 깨워 둔다 */
-      var o0 = narrEl(first.lang === 'ko' ? 'en' : 'ko');
-      var oSeg = null;
-      for (var q = 0; q < segs.length; q++) {
-        if (segs[q].lang !== first.lang) { oSeg = segs[q]; break; }
-      }
-      if (oSeg && o0.getAttribute('data-src') === oSeg.src) {
-        o0.muted = false;
-        try {
-          var pb = o0.play();
-          if (pb && pb.catch) pb.catch(function () {});
-        } catch (e) {}
-        try { o0.pause(); } catch (e) {}
-      }
-    }
     narr.playing = true;
     narr.paused = false;
-    narr.pos = 0;
-    posReset(null);
+    narr.pos = segs[at] ? segs[at].start : 0;
     narrPlay(at);
     return true;
   }
@@ -1728,9 +1647,8 @@
     narr.playing = false;
     narr.paused = true;
     narrTimerStop();
-    if (narr.mode === 'audio' && narr.seg) {
-      var a = narr.els[narr.seg.lang];
-      if (a) { try { a.pause(); } catch (e) {} }
+    if (narr.mode === 'audio') {
+      if (AC) { try { var r = AC.suspend(); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
     } else {
       narr.token++;
       try { speechSynthesis.cancel(); } catch (e) {}
@@ -1742,16 +1660,11 @@
     if (!narr.paused) return;
     narr.paused = false;
     narr.playing = true;
-    if (narr.mode === 'audio' && narr.seg) {
-      var a = narrEl(narr.seg.lang);
-      a.playbackRate = narr.rate;
-      posReset(a.currentTime || narr.seg.start);
-      var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () {
-        narr.playing = false; narr.paused = false; updateNarrUI();
-        toast('소리가 막혔어요. ▶ 말씀 듣기를 한 번 더 눌러 주세요.');
-      });
+    if (narr.mode === 'audio') {
+      if (!AC) { narrStart(narr.curV || 0); return; }
+      try { var r = AC.resume(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
       narrTimerStart();
+      if (!srcNode && narr.seg) wSwitch(narr.seg, narr.seg.start);
     } else {
       narr.token++;
       ttsSay(narr.i >= 0 ? narr.i : 0);
@@ -1769,16 +1682,16 @@
     narr.token++;
     narr.playing = false;
     narr.paused = false;
+    narr.loading = false;
     narr.i = -1;
     narr.seg = null;
     narr.pos = 0;
-    narr.kick = null;
     narr.items = [];
-    posReset(null);
+    stopSource();
+    if (AC && AC.state === 'suspended' && !quiet) {
+      try { var r = AC.resume(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+    }
     narrTimerStop();
-    Object.keys(narr.els).forEach(function (k) {
-      try { narr.els[k].pause(); narr.els[k].muted = false; } catch (e) {}
-    });
     try { speechSynthesis.cancel(); } catch (e) {}
     $$('#reader .verse.narr-cur').forEach(function (el) { el.classList.remove('narr-cur'); });
     updateNarrUI();
@@ -1791,8 +1704,7 @@
     narr.i = -1;
     narr.seg = null;
     narr.pos = 0;
-    narr.kick = null;
-    posReset(null);
+    stopSource();
     narrTimerStop();
     $$('#reader .verse.narr-cur').forEach(function (el) { el.classList.remove('narr-cur'); });
     updateNarrUI();
@@ -1800,12 +1712,20 @@
   }
 
   function narrSetRate(r) {
+    if (!r) return;
+    if (narr.mode === 'audio' && narr.playing) {
+      /* 배속을 바꾸기 전 위치를 고정해 두어야 화면·소리가 튀지 않는다 */
+      var p = nowPos();
+      srcStart = p;
+      srcAnchor = AC ? AC.currentTime : 0;
+      narr.pos = p;
+    }
     narr.rate = r;
     LS.set(KEY + 'narrRate', r);
     $$('#narrRate button').forEach(function (b) {
       b.classList.toggle('on', +b.dataset.rate === r);
     });
-    Object.keys(narr.els).forEach(function (k) { try { narr.els[k].playbackRate = r; } catch (e) {} });
+    if (srcNode) { try { srcNode.playbackRate.value = r; } catch (e) {} }
     if (narr.mode === 'tts' && narr.playing) {
       narr.token++;
       try { speechSynthesis.cancel(); } catch (e) {}
@@ -1815,8 +1735,27 @@
 
   narr.rate = (function () {
     var r = +LS.get(KEY + 'narrRate', 1);
-    return (r === 0.8 || r === 1 || r === 1.2) ? r : 1;
+    return [0.75, 0.9, 1, 1.15, 1.3, 1.5].indexOf(r) >= 0 ? r : 1;
   })();
+
+  narr.voice = (function () {
+    var v = LS.get(KEY + 'narrVoice', 'injun');
+    return VOICE_KEY[v] ? v : 'injun';
+  })();
+
+  function narrSetVoice(name) {
+    if (!VOICE_KEY[name]) return;
+    var active = narr.playing || narr.paused;
+    var at = narr.curV || 0;
+    narr.voice = name;
+    LS.set(KEY + 'narrVoice', name);
+    updateVoiceUI();
+    if (active) {
+      narrStop(true);
+      narrStart(at);
+      toast(VOICE_NAME[name] + ' 목소리로 바꿨어요');
+    }
+  }
 
   /* ---------------- 기기 음성(Web Speech) 대체 낭독 ---------------- */
   var narrVoiceCache = {};
@@ -1949,7 +1888,7 @@
 
   window.addEventListener('pagehide', function () {
     try { speechSynthesis.cancel(); } catch (e) {}
-    Object.keys(narr.els).forEach(function (k) { try { narr.els[k].pause(); } catch (e) {} });
+    try { if (narr.playing || narr.paused) narrStop(true); } catch (e) {}
   });
 
   var speakVoice = null;
@@ -1981,6 +1920,244 @@
       if (v) u.voice = v;
       speechSynthesis.speak(u);
     } catch (e) { toast('발음을 재생하지 못했어요'); }
+  }
+
+
+  /* ============================================================
+     문맥 속 표현 · 성경적 의미 · 절별 문법
+     · phrases.js / semantics.js / grammar.js 데이터를 단어 시트와
+       문법 시트에 붙인다. 데이터가 없어도 화면은 그대로 동작한다.
+     ============================================================ */
+  var PHRASES = window.DBPHRASES || [];
+  var SEM = window.DBSEM || {};
+  var GRAM = window.DBGRAM || {};
+  var PHRASE_IDX = null;
+
+  function normWord(s) {
+    return String(s || '').toLowerCase().replace(/[\u2019]/g, "'").replace(/^[^a-z']+|[^a-z']+$/g, '');
+  }
+
+  function phraseIndex() {
+    if (PHRASE_IDX) return PHRASE_IDX;
+    var idx = {};
+    PHRASES.forEach(function (p) {
+      var forms = (p.alt && p.alt.length) ? p.alt : [p.k];
+      forms.forEach(function (a) {
+        var t = String(a).toLowerCase().replace(/[^a-z' ]+/g, ' ').split(/\s+/).filter(Boolean);
+        if (t.length < 2) return;
+        (idx[t[0]] = idx[t[0]] || []).push({ p: p, t: t });
+      });
+    });
+    PHRASE_IDX = idx;
+    return idx;
+  }
+
+  function verseWords(text) {
+    return String(text || '').toLowerCase().replace(/\u2019/g, "'").match(/[a-z']+/g) || [];
+  }
+
+  /* 한 절에서 찾은 표현들 [{p, s, e, text}] — s/e 는 단어 순번 */
+  function phraseHits(text) {
+    var w = verseWords(text);
+    var idx = phraseIndex();
+    var out = [];
+    for (var i = 0; i < w.length; i++) {
+      var cands = idx[w[i]];
+      if (!cands) continue;
+      for (var c = 0; c < cands.length; c++) {
+        var t = cands[c].t;
+        if (i + t.length > w.length) continue;
+        var ok = true;
+        for (var k = 0; k < t.length; k++) if (w[i + k] !== t[k]) { ok = false; break; }
+        if (!ok) continue;
+        var dup = false;
+        for (var q = 0; q < out.length; q++) {
+          if (out[q].p === cands[c].p && out[q].s === i) { dup = true; break; }
+        }
+        if (!dup) out.push({ p: cands[c].p, s: i, e: i + t.length, text: w.slice(i, i + t.length).join(' ') });
+      }
+    }
+    out.sort(function (a, b) { return (b.e - b.s) - (a.e - a.s) || a.s - b.s; });
+    return out;
+  }
+
+  function verseRow(v) {
+    var p = state.passage;
+    if (!p || !p.verses) return null;
+    for (var i = 0; i < p.verses.length; i++) if (p.verses[i][0] === v) return p.verses[i];
+    return null;
+  }
+
+  function lintSentence(text, s, e) {
+    var words = String(text || '').split(/(\s+)/);
+    var wi = -1, out = '';
+    words.forEach(function (part) {
+      if (/^\s+$/.test(part)) { out += part; return; }
+      wi++;
+      if (wi === s) out += '<b>'; else if (wi === e) out += '</b>';
+      out += esc(part);
+    });
+    if (wi < e) out += '</b>';
+    return out;
+  }
+
+  var lastHits = [], lastVerseText = '', lastVerseNo = 0;
+
+  function phraseBlockHtml(hit, hits) {
+    var p = hit.p;
+    var h = '';
+    h += '<div class="pb-head">🧩 이 문장에서의 표현</div>';
+    h += '<div><span class="pb-key">' + esc(hit.text || p.k) + '</span><span class="pb-pos">' + esc(p.pos || '구문') + '</span></div>';
+    if (p.gl) h += '<span class="pb-gl">' + esc(p.gl) + '</span>';
+    if (p.g) h += '<div class="pb-g">' + esc(p.g) + '</div>';
+    if (p.tip) h += '<div class="pb-tip">' + esc(p.tip) + '</div>';
+    if (lastVerseText) h += '<div class="pb-sent">본문 · ' + lintSentence(lastVerseText, hit.s, hit.e) + '</div>';
+    h += '<div class="phrase-others">';
+    hits.forEach(function (x, i) {
+      if (x === hit || i > 5) return;
+      h += '<button type="button" class="po-chip" data-ph="' + i + '">' + esc(x.p.k) + '</button>';
+    });
+    h += '<button type="button" class="po-chip" data-gram="' + lastVerseNo + '">🔤 이 절 문법 풀이</button>';
+    h += '</div>';
+    return h;
+  }
+
+  function noPhraseHtml(hits) {
+    var h = '<div class="pb-head">🧩 이 절의 표현</div>';
+    h += '<div class="pb-g">이 절에 나오는 숙어·구문을 눌러 뜻과 문법 쓰임을 볼 수 있어요.</div>';
+    h += '<div class="phrase-others">';
+    hits.slice(0, 6).forEach(function (x, i) {
+      h += '<button type="button" class="po-chip" data-ph="' + i + '">' + esc(x.p.k) + '</button>';
+    });
+    h += '<button type="button" class="po-chip" data-gram="' + lastVerseNo + '">🔤 이 절 문법 풀이</button>';
+    h += '</div>';
+    return h;
+  }
+
+  function semFor(text, v) {
+    var low = normWord(text);
+    if (!low) return null;
+    var cands = [low];
+    var info = null;
+    try { info = lookup(text); } catch (e) {}
+    if (info && info.head) cands.push(normWord(info.head));
+    lemmaCands(low).forEach(function (c) { cands.push(c); });
+    for (var i = 0; i < cands.length; i++) {
+      var e = SEM[cands[i]];
+      if (e) return { word: cands[i], e: e };
+    }
+    return null;
+  }
+
+  function renderWordStudy(key) {
+    var parts = String(key || '').split(':');
+    if (parts.length < 2) return;
+    var xy = parts[1].split('-');
+    var v = +xy[0], wi = +xy[1];
+    var row = verseRow(v);
+    lastVerseNo = v;
+    lastVerseText = row ? String(row[1] || '') : '';
+    var hits = lastVerseText ? phraseHits(lastVerseText) : [];
+    lastHits = hits;
+    var mine = hits.filter(function (h) { return wi >= h.s && wi < h.e; });
+    var box = $('#wPhrase');
+    if (box) {
+      if (mine.length) { box.hidden = false; box.innerHTML = phraseBlockHtml(mine[0], hits); box.dataset.hit = '0'; }
+      else if (hits.length) { box.hidden = false; box.innerHTML = noPhraseHtml(hits); }
+      else { box.hidden = true; box.innerHTML = ''; }
+    }
+
+    var sem = semFor((state.units[key] || {}).text, v);
+    var sb = $('#wSem');
+    if (!sb) return;
+    if (!sem) { sb.hidden = true; sb.innerHTML = ''; return; }
+    var e = sem.e, pid = state.passage && state.passage.id;
+    var here = '';
+    if (e.v) here = e.v[pid + ':' + v] || '';
+    if (!here && e.here) here = e.here[pid] || e.here[pid + ':' + v] || '';
+    var html = '<div class="sb-head">📖 성경적 의미</div>';
+    html += '<div class="sb-ko">' + esc(e.ko || sem.word) + '</div>';
+    html += '<div>' + esc(e.s || '') + '</div>';
+    if (here) html += '<div class="sb-here"><b>이 장에서는</b> ' + esc(here) + '</div>';
+    sb.innerHTML = html;
+    sb.hidden = false;
+  }
+
+  function autoChunks(text) {
+    var s = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!s) return [];
+    var toks = s.split(' ');
+    var out = [], cur = [];
+    var CONJ = /^(and|but|for|yet|so|or|because|when|while|if|though|although|since|until|as|that|who|which|where|nor)$/i;
+    for (var i = 0; i < toks.length; i++) {
+      var w = toks[i];
+      if (cur.length && /^[,;:.!?]+$/.test(w)) { cur.push(w); out.push(cur.join(' ')); cur = []; continue; }
+      if (cur.length > 3 && CONJ.test(w)) { out.push(cur.join(' ')); cur = [w]; continue; }
+      cur.push(w);
+      if (cur.length && /[,;:.!?]$/.test(w) && cur.join(' ').split(' ').length > 2) { out.push(cur.join(' ')); cur = []; }
+    }
+    if (cur.length) out.push(cur.join(' '));
+    return out.filter(function (x) { return x.replace(/[^A-Za-z]/g, '').length > 1; });
+  }
+
+  function gramPhrasesHtml(v) {
+    var row = verseRow(v);
+    var text = row ? String(row[1] || '') : '';
+    var hits = text ? phraseHits(text) : [];
+    if (!hits.length) return '';
+    var h = '<div class="gram-sec"><h4>🧩 이 절의 표현</h4>';
+    hits.slice(0, 4).forEach(function (x) {
+      h += '<div class="gram-phrase"><b>' + esc(x.text) + '</b><span>' + esc(x.p.gl || '') + '</span></div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function openGram(v) {
+    var p = state.passage;
+    if (!p) return;
+    var row = verseRow(v);
+    if (!row) return;
+    var g = (GRAM[p.id] && GRAM[p.id][v]) || null;
+    var html = '';
+    html += '<div class="gram-verse">';
+    if (row[2]) html += '<div class="gv-ko">' + esc(row[2]) + '</div>';
+    html += '<div class="gv-en">' + esc(row[1] || '') + '</div></div>';
+
+    var chap = GRAM[p.id] && GRAM[p.id]._c;
+    if (chap && chap.frame) {
+      html += '<div class="gram-sec"><h4>📖 이 장의 문법 개요</h4><div class="gram-frame">' + esc(chap.frame) + '</div></div>';
+    }
+
+    if (g && g.c && g.c.length) {
+      html += '<div class="gram-sec"><h4>🔗 끊어 읽기</h4><ol class="gram-chunks">';
+      g.c.forEach(function (c) {
+        html += '<li><span><span class="gc-en">' + esc(c[0]) + '</span>' + (c[1] ? '<span class="gc-ko">' + esc(c[1]) + '</span>' : '') + '</span></li>';
+      });
+      html += '</ol></div>';
+      if (g.f) html += '<div class="gram-sec"><h4>🧱 주어 · 동사 뼈대</h4><div class="gram-frame">' + esc(g.f) + '</div></div>';
+      if (g.n && g.n.length) {
+        html += '<div class="gram-sec"><h4>📌 문법 포인트</h4><ul class="gram-notes">';
+        g.n.forEach(function (n) { html += '<li>' + n.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>'; });
+        html += '</ul></div>';
+      }
+    } else {
+      var ch = autoChunks(row[1]);
+      if (ch.length) {
+        html += '<div class="gram-sec"><h4>🔗 끊어 읽기 <small style="font-weight:400;color:#8a826e">(자동)</small></h4><ol class="gram-chunks">';
+        ch.forEach(function (c) {
+          html += '<li><span><span class="gc-en">' + esc(c) + '</span></span></li>';
+        });
+        html += '</ol></div>';
+      }
+      html += '<div class="gram-sec"><div class="gram-auto-note">이 절의 정밀 문법 해설은 주요 절부터 차례로 채우고 있어요. 지금은 문장을 끊어 읽고, 이 절에 나오는 표현과 단어의 성경적 의미를 함께 보실 수 있습니다. 단어를 누르면 🧩 이 문장에서의 표현과 📖 성경적 의미가 떠요.</div></div>';
+    }
+    html += gramPhrasesHtml(v);
+    var body = $('#gramBody');
+    if (body) body.innerHTML = html;
+    var sub = $('#gramSub');
+    if (sub) sub.textContent = (p.refKo || '') + ' ' + v + '절';
+    openSheet('gramSheet');
   }
 
   var currentWordKey = null;
@@ -2016,6 +2193,7 @@
     mapRow.hidden = !u.placeId;
 
     buildWordMarks(key);
+    renderWordStudy(key);
     openSheet('wordSheet');
   }
 
@@ -3351,6 +3529,27 @@
         b.addEventListener('click', function () { narrSetRate(+b.dataset.rate); });
       });
     }
+    var nVoice = $('#narrVoice');
+    if (nVoice) {
+      $$('button[data-voice]', nVoice).forEach(function (b) {
+        b.addEventListener('click', function () { narrSetVoice(b.dataset.voice); });
+      });
+      updateVoiceUI();
+    }
+
+    /* 단어 시트 안의 표현 칩 · 문법 풀이 */
+    var phBox = $('#wPhrase');
+    if (phBox) {
+      phBox.addEventListener('click', function (e) {
+        var gb = e.target.closest('[data-gram]');
+        if (gb) { openGram(+gb.dataset.gram); return; }
+        var chip = e.target.closest('[data-ph]');
+        if (!chip) return;
+        var hit = lastHits[+chip.dataset.ph];
+        if (!hit) return;
+        phBox.innerHTML = phraseBlockHtml(hit, lastHits);
+      });
+    }
 
     /* 도구 */
     $('#toolsScroll').addEventListener('click', function (e) {
@@ -3397,6 +3596,8 @@
         loadChapter(state.passage.bookNr, state.passage.chapter + (+nav.dataset.chnav), null);
         return;
       }
+      var gramBtn = e.target.closest('.vgram');
+      if (gramBtn) { openGram(+gramBtn.dataset.v); return; }
       var cardBtn = e.target.closest('.vcard');
       if (cardBtn) { openVerseCard(+cardBtn.dataset.v); return; }
       var pl = e.target.closest('.pl');

@@ -947,3 +947,87 @@ body.inking .reader.bible-page .verse{transition:none}
   .mp-v{font-size:10px}
   .study-date{font-size:11px;padding:3px 9px}
 }
+
+/* ---------- 낭독 목소리 · 세밀 배속 (2026-12-07) ---------- */
+.narr-row2{margin-top:5px;gap:8px 10px}
+.nvoice{display:inline-flex;align-items:center;gap:1px;background:rgba(217,203,174,.4);border-radius:999px;padding:2px 3px}
+.nvoice .nv-label{font-size:10px;color:#7a715f;padding:0 6px 0 7px;letter-spacing:.2px}
+.nvoice button{
+  border:0;background:none;font-size:10.5px;color:#6b6350;
+  padding:3px 9px;border-radius:999px;line-height:1.3;
+}
+.nvoice button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(70,58,34,.12)}
+.nrate button{padding:3px 5.5px;font-variant-numeric:tabular-nums}
+@media (max-width:370px){
+  .nrate button{padding:3px 4px;font-size:10px}
+  .nvoice .nv-label{display:none}
+}
+
+/* ---------- 단어 시트: 문맥 표현 · 성경적 의미 ---------- */
+.phrase-box{
+  margin:14px 0 0;padding:12px 14px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(200,226,172,.30),rgba(200,226,172,.14));
+  border:1px solid rgba(78,98,66,.28);border-left:3px solid var(--olive);
+  font-size:13px;line-height:1.7;color:#33443a;
+}
+.phrase-box .pb-head{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--olive);font-size:12px;margin-bottom:4px}
+.phrase-box .pb-key{font-family:var(--serif);font-size:17px;font-weight:700;color:#243139;letter-spacing:.1px}
+.phrase-box .pb-pos{font-size:10.5px;color:#6b6350;background:rgba(255,253,247,.7);border-radius:999px;padding:2px 7px;margin-left:2px}
+.phrase-box .pb-gl{display:block;font-size:14px;font-weight:600;color:#2b3a2f;margin:2px 0 6px}
+.phrase-box .pb-g{color:#3c4c40}
+.phrase-box .pb-tip{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(78,98,66,.25);font-size:12px;color:#5d6a5f}
+.phrase-box .pb-sent{margin-top:7px;font-family:var(--serif);font-size:12.5px;color:#5d6a5f;line-height:1.55}
+.phrase-box .pb-sent b{color:#243139;background:rgba(249,227,154,.6);border-radius:3px;padding:0 2px}
+.phrase-others{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap}
+.phrase-others .po-chip{border:1px solid rgba(78,98,66,.3);background:rgba(255,253,247,.75);color:#4e6242;border-radius:999px;padding:3px 9px;font-size:11px;line-height:1.3}
+.sem-box{
+  margin:14px 0 0;padding:13px 14px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(249,227,154,.26),rgba(176,139,87,.10));
+  border:1px solid rgba(176,139,87,.32);border-left:3px solid var(--gold);
+  font-size:13px;line-height:1.75;color:#5a4a32;
+}
+.sem-box .sb-head{display:flex;align-items:center;gap:6px;font-weight:700;color:#8a6a3d;font-size:12px;margin-bottom:5px}
+.sem-box .sb-ko{font-weight:700;color:#3a3223;font-size:14px}
+.sem-box .sb-here{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(176,139,87,.35);color:#4a3f2c}
+.sem-box .sb-here b{color:#8a6a3d}
+
+/* ---------- 절별 문법 버튼 · 문법 시트 ---------- */
+.vgram{
+  position:absolute;right:24px;top:5px;border:0;background:transparent;
+  font-size:9.5px;line-height:1;color:#8a6a3d;letter-spacing:-.2px;
+  padding:3px 4px;border-radius:7px;opacity:.38;
+  transition:opacity .15s,background .15s;
+}
+.vgram:hover,.vgram:focus-visible{opacity:.95;background:rgba(176,139,87,.14)}
+@media (hover:none){.vgram{opacity:.55}}
+.gram-body{padding-bottom:30px}
+.gram-verse{padding:10px 12px;border-radius:12px;background:rgba(217,203,174,.22);margin-bottom:14px}
+.gram-verse .gv-en{font-family:var(--serif);font-size:14.5px;line-height:1.7;color:#243139}
+.gram-verse .gv-ko{font-size:12.5px;line-height:1.7;color:#5d6a5f;margin-top:5px}
+.gram-sec{margin:16px 0 0}
+.gram-sec h4{font-size:12px;color:var(--olive);letter-spacing:.2px;margin:0 0 8px;display:flex;align-items:center;gap:5px}
+.gram-chunks{list-style:none;margin:0;padding:0;counter-reset:gc}
+.gram-chunks li{
+  display:grid;grid-template-columns:18px 1fr;gap:7px;
+  padding:6px 0;border-bottom:1px dashed rgba(217,203,174,.7);counter-increment:gc;
+}
+.gram-chunks li:last-child{border-bottom:0}
+.gram-chunks li::before{
+  content:counter(gc);font-size:10px;font-weight:700;color:#ad8a52;
+  background:rgba(249,227,154,.45);border-radius:999px;width:17px;height:17px;
+  display:grid;place-items:center;margin-top:1px;
+}
+.gram-chunks .gc-en{display:block;font-family:var(--serif);font-size:14.5px;line-height:1.55;color:#243139}
+.gram-chunks .gc-ko{display:block;font-size:11.5px;color:#6b6350;margin-top:1px}
+.gram-frame{
+  font-size:12.5px;line-height:1.7;color:#3c4c40;background:rgba(200,226,172,.22);
+  border-radius:10px;padding:9px 11px;
+}
+.gram-notes{margin:0;padding-left:16px}
+.gram-notes li{font-size:12.5px;line-height:1.75;color:#4a4436;margin-bottom:6px}
+.gram-notes b{color:#243139}
+.gram-auto-note{font-size:11.5px;color:#7a715f;background:rgba(217,203,174,.25);border-radius:9px;padding:8px 10px;line-height:1.6}
+.gram-empty{font-size:12.5px;color:#6b6350;line-height:1.7}
+.gram-phrase{margin-top:7px;padding:9px 11px;border-radius:10px;background:rgba(200,226,172,.18);border-left:2px solid var(--olive)}
+.gram-phrase b{font-family:var(--serif);font-size:13.5px;color:#243139}
+.gram-phrase span{display:block;font-size:11.5px;color:#5d6a5f;margin-top:2px}

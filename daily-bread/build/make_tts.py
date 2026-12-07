@@ -2,9 +2,10 @@
 """
 Daily Bread — 성경 낭독 오디오 생성기 (edge-tts / Azure 신경망 음성)
 
-  python3 build/make_tts.py                 # 내장 본문 전체 생성
+  python3 build/make_tts.py                 # 내장 본문 전체 생성(세 한국어 목소리 + 영어)
   python3 build/make_tts.py matthew-5       # 특정 본문만
   python3 build/make_tts.py --lang=en       # 영어만
+  python3 build/make_tts.py --voice=sunhi,hyunsu --skip-done   # 새 목소리만, 이미 된 장은 건너뜀
   python3 build/verify_tts.py               # 생성된 mp3 ↔ index.json 정합 검사
 
 결과
@@ -33,10 +34,16 @@ TMP = os.path.join(HERE, '.tts_tmp')
 SR = 24000                       # 최종 파일 샘플레이트(모노)
 BITRATE = '32k'
 
-# 한국어는 차분한 남성 성우(InJoon), 영어는 Jenny. 속도·음높이는 낭독용으로 살짝 낮춘다.
-VOICE = {'ko': 'ko-KR-InJoonNeural', 'en': 'en-US-JennyNeural'}
-RATE = {'ko': '+0%', 'en': '-4%'}
-PITCH = {'ko': '+0Hz', 'en': '-2Hz'}
+# 한국어 목소리 세 가지(인준·선희·현수)와 영어 Jenny. 속도·음높이는 낭독용으로 살짝 낮춘다.
+# index.json 키가 곧 언어+목소리 이름이다(ko-injun · ko-sunhi · ko-hyunsu · en).
+KO_VOICES = {'injun': 'ko-KR-InJoonNeural', 'sunhi': 'ko-KR-SunHiNeural',
+             'hyunsu': 'ko-KR-HyunsuMultilingualNeural'}
+VOICE = {'ko': 'ko-KR-InJoonNeural', 'ko-injun': 'ko-KR-InJoonNeural', 'en': 'en-US-JennyNeural'}
+VOICE.update({'ko-' + k: v for k, v in KO_VOICES.items()})
+RATE = {'en': '-4%'}
+RATE.update({k: '+0%' for k in VOICE if k.startswith('ko')})
+PITCH = {'en': '-2Hz'}
+PITCH.update({k: '+0Hz' for k in VOICE if k.startswith('ko')})
 
 LEAD = 0.30        # 파일 맨 앞 무음(디코더 지연 여유)
 LEAD_IN_CLIP = 0.04  # 절 클립 앞에 남기는 무음
@@ -162,10 +169,16 @@ async def build_passage(pid, p, langs, sem):
 async def main():
     import edge_tts  # noqa: F401
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    langs = ('ko', 'en')
+    all_langs = ['ko-injun', 'ko-sunhi', 'ko-hyunsu', 'en']
+    langs = tuple(all_langs)
+    skip_done = False
     for a in sys.argv[1:]:
         if a.startswith('--lang='):
-            langs = tuple(x for x in a.split('=', 1)[1].split(',') if x in ('ko', 'en'))
+            langs = tuple(x for x in a.split('=', 1)[1].split(',') if x in VOICE)
+        elif a.startswith('--voice='):
+            langs = tuple('ko-' + x for x in a.split('=', 1)[1].split(',') if ('ko-' + x) in VOICE)
+        elif a == '--skip-done':
+            skip_done = True
     data = load_passages()
     os.makedirs(OUT, exist_ok=True)
     idx_path = os.path.join(OUT, 'index.json')
@@ -173,7 +186,14 @@ async def main():
     sem = asyncio.Semaphore(6)
     ids = args or list(data.keys())
     for pid in ids:
-        ent = await build_passage(pid, data[pid], langs, sem)
+        ent = dict(index.get(pid) or {})
+        need = [l for l in langs if not (skip_done and ent.get(l) and
+                os.path.exists(os.path.join(OUT, ent[l]['src'])))]
+        if not need:
+            print('  %-18s 건너뜀 (이미 있음)' % pid, flush=True)
+            continue
+        made = await build_passage(pid, data[pid], need, sem)
+        ent.update(made)
         index[pid] = ent
         json.dump(index, open(idx_path, 'w', encoding='utf-8'),
                   ensure_ascii=False, separators=(',', ':'))

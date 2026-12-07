@@ -58,7 +58,7 @@ def check(idx, pid, lang):
         if not (-0.30 <= d <= 0.20):
             bad.append(('시작', v, st, round(onset, 2)))
     ok = not bad
-    print('%-18s %-2s dur=%7.2f  절=%2d  Δ(발화-기록) %.2f~%.2f  %s %s' % (
+    print('%-18s %-9s dur=%7.2f  절=%2d  Δ(발화-기록) %.2f~%.2f  %s %s' % (
         pid, lang, dur, len(e['v']), min(deltas), max(deltas),
         'OK' if ok else 'FAIL', bad[:5] if bad else ''))
     return len(bad)
@@ -69,9 +69,8 @@ def main():
     ids = [a for a in sys.argv[1:] if not a.startswith('--')] or list(idx)
     total = 0
     for pid in ids:
-        for lang in ('ko', 'en'):
-            if lang in idx.get(pid, {}):
-                total += check(idx, pid, lang)
+        for lang in idx.get(pid, {}):
+            total += check(idx, pid, lang)
     print('어긋난 절: %d' % total)
     return 1 if total else 0
 

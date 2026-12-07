@@ -8,7 +8,7 @@
 <title>Daily Bread · 프리셉트 귀납적 성경공부</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%234e6242'/%3E%3Cpath d='M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z' fill='%23f6f0e2'/%3E%3Cpath d='M20 14.7v14' stroke='%234e6242' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261207j">
+<link rel="stylesheet" href="css/style.css?v=20261207p">
 </head>
 <body>
 
@@ -58,11 +58,21 @@
       <button type="button" class="nbtn" id="btnNarrPause" disabled><span class="nb-ico" aria-hidden="true">⏸</span><span class="nb-tx">일시정지</span></button>
       <button type="button" class="nbtn" id="btnNarrStop" disabled><span class="nb-ico" aria-hidden="true">⏹</span><span class="nb-tx">정지</span></button>
       <span class="nstat" id="narrStat" aria-live="polite"></span>
-      <span class="nspacer"></span>
+    </div>
+    <div class="narr-row narr-row2">
+      <div class="nvoice" id="narrVoice" role="group" aria-label="낭독 목소리">
+        <span class="nv-label">목소리</span>
+        <button type="button" data-voice="injun" class="on" aria-pressed="true">인준</button>
+        <button type="button" data-voice="sunhi" aria-pressed="false">선희</button>
+        <button type="button" data-voice="hyunsu" aria-pressed="false">현수</button>
+      </div>
       <div class="nrate" id="narrRate" role="group" aria-label="낭독 속도">
-        <button type="button" data-rate="0.8">0.8x</button>
+        <button type="button" data-rate="0.75">0.75x</button>
+        <button type="button" data-rate="0.9">0.9x</button>
         <button type="button" data-rate="1" class="on">1.0x</button>
-        <button type="button" data-rate="1.2">1.2x</button>
+        <button type="button" data-rate="1.15">1.15x</button>
+        <button type="button" data-rate="1.3">1.3x</button>
+        <button type="button" data-rate="1.5">1.5x</button>
       </div>
     </div>
   </section>
@@ -146,8 +156,10 @@
       <h3 id="wWord">word</h3>
       <span id="wPos" class="pos"></span>
     </div>
+    <div id="wPhrase" class="phrase-box" hidden></div>
     <p id="wMean" class="w-mean"></p>
     <div id="wNote" class="note-box" hidden></div>
+    <div id="wSem" class="sem-box" hidden></div>
     <div class="speak-row">
       <button class="btn speak" id="btnSpeak">🔊 발음 듣기</button>
       <button class="btn speak" id="btnSpeakSlow">🐢 천천히</button>
@@ -187,6 +199,19 @@
       <div id="placeList" class="place-list"></div>
     </div>
   </div>
+</div>
+
+<!-- ================= 본문 선택 시트 ================= -->
+<div class="sheet sheet-tall" id="gramSheet" role="dialog" aria-modal="true" aria-labelledby="gramTitle">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title" id="gramTitle">문법 · 구문 풀이</div>
+      <div class="sheet-sub" id="gramSub"></div>
+    </div>
+    <button class="x" data-close-sheet aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body gram-body" id="gramBody"></div>
 </div>
 
 <!-- ================= 본문 선택 시트 ================= -->
@@ -269,7 +294,9 @@
     <div class="help-item"><span>6</span><div><b>📖 해석 가이드</b><p>본문 제목 아래 <b>시대·맥락 배지</b>, 묵상 노트의 <b>이 장의 해석 가이드</b>가 핵심 주제·대조와 반복·하나님의 모습·묵상 질문을 정리해 줍니다.</p></div></div>
     <div class="help-item"><span>7</span><div><b>🃏 말씀 카드</b><p>절 오른쪽 <b>🃏</b>를 누르면 그 절이 양피지 카드 이미지로 만들어져 저장·공유할 수 있어요.</p></div></div>
     <div class="help-item"><span>8</span><div><b>📝 묵상 노트 도크</b><p>화면 아래 <b>📝 묵상 노트</b> 바를 누르면 노트가 화면 아래에 고정됩니다. 위에서 말씀을 읽으며 아래에 바로 적을 수 있고, <b>① 관찰</b> 칸은 켜 둔 분석 칩과 내 마킹을 <b>✨ 하이라이트 정리 넣기</b>로 한 번에 정리해 줍니다.</p></div></div>
-    <div class="help-item"><span>9</span><div><b>▶ 말씀 듣기</b><p>제목 아래 <b>▶ 말씀 듣기</b>를 누르면 보기 모드에 맞춰 읽어 줍니다 — 한영 교차는 절마다 <b>한글 → 영어</b>, 영어만·한글만은 그 언어만 읽어요. 내장 본문은 <b>사람처럼 읽는 신경망 음성</b>으로 들려주고, <b>0.8x · 1.0x · 1.2x</b>로 속도를 바꿀 수 있어요. 읽는 절은 은은하게 표시되며 따라 내려가고, 낭독 중에 <b>절 번호</b>를 누르면 그 절부터 다시 들려드려요.</p></div></div>
+    <div class="help-item"><span>9</span><div><b>▶ 말씀 듣기</b><p>제목 아래 <b>▶ 말씀 듣기</b>를 누르면 보기 모드에 맞춰 읽어 줍니다 — 한영 교차는 절마다 <b>한글 → 영어</b>, 영어만·한글만은 그 언어만 읽어요. 내장 본문은 <b>사람처럼 읽는 신경망 음성</b>으로 들려줍니다. <b>인준 · 선희 · 현수</b> 세 목소리 중에서 고를 수 있고(고른 목소리는 기억됩니다), <b>0.75x ~ 1.5x</b>로 속도를 세밀하게 바꿀 수 있어요. 읽는 절은 은은하게 표시되며 따라 내려가고, 낭독 중에 <b>절 번호</b>를 누르면 그 절부터 다시 들려드려요.</p></div></div>
+    <div class="help-item"><span>12</span><div><b>🧩 문맥 표현과 📖 성경적 의미</b><p>영어 단어를 누르면 그 단어가 속한 <b>숙어·전치사구·구동사</b>(예: <b>subject to</b>, <b>poor in spirit</b>)의 뜻과 문법 쓰임이 일반 뜻보다 먼저 나옵니다. <b>땅·하늘·복</b> 같은 성경 핵심어는 <b>📖 성경적 의미</b> 카드가 함께 떠서 구약·신약의 배경과 이 장에서의 뜻을 보여 줍니다.</p></div></div>
+    <div class="help-item"><span>13</span><div><b>🔤 절별 문법 풀이</b><p>절 오른쪽 <b>문법</b>을 누르면 그 절의 <b>끊어 읽기 · 주어/동사 뼈대 · 문법 포인트</b>가 열립니다. 마태복음 5–6장과 각 장의 주요 절은 정밀 해설이, 나머지 절은 자동 끊어 읽기와 이 절의 표현이 들어 있습니다.</p></div></div>
     <div class="help-item"><span>10</span><div><b>🎧 오른쪽 아래 미니 낭독 버튼</b><p>낭독이 시작되면 화면 오른쪽 아래에 <b>작은 알약 모양 버튼</b>이 조용히 떠 있습니다. <b>2절</b>처럼 지금 읽는 절과 <b>⏸ · ⏹</b>만 담아 본문을 가리지 않아요. 본문을 아무리 아래로 스크롤해도 그 자리에 있고, 버튼 아래 얇은 선으로 어디까지 읽었는지 보여 줍니다.</p></div></div>
     <div class="help-item"><span>11</span><div><b>✏️ 필기</b><p>도구 줄의 <b>✏️ 필기</b>를 누르면 본문 위에 손글씨를 쓸 수 있어요. 애플펜슬·S펜은 필압까지 살아나고, 손가락으로도 밑줄·동그라미를 그릴 수 있습니다. <b>검정·파랑·빨강·형광노랑</b>과 굵기, 형광펜, 지우개, <b>↩ 되돌리기</b>, 전체 지우기를 골라 쓰고, 두 손가락으로 밀면 본문이 스크롤돼요. 필기를 끄면 글씨는 그대로 남고 단어 사전·지도는 다시 눌러집니다. 장과 보기 방식별로 이 기기에 자동 저장돼요.</p></div></div>
     <p class="tiny center">본문과 노트는 이 기기(브라우저)에 저장됩니다.</p>
@@ -363,14 +390,17 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/dict.js?v=20261207j"></script>
-<script src="js/books.js?v=20261207j"></script>
-<script src="js/bible-offline.js?v=20261207j"></script>
-<script src="js/places.js?v=20261207j"></script>
-<script src="js/lexicon.js?v=20261207j"></script>
-<script src="js/context.js?v=20261207j"></script>
-<script src="js/analysis.js?v=20261207j"></script>
+<script src="lib/dict.js?v=20261207p"></script>
+<script src="js/books.js?v=20261207p"></script>
+<script src="js/bible-offline.js?v=20261207p"></script>
+<script src="js/places.js?v=20261207p"></script>
+<script src="js/lexicon.js?v=20261207p"></script>
+<script src="js/context.js?v=20261207p"></script>
+<script src="js/analysis.js?v=20261207p"></script>
+<script src="js/phrases.js?v=20261207p"></script>
+<script src="js/semantics.js?v=20261207p"></script>
+<script src="js/grammar.js?v=20261207p"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/app.js?v=20261207j"></script>
+<script src="js/app.js?v=20261207p"></script>
 </body>
 </html>
