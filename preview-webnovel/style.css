@@ -109,7 +109,7 @@ main{ display:block; }
   font-family:'Hahmlet', serif;
   font-size:21px; font-weight:700; margin:0 0 2px; letter-spacing:-0.02em;
 }
-.sec-title p{ margin:0; font-size:12.8px; color:var(--ink-3); }
+.sec-title p{ margin:0; font-size:12.8px; color:var(--ink-3); word-break:keep-all; }
 .badge{
   font-size:11.5px; color:var(--accent);
   border:1px solid var(--line); border-radius:999px;
@@ -135,6 +135,7 @@ h3.mini em{ font-style:normal; font-weight:400; color:var(--ink-3); font-size:11
   display:flex; flex-wrap:wrap; gap:6px;
   min-width:0;
 }
+.chip{ white-space:nowrap; }
 .chip{
   font-family:inherit;
   font-size:13.5px; line-height:1.25;
@@ -187,7 +188,9 @@ h3.mini em{ font-style:normal; font-weight:400; color:var(--ink-3); font-size:11
 }
 .custom-place{ margin-top:10px; }
 
-.hint{ margin:8px 0 0; font-size:12px; color:var(--ink-3); }
+input, textarea{ min-width:0; }
+
+.hint{ margin:8px 0 0; font-size:12px; color:var(--ink-3); word-break:keep-all; }
 .hint.center{ text-align:center; }
 .summary{
   margin:12px 0 0; font-size:13px; color:var(--ink-2);
@@ -200,7 +203,7 @@ h3.mini em{ font-style:normal; font-weight:400; color:var(--ink-3); font-size:11
 .summary:empty{ display:none; }
 
 /* ── 장소 카드 ───────────────────────── */
-.placecards{ display:grid; gap:12px; margin-top:14px; }
+.placecards{ display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-top:14px; }
 .placecard{
   position:relative;
   background:var(--card);
@@ -226,7 +229,7 @@ h3.mini em{ font-style:normal; font-weight:400; color:var(--ink-3); font-size:11
   flex:0 0 auto; border:1px solid var(--line); background:transparent; color:var(--ink-3);
   border-radius:999px; width:26px; height:26px; font-size:12px; cursor:pointer;
 }
-.pc-line{ margin:0 0 6px; font-size:13px; color:var(--ink-2); }
+.pc-line{ margin:0 0 6px; font-size:13px; color:var(--ink-2); word-break:keep-all; }
 .pc-line b, .pc-rule b, .pc-fit b{
   display:inline-block; font-size:10.5px; font-weight:600; color:var(--accent);
   letter-spacing:.08em; margin-right:7px; vertical-align:1px;
@@ -245,7 +248,7 @@ h3.mini em{ font-style:normal; font-weight:400; color:var(--ink-3); font-size:11
 .pc-fit{ margin:10px 0 0; font-size:12.3px; color:var(--ink-3); }
 
 /* ── 인물 카드 ───────────────────────── */
-.charcards{ display:grid; gap:12px; }
+.charcards{ display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
 .charcard{
   position:relative;
   background:var(--card);
@@ -326,7 +329,7 @@ textarea#motive:focus{ outline:none; border-color:var(--accent); }
 .ing:active{ transform:scale(.97); }
 .ing-add{ display:flex; gap:6px; }
 
-.plans{ display:grid; gap:14px; }
+.plans{ display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
 .plan{
   position:relative;
   background:var(--card);
@@ -489,9 +492,9 @@ textarea#motive:focus{ outline:none; border-color:var(--accent); }
 @media (min-width: 880px){
   body{ font-size:15.5px; }
   .paper{ max-width:940px; padding:0 26px; }
-  .plans{ grid-template-columns:1fr 1fr; }
-  .placecards{ grid-template-columns:1fr 1fr; }
-  .charcards{ grid-template-columns:1fr 1fr; }
+  .plans{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .placecards{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .charcards{ grid-template-columns:repeat(2, minmax(0,1fr)); }
   .hero{ padding-top:52px; }
   h1{ font-size:56px; }
 }
