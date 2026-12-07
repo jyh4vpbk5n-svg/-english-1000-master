@@ -1304,6 +1304,69 @@
      · 첫 ▶ 누름(제스처) 안에서 ctx.resume() + 무음 1샘플 재생으로 잠금 해제
      · 디코딩·네트워크 실패 시 기기 음성(Web Speech)으로 자동 폴백
      ============================================================ */
+  /* ---------- 아이폰 무음 스위치 우회 ----------
+     iOS Safari는 옆면 무음(매너) 스위치가 켜져 있으면 Web Audio·<audio> 소리를 묶어 버린다.
+     (1) navigator.audioSession.type='playback' 으로 재생 오디오 세션을 잡고
+     (2) 첫 손가락 제스처 안에서 짧은 무음 WAV <audio playsinline loop> 를 재생해
+         미디어 오디오 세션을 열어 둔다.
+     그러면 무음 스위치와 상관없이 스피커로 소리가 나온다(슈퍼프랙티스에서 검증한 방식). */
+  var IOS_AUDIO = {
+    el: null,
+    SILENT: 'data:audio/wav;base64,' +
+      'UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICA' +
+      'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA' +
+      'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA' +
+      'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA' +
+      'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA' +
+      'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA' +
+      'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA' +
+      'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA' +
+      'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'
+  };
+  function iosDevice() {
+    try {
+      var ua = navigator.userAgent || '';
+      if (/iPad|iPhone|iPod/.test(ua)) return true;
+      if (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua)) return true;
+    } catch (e) {}
+    return false;
+  }
+  function setAudioSessionType(t) {
+    try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch (e) {}
+  }
+  function iosAudioKeep() {
+    var el = IOS_AUDIO.el;
+    if (!el) return;
+    try {
+      if (el.paused) {
+        var pr = el.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function unlockIOSAudio() {
+    setAudioSessionType('playback');
+    if (!IOS_AUDIO.el) {
+      if (!iosDevice()) return;
+      try {
+        var el = document.createElement('audio');
+        el.preload = 'auto';
+        el.loop = true;
+        el.setAttribute('playsinline', '');
+        el.setAttribute('webkit-playsinline', '');
+        el.setAttribute('aria-hidden', 'true');
+        el.src = IOS_AUDIO.SILENT;
+        el.style.cssText = 'position:fixed;left:-10px;bottom:-10px;width:1px;height:1px;opacity:0;pointer-events:none;';
+        (document.body || document.documentElement).appendChild(el);
+        IOS_AUDIO.el = el;
+      } catch (e) { return; }
+    }
+    iosAudioKeep();
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) iosAudioKeep(); });
+  window.addEventListener('pageshow', function () { iosAudioKeep(); });
+  window.addEventListener('focus', function () { iosAudioKeep(); });
+
   var AC = null;                 // AudioContext
   var ABUF = {};                 // src -> { promise, buf }
   var ABUF_ORDER = [];           // 메모리 관리(LRU)
@@ -1311,6 +1374,7 @@
   var srcStart = 0, srcAnchor = 0;
 
   function acUnlock() {
+    unlockIOSAudio();
     try {
       if (!AC) {
         var Ctor = window.AudioContext || window.webkitAudioContext;
@@ -1439,7 +1503,7 @@
     if (!narr.playing && !narr.paused) return '';
     var s = narr.paused ? (narr.curV + '절에서 멈춤') : (narr.curV + '절 듣는 중');
     if (narr.mode === 'tts') s += ' · 기기 음성';
-    else if (narr.loading) s = narr.curV + '절 준비 중';
+    else if (narr.loading) s = narr.curV + '절 오디오 준비 중';
     return s;
   }
 
@@ -1447,7 +1511,7 @@
     if (narr.paused) return narr.curV + '절에서 멈췄어요';
     if (!narr.playing) return '';
     if (narr.mode === 'tts') return narr.curV + '절을 읽는 중 · 기기 음성';
-    if (narr.loading) return '낭독을 준비하는 중…';
+    if (narr.loading) return '낭독 오디오를 불러오는 중… (처음 한 번만 걸려요)';
     return narr.curV + '절을 읽는 중 · ' + (VOICE_NAME[narr.voice] || '인준');
   }
 
@@ -1527,9 +1591,19 @@
   function narrTimerStop() { clearInterval(narr.timer); narr.timer = null; }
 
   /* 재생 위치(초) → 지금 읽는 절. 누적 상태에 기대지 않고 매번 위치에서 계산한다. */
+  var lastAcResume = 0;
   function narrTick() {
     if (!narr.playing || narr.mode !== 'audio' || !narr.seg) return;
-    if (narr.loading || !AC || AC.state !== 'running') return;
+    if (!AC) return;
+    if (AC.state !== 'running') {
+      var t = Date.now();
+      if (AC.state === 'suspended' && t - lastAcResume > 2000) {
+        lastAcResume = t;
+        try { var pr = AC.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      }
+      return;
+    }
+    if (narr.loading) return;
     var seg = narr.seg;
     var pos = srcStart + Math.max(0, AC.currentTime - srcAnchor) * narr.rate;
     narr.pos = pos;
@@ -1561,7 +1635,15 @@
     var my = ++narr.token;
     narr.loading = true;
     updateNarrUI();
+    /* 오디오가 6초 넘게 안 오면 기다리게 두지 않고 기기 음성으로 먼저 읽어 준다 */
+    var slow = setTimeout(function () {
+      if (my !== narr.token || !narr.loading || !narr.playing) return;
+      narrStop(true);
+      toast('오디오가 늦게 와서 기기 음성으로 읽어 드려요');
+      ttsStart(seg.v);
+    }, 6000);
     bufferFor(seg.src).then(function (buf) {
+      clearTimeout(slow);
       if (my !== narr.token || !narr.playing) return;
       narr.loading = false;
       stopSource();
@@ -1586,6 +1668,7 @@
       updateMiniProgress();
       updateNarrUI();
     }).catch(function (e) {
+      clearTimeout(slow);
       if (my !== narr.token) return;
       narr.loading = false;
       var v = seg.v;
@@ -1628,6 +1711,13 @@
     narr.playing = true;
     narr.paused = false;
     narr.pos = segs[at] ? segs[at].start : 0;
+    /* 한영 교차에서 두 번째 언어 파일도 미리 받아 두어 전환 대기를 줄인다 */
+    var warmed = {};
+    segs.forEach(function (s) {
+      if (warmed[s.lang]) return;
+      warmed[s.lang] = 1;
+      bufferFor(s.src).catch(function () {});
+    });
     narrPlay(at);
     return true;
   }
