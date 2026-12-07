@@ -122,14 +122,15 @@ async def build_passage(pid, p, langs, sem):
         async def job(i, text):
             raw = os.path.join(TMP, '%s.%s.%03d.mp3' % (pid, lang, i))
             async with sem:
-                for attempt in range(3):
+                for attempt in range(6):
                     try:
                         await synth(text, lang, raw)
                         if os.path.getsize(raw) > 1000:
                             return i, raw
                     except Exception as e:
-                        if attempt == 2:
+                        if attempt == 5:
                             raise
+                        await asyncio.sleep(1.2 * (attempt + 1))
             return i, raw
         res = await asyncio.gather(*[job(i, t) for i, (v, t) in enumerate(rows)])
         clips = {}
@@ -147,7 +148,10 @@ async def build_passage(pid, p, langs, sem):
             pos += TAIL
         pcm = np.concatenate(buf)
         raw_pcm = os.path.join(TMP, '%s.%s.pcm' % (pid, lang))
-        pcm.astype(np.int16).tofile(raw_pcm)
+        # float(-1~1) → int16 으로 제대로 스케일한다. 그냥 astype(int16) 은
+        # 0.99 를 0 으로 잘라 버려 전부 무음(-91dB)이 된다(2026-12-07 원인).
+        pcm16 = np.clip(pcm * 32767.0, -32768, 32767).astype(np.int16)
+        pcm16.tofile(raw_pcm)
         name = '%s.%s.mp3' % (pid, lang)
         out_mp3 = os.path.join(OUT, name)
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '1',
@@ -183,7 +187,11 @@ async def main():
     os.makedirs(OUT, exist_ok=True)
     idx_path = os.path.join(OUT, 'index.json')
     index = json.load(open(idx_path, encoding='utf-8')) if os.path.exists(idx_path) else {}
-    sem = asyncio.Semaphore(6)
+    conc = 6
+    for a in sys.argv[1:]:
+        if a.startswith('--conc='):
+            conc = max(1, int(a.split('=', 1)[1]))
+    sem = asyncio.Semaphore(conc)
     ids = args or list(data.keys())
     for pid in ids:
         ent = dict(index.get(pid) or {})

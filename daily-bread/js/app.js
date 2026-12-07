@@ -1287,7 +1287,7 @@
     voice: 'injun', timer: null
   };
   var AUDIO_IDX = null, audioIdxP = null;
-  var AUDIO_V = '20261207n';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
+  var AUDIO_V = '20261207s';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
   var VOICE_KEY = { injun: 'ko-injun', sunhi: 'ko-sunhi', hyunsu: 'ko-hyunsu' };
   var VOICE_NAME = { injun: '인준', sunhi: '선희', hyunsu: '현수' };
   var VOICE_ORDER = ['injun', 'sunhi', 'hyunsu'];
