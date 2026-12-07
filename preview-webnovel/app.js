@@ -37,6 +37,7 @@
     twists: [], tones: [], pov: '', len: '', epLen: '', ending: '', motive: '',
     narr: 'webnovel', end: 'p', narrCustom: '', author: '', authorCustom: '',
     endMood: '', endMoodCustom: '', theme: '', themeCustom: '',
+    rolled: null,
     voiceDict: [], plan: 0, dirty: false
   };
 
@@ -50,7 +51,9 @@
         name: getStr('c' + id + '.name', ''),
         pers: getArr('c' + id + '.pers') || [],
         job: getStr('c' + id + '.job', ''),
-        voice: getStr('c' + id + '.voice', '')
+        voice: getStr('c' + id + '.voice', ''),
+        note: getStr('c' + id + '.note', ''),
+        psy: (function () { try { return JSON.parse(getStr('c' + id + '.psy', 'null')); } catch (e) { return null; } })()
       };
     });
   }
@@ -79,6 +82,7 @@
     S.endMoodCustom = getStr('endMoodCustom', '');
     S.theme = getStr('theme', '');
     S.themeCustom = getStr('themeCustom', '');
+    try { S.rolled = JSON.parse(getStr('rolled', 'null')); } catch (e) { S.rolled = null; }
     S.len = getStr('len', '중편 100~300화');
     S.epLen = getStr('epLen', '화당 5~7천 자 (웹소설 표준)');
     S.ending = getStr('ending', '해피엔딩(결혼·가족)');
@@ -402,6 +406,8 @@
     putArr('c' + c.id + '.pers', c.pers || []);
     putStr('c' + c.id + '.job', c.job || '');
     putStr('c' + c.id + '.voice', c.voice || '');
+    putStr('c' + c.id + '.note', c.note || '');
+    putStr('c' + c.id + '.psy', c.psy ? JSON.stringify(c.psy) : '');
   }
   function saveChar(c) {
     putArr('chars', S.chars.map(function (x) { return x.id; }));
@@ -424,7 +430,7 @@
   }
   function removeChar(id) {
     S.chars = S.chars.filter(function (c) { return c.id !== id; });
-    ['role', 'name', 'pers', 'job', 'voice'].forEach(function (f) { del('c' + id + '.' + f); });
+    ['role', 'name', 'pers', 'job', 'voice', 'note', 'psy'].forEach(function (f) { del('c' + id + '.' + f); });
     saveAllChars();
     touch(); renderWho(); renderResult();
   }
@@ -433,6 +439,7 @@
     var box = $('#charBox'); box.innerHTML = '';
     if (!S.chars.length) box.appendChild(el('p', 'hint', '인물 카드를 하나 더해 보세요. 최소 한 명은 있어야 로그라인이 만들어집니다.'));
     S.chars.forEach(function (c) { box.appendChild(charCard(c)); });
+    renderRolled();
   }
 
   function charCard(c) {
@@ -566,6 +573,8 @@
     vBox.appendChild(addV);
     card.appendChild(vBox);
 
+    if (c.psy) card.appendChild(el('p', 'cc-note', '심리 — ' + c.psy.n + ' (' + c.psy.d + ')'));
+    if (c.note) card.appendChild(el('p', 'cc-note', '숨은 결핍 — ' + c.note));
     if (c.voice) card.appendChild(el('p', 'cc-voice', voicePlain(c)));
 
     return card;
@@ -623,6 +632,7 @@
     $('#eventHint').textContent = n === 0 ? '사건을 하나는 골라 주세요. 로그라인의 뼈대가 됩니다.'
       : n > 3 ? '사건이 ' + n + '개면 로그라인이 길어져요. 1~3개가 가장 또렷합니다.' : '';
     $('#eventCount').textContent = n ? n + '개 선택' : '';
+    renderRolled();
   }
 
   /* ══════════ ⑥ 어떻게 & 왜 ══════════ */
@@ -956,6 +966,177 @@
     pb.appendChild(chipsRow(D.povs.map(function (x) { return x.n; }), function (n) { return S.pov === n; }, function (n) {
       S.pov = (S.pov === n) ? '' : n; putStr('pov', S.pov); touch(); renderNarr(); renderResult();
     }));
+  }
+
+  /* ══════════ 🎲 즉석 창조 ══════════ */
+  var SURNAMES = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신','권','황','안','송','류','전','홍','고','문','손','배','백','허','유','남','심','노','하','곽','성','차','주','우','구','민','진','지','엄','채','원','천','방','공','현','함'];
+  var GIVEN_F = ['서윤','하린','예린','수아','다은','지안','유나','채원','소민','아현','은서','주아','나연','세아','하윤','윤슬','도연','미르','가온','시은'];
+  var GIVEN_M = ['도현','지후','민재','시우','준서','현우','건우','태오','재윤','성민','규현','동하','승우','우진','도윤','하준','이안','정우','시현','태윤'];
+  var GIVEN_OLD_F = ['연수','계향','옥란','소저','하연','초희','명주','설란','은화','정옥'];
+  var GIVEN_OLD_M = ['서겸','무영','도경','정후','상헌','경수','태윤','덕수','만복','창의'];
+  var SECRETS = [
+    '가족을 잃은 뒤로 웃는 법을 잊었다', '정체를 숨기고 남의 이름으로 산다',
+    '빚을 갚으려고 웃는 얼굴을 팔았다', '배신당한 뒤로 사람을 믿지 않는다',
+    '한 번의 거짓말이 삶 전체를 바꿨다', '되찾아야 할 것이 하나 있다',
+    '기억의 일부가 비어 있다', '사랑하는 사람에게 말하지 못한 일이 있다',
+    '이 도시를 떠나야 하는 이유가 있다', '자기가 저지른 일을 아무도 모른다',
+    '누군가를 지키려고 스스로 악역이 되었다', '돈보다 급한 것이 있다',
+    '한 번 죽을 고비를 넘겼다', '남의 삶을 대신 살고 있다',
+    '그날의 일을 혼자 기억하고 있다', '이름을 바꾸고 살아왔다'
+  ];
+  var PSY_CHAR = [
+    { n:'인정욕구', d:'칭찬에 목마르다', hook:'잘 보이려는 순간마다 더 위험한 선택을 한다' },
+    { n:'열등감과 비교의식', d:'늘 누군가와 자기를 견준다', hook:'자기보다 나은 사람 앞에서만 실수를 한다' },
+    { n:'죄책감과 속죄', d:'자기 탓이라 믿는 일이 있다', hook:'좋은 일이 생길수록 스스로를 벌하려 한다' },
+    { n:'버림받을까 두려운 애착', d:'먼저 떠나려는 습관', hook:'가까워질수록 먼저 밀어내는 장면에서 독자가 아파진다' },
+    { n:'들키고 싶지 않은 이중성', d:'두 개의 이름으로 산다', hook:'한 번의 실수가 모든 관계를 무너뜨리는 긴장' },
+    { n:'억눌린 분노와 체념', d:'참고 또 참아 왔다', hook:'언제 터질지 모르는 폭발을 독자가 기다린다' },
+    { n:'구원받고 싶은 고독', d:'아무도 모르게 도움을 기다린다', hook:'도움을 거절하면서도 손을 놓지 못하는 장면' },
+    { n:'완벽해야 한다는 강박', d:'실수를 인정하지 못한다', hook:'완벽이 깨지는 순간 인물이 무너지는 낙차' },
+    { n:'지배하고 싶은 욕구', d:'관계를 통제하려 한다', hook:'상대가 통제를 벗어날 때 드러나는 민낯' },
+    { n:'상실을 미리 준비하는 습관', d:'행복을 믿지 못한다', hook:'행복한 장면에 이미 이별을 준비하는 쓸쓸함' }
+  ];
+  var PSY_EVENTS = [
+    { n:'가장 믿었던 사람의 거짓말을 눈치챘지만, 모른 척해야 살아남는 순간', psy:'애착과 생존의 충돌', hook:'독자는 인물이 언제 폭발할지 기다린다' },
+    { n:'사랑하는 사람을 지키려고 자기 신념을 배신해야 하는 선택', psy:'사랑과 자기 존엄', hook:'어느 쪽을 골라도 독자가 배신감을 느낀다' },
+    { n:'칭찬해 주던 사람이 사실 나를 이용하고 있었다는 걸 알게 되는 순간', psy:'인정욕구의 배신', hook:'분노 대신 더 매달릴 때 독자가 아파진다' },
+    { n:'미워하는 사람의 약점을 쥐었는데, 그를 망치면 나도 무너지는 상황', psy:'복수와 자기 파괴', hook:'정의인지 욕망인지 독자가 판단을 미루게 된다' },
+    { n:'죽은 사람의 이름을 빌려 살아온 것이 들킬 위기', psy:'죄책감과 정체성', hook:'한 번의 실수로 모든 관계가 무너질 긴장' },
+    { n:'가족을 구하려면 다른 사람을 희생시켜야 한다는 제안', psy:'사랑과 도덕의 저울', hook:'거절하길 바라면서도 이해하게 되는 장면' },
+    { n:'오래 참은 분노가 하루아침에 터져 관계를 전부 태우는 밤', psy:'억압된 분노', hook:'예고된 폭발을 지켜보는 쾌감과 두려움' },
+    { n:'나를 구해 준 사람이 사실 그 사건의 원인이었다는 사실', psy:'구원과 배신', hook:'구원자에 대한 애착이 분노로 바뀌는 순간' },
+    { n:'아무 잘못도 없는데 스스로를 벌하려는 사람을 말려야 하는 자리', psy:'죄책감과 속죄', hook:'돕는 사람의 무력감이 독자의 몫이 된다' },
+    { n:'완벽한 척하던 사람이 무대 위에서 처음으로 실수하는 순간', psy:'완벽주의의 붕괴', hook:'실수를 감추려 할수록 더 크게 드러난다' }
+  ];
+  var EVENT_IDEAS = {
+    rom: ['전 연인이 같은 건물로 이사 온다', '계약서에 없던 조항이 생긴다', '가족이 결혼을 반대한다', '한 사람이 다른 이름으로 나타난다', '하룻밤의 약속이 3년 뒤에 청구된다'],
+    mys: ['같은 죽음이 두 번 재현된다', '목격자가 말을 바꾼다', '봉인된 방이 열린다', '알리바이가 하나씩 무너진다', '편지가 죽은 사람의 필체로 온다'],
+    fan: ['게이트가 예고 없이 열린다', '길드가 뒤에서 손을 바꾼다', '각성한 힘을 감당하지 못한다', '탑이 규칙을 바꾼다', '시스템이 이름을 지운다'],
+    mur: ['문파의 비급이 사라진다', '사부가 제자로 돌아온다', '맹주가 사사건건 개입한다', '독이 든 술이 돌아간다', '객잔 손님이 모두 같은 얼굴이다'],
+    day: ['가게가 하룻밤에 문을 닫는다', '오래된 편지가 배달된다', '가족이 예고 없이 찾아온다', '한 끼가 인생을 바꾼다', '이사 간 사람의 물건이 남아 있다']
+  };
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function pick(a) { return a[rnd(a.length)]; }
+  function famKey() {
+    var f = genreFams();
+    if (f.rom) return 'rom';
+    if (f.mys) return 'mys';
+    if (f.fan) return 'fan';
+    if (f.mur) return 'mur';
+    if (f.day) return 'day';
+    return 'rom';
+  }
+  function oldEra() { return S.era && !isModernEra(); }
+  function makeCharacter() {
+    var female = Math.random() < 0.5;
+    var sur = pick(SURNAMES);
+    var given = oldEra() ? pick(female ? GIVEN_OLD_F : GIVEN_OLD_M) : pick(female ? GIVEN_F : GIVEN_M);
+    var jobs = jobHints();
+    var job = jobs.length ? pick(jobs) : pick(D.jobs);
+    var p1 = pick(D.personalities);
+    var p2 = pick(D.personalities.filter(function (x) { return x !== p1; }));
+    var psy = pick(PSY_CHAR);
+    return { name: sur + given, job: job, pers: [p1, p2], secret: pick(SECRETS), psy: psy, female: female };
+  }
+  function rollAll() {
+    var fam = famKey();
+    var chars = [], events = [];
+    for (var i = 0; i < 3; i++) chars.push(makeCharacter());
+    var pp = PSY_EVENTS.slice();
+    for (var k = 0; k < 3; k++) {
+      var pe = pp.splice(rnd(pp.length), 1)[0];
+      events.push({ n: pe.n, why: pe.psy, hook: pe.hook });
+    }
+    var pool = (EVENT_IDEAS[fam] || EVENT_IDEAS.rom).slice();
+    var ge = pool.splice(rnd(pool.length), 1)[0];
+    var th = themeObj();
+    events.push({ n: ge, why: th ? th.conflict : '주인공이 감당할 수 없는 요구', hook: '장르의 문법으로 한 번 더 흔든다' });
+    S.rolled = { chars: chars, events: events };
+    putStr('rolled', JSON.stringify(S.rolled));
+    touch(); renderRolled();
+  }
+  function dropRolled(kind, idx) {
+    if (!S.rolled) return;
+    S.rolled[kind].splice(idx, 1);
+    putStr('rolled', JSON.stringify(S.rolled));
+    renderRolled();
+  }
+  function renderRolled() {
+    var cb = $('#rollChars');
+    if (!cb) return;
+    cb.innerHTML = '';
+    var head = el('div', 'roll-head');
+    head.appendChild(el('span', 'roll-title', '🎲 즉석 창조 — 인물 후보'));
+    var dice = el('button', 'roll-btn', S.rolled && S.rolled.chars.length ? '다시 창조' : '인물 창조');
+    dice.type = 'button';
+    dice.onclick = rollAll;
+    head.appendChild(dice);
+    cb.appendChild(head);
+    if (!S.rolled || !S.rolled.chars.length) {
+      cb.appendChild(el('p', 'hint', '장르·시대·작가·메시지에 맞춰 새 인물을 지어 드립니다.'));
+      return;
+    }
+    var grid = el('div', 'roll-grid');
+    S.rolled.chars.forEach(function (c, i) {
+      var card = el('div', 'rollcard');
+      var nm = el('div', 'rc-name', c.name);
+      var x = el('button', 'rc-x', '×');
+      x.type = 'button';
+      x.onclick = function () { dropRolled('chars', i); };
+      nm.appendChild(x);
+      card.appendChild(nm);
+      card.appendChild(el('p', 'rc-job', c.job));
+      var pc = el('div', 'chips small');
+      c.pers.forEach(function (p) { pc.appendChild(chip(p, true)); });
+      card.appendChild(pc);
+      card.appendChild(el('p', 'rc-psy', '심리 — ' + c.psy.n + ' (' + c.psy.d + ')'));
+      card.appendChild(el('p', 'rc-secret', '숨은 결핍 — ' + c.secret));
+      card.appendChild(el('p', 'rc-hook', '몰입 포인트 — ' + c.psy.hook));
+      var add = el('button', 'rc-add', '＋ 인물 카드에 담기');
+      add.type = 'button';
+      add.onclick = function () {
+        addCastMember(c.name, c.job, '주변인물', c.pers, c.secret, c.psy);
+        dropRolled('chars', i);
+        renderRolled();
+        var t = document.getElementById('toast');
+        if (t) { t.textContent = c.name + ' 카드를 담았어요'; t.classList.add('on'); clearTimeout(window.__toastT); window.__toastT = setTimeout(function () { t.classList.remove('on'); }, 1600); }
+      };
+      card.appendChild(add);
+      grid.appendChild(card);
+    });
+    cb.appendChild(grid);
+
+    var eb = $('#rollEvents');
+    if (!eb) return;
+    eb.innerHTML = '';
+    var eh = el('div', 'roll-head');
+    eh.appendChild(el('span', 'roll-title', '🎲 즉석 창조 — 사건 후보'));
+    var d2 = el('button', 'roll-btn', '사건 창조');
+    d2.type = 'button';
+    d2.onclick = rollAll;
+    eh.appendChild(d2);
+    eb.appendChild(eh);
+    var egrid = el('div', 'roll-grid');
+    (S.rolled.events || []).forEach(function (e, i) {
+      var card = el('div', 'rollcard');
+      var nm = el('div', 'rc-name', e.n);
+      var x = el('button', 'rc-x', '×');
+      x.type = 'button';
+      x.onclick = function () { dropRolled('events', i); };
+      nm.appendChild(x);
+      card.appendChild(nm);
+      card.appendChild(el('p', 'rc-secret', '갈등 — ' + e.why));
+      var add = el('button', 'rc-add', '＋ 사건에 담기');
+      add.type = 'button';
+      add.onclick = function () {
+        if (S.customEvents.indexOf(e.n) < 0) { S.customEvents.push(e.n); putArr('customEvents', S.customEvents); }
+        if (S.events.indexOf(e.n) < 0) { S.events.push(e.n); putArr('events', S.events); }
+        touch(); renderWhat(); renderResult(); dropRolled('events', i); renderRolled();
+      };
+      card.appendChild(add);
+      egrid.appendChild(card);
+    });
+    eb.appendChild(egrid);
   }
 
   /* ══════════ 조합 엔진 ══════════ */
@@ -1363,6 +1544,8 @@
 
     var th = themeObj();
     if (th) card.appendChild(el('p', 'plan-theme', '주제 — ' + th.line));
+    var pc0 = prot();
+    if (pc0 && pc0.psy) card.appendChild(el('p', 'plan-psy', '인물의 심리 — ' + pc0.psy.n + ' · ' + pc0.psy.hook));
     var ref = el('div', 'plan-reflect');
     ref.appendChild(el('span', 'pr-label', '반영'));
     var refChips = [];
@@ -1521,7 +1704,7 @@
     S.moments = d.moments || []; putArr('moments', S.moments);
     S.places = d.places || []; putArr('places', S.places);
     S.placeCustom = d.placeCustom || ''; putStr('placeCustom', S.placeCustom);
-    S.chars = (d.chars || []).map(function (c) { return { id: String(c.id), role: c.role || '주변인물', name: c.name || '', pers: c.pers || [], job: c.job || '', voice: c.voice || '' }; });
+    S.chars = (d.chars || []).map(function (c) { return { id: String(c.id), role: c.role || '주변인물', name: c.name || '', pers: c.pers || [], job: c.job || '', voice: c.voice || '', note: c.note || '', psy: c.psy || null }; });
     putArr('chars', S.chars.map(function (c) { return c.id; }));
     saveAllChars();
     S.events = d.events || []; putArr('events', S.events);
@@ -1616,10 +1799,10 @@
     putArr('voiceDict', S.voiceDict); putStr('plan', String(S.plan));
   };
 
-  function addCastMember(name, job, role) {
+  function addCastMember(name, job, role, pers, note, psy) {
     var max = 0;
     S.chars.forEach(function (c) { max = Math.max(max, parseInt(c.id, 10) || 0); });
-    var c = { id: String(max + 1), role: role || '조력자', name: name || '', pers: [], job: job || '', voice: '' };
+    var c = { id: String(max + 1), role: role || '조력자', name: name || '', pers: pers || [], job: job || '', voice: '', note: note || '', psy: psy || null };
     S.chars.push(c);
     saveAllChars(); touch(); renderWho(); renderResult();
   }
@@ -1632,7 +1815,7 @@
     pred: pred, fillScene: fillScene, sceneLines: sceneLines, narrKey: narrKey, endIndex: endIndex,
     authorObj: authorObj, moodObj: moodObj, themeObj: themeObj, addCastMember: addCastMember, renderNarr: renderNarr,
     putStr: putStr, putArr: putArr, getStr: getStr, getArr: getArr, touch: touch,
-    renderResult: renderResult, renderAll: renderAll, findPlace: findPlace, renderSummary: renderSummary,
+    renderResult: renderResult, renderAll: renderAll, findPlace: findPlace, renderSummary: renderSummary, rollAll: rollAll, renderRolled: renderRolled,
     talk: function (msg) {
       var t = document.getElementById('toast');
       if (!t) return;
