@@ -1,0 +1,159 @@
+/* 슈퍼보카 음성인식 매칭 테스트
+   node tools/test_speech.js
+   - ipa.js / speech.js 를 읽어 실제 함수로 검증한다. */
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const root = path.join(__dirname, "..");
+const sandbox = { console };
+sandbox.window = sandbox;
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+for (const f of ["ipa.js", "speech.js"]) {
+  vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), sandbox, { filename: f });
+}
+const S = sandbox.SpeechCoach;
+if (!S) { console.error("SpeechCoach 없음"); process.exit(1); }
+
+let pass = 0, fail = 0;
+const failures = [];
+function ok(cond, name, extra) {
+  if (cond) { pass++; }
+  else { fail++; failures.push(name + (extra ? "  [" + extra + "]" : "")); }
+}
+function w(target, said, want, note) {
+  const got = S.wordMatch(target, said);
+  ok(got === want, `wordMatch("${target}", "${said}") → ${got} (기대 ${want})`, note || "");
+}
+function s(target, said, focus, want) {
+  const got = S.sentenceMatch(target, said, focus);
+  ok(got === want, `sentenceMatch("${target}" | "${said}") → ${got} (기대 ${want})`);
+}
+
+/* ---------- 1. afford: 핵심 사례 ---------- */
+w("afford", "afford", true);
+w("afford", "Afford.", true);
+w("afford", "a ford", true);
+w("afford", "aford", true);
+w("afford", "uh ford", true);
+w("afford", "a four d", true);
+w("afford", "effort", true, "한국인 발음이 effort로 전사되는 흔한 경우");
+w("afford", "offered", true);
+w("afford", "afford it", true);
+w("afford", "i cannot afford it", true);
+w("afford", "a fort", true);
+w("afford", "affords", true);
+
+/* ---------- 2. afford: 완전 오답은 걸러야 한다 ---------- */
+w("afford", "abandon", false);
+w("afford", "apple", false);
+w("afford", "zebra", false);
+w("afford", "elephant", false);
+w("afford", "the", false);
+w("afford", "computer", false);
+
+/* ---------- 3. 대표 단어: 한국인 혼동쌍 ---------- */
+w("think", "sink", true, "th→ㅅ");
+w("think", "tink", true, "th→ㄷ");
+w("very", "berry", true, "b/v");
+w("rice", "lice", true, "r/l");
+w("light", "right", true, "l/r");
+w("coffee", "copy", true, "f/p");
+w("choose", "juice", true, "ch/j");
+w("zoo", "jew", false, "z/j는 소리 열쇠가 달라 단어 하나로는 통과시키지 않음");
+w("bed", "bad", false, "모음 구분이 완전히 무너지면 안 됨(짧은 단어)");
+w("ship", "sheep", true, "장단모음 혼동");
+w("full", "fool", true, "장단모음 혼동");
+w("walk", "work", false, "다른 단어");
+w("desert", "dessert", true);
+w("accept", "except", true);
+w("quite", "quiet", true);
+w("adapt", "adopt", true, "ʌ/ɑ 모음 혼동은 관대하게 인정");
+w("affect", "effect", true);
+w("live", "leave", true);
+w("breathe", "breath", true, "유성/무성 혼동");
+w("clothes", "close", true, "끝소리 탈락");
+
+/* ---------- 4. 구동사 ---------- */
+w("put up with", "put up with", true);
+w("put up with", "put up wit", true);
+w("put up with", "put up with it", true);
+w("put up with", "put up", false);
+w("look forward to", "look forward to", true);
+w("look forward to", "looking forward to", true);
+w("figure out", "figure it out", true);
+w("get rid of", "get rid of", true);
+
+/* ---------- 5. 예문: 정상 ---------- */
+const S1 = "We cannot afford to move to a bigger apartment this year.";
+s(S1, "we cannot afford to move to a bigger apartment this year", "afford", true);
+s(S1, "We cannot afford to move to a bigger apartment this year.", "afford", true);
+
+/* ---------- 6. 예문: 연음·약형 ---------- */
+s(S1, "we can't afford to move to a bigger apartment this year", "afford", true);
+s(S1, "wecannot affordtomove to a biggerapartment thisyear", "afford", true);
+s(S1, "we cannot aford to move to a bigger apartment this year", "afford", true);
+s(S1, "we cannot afford to move to a bigger apartment this year", "afford", true);
+s(S1, "cannot afford move bigger apartment year", "afford", true, "관사·전치사 약하게 빠짐");
+s(S1, "we cannot afford to move to the big apartment this year", "afford", true);
+
+/* ---------- 7. 예문: 오답 ---------- */
+s(S1, "we cannot afford", "afford", false, "앞부분만 읽음");
+s(S1, "we cannot move to a bigger apartment this year", "afford", false, "핵심 단어 빠짐");
+s(S1, "the weather is really nice today", "afford", false, "전혀 다른 문장");
+
+/* ---------- 8. 예문: 연음 문장들 ---------- */
+const S2 = "Please pick up the book on the desk.";
+s(S2, "please pickap the book on the desk", "pick", true);
+s(S2, "please pick up book desk", "pick", true);
+const S3 = "Turn it off before you leave the room.";
+s(S3, "turnitoff before you leave the room", "turn", true);
+s(S3, "turn it off before you leave the room", "turn", true);
+const S4 = "She ate an apple after lunch.";
+s(S4, "she ate anapple after lunch", "apple", true);
+s(S4, "she ate apple after lunch", "apple", true);
+const S5 = "I want to go to the movies tonight.";
+s(S5, "i wanna go to the movies tonight", "want", true);
+s(S5, "i want go movies tonight", "want", true);
+
+/* ---------- 9. IPA 데이터 ---------- */
+function ipa(word, want) {
+  const got = S.ipaOf(word);
+  ok(got === want, `ipaOf("${word}") → ${got} (기대 ${want})`);
+}
+ipa("afford", "əˈfɔːrd");
+ipa("effort", "ˈɛfɚt");
+ipa("abandon", "əˈbændən");
+ok(S.ipaOf("busan") === "ˈbusɑːn", "ipaOf: 수동 보정 단어(Busan)");
+ok(S.ipaSyllables("əˈfɔːrd").length === 2, "음절 나누기 afford → 2", JSON.stringify(S.ipaSyllables("əˈfɔːrd")));
+ok(S.stressIndex("əˈfɔːrd") === 1, "강세 위치 afford → 2번째", String(S.stressIndex("əˈfɔːrd")));
+ok(S.syllableText("əˈfɔːrd") === "ə·ˈfɔːrd", "음절 표시", S.syllableText("əˈfɔːrd"));
+
+/* ---------- 10. 피드백 ---------- */
+const fb = S.feedbackWord("afford", "effort");
+ok(fb.tips.length > 0 && fb.tips.length <= 3, "단어 피드백 팁 1~3개");
+ok(fb.tips.join(" ").indexOf("f") >= 0 || fb.tips.join(" ").indexOf("강세") >= 0, "단어 피드백 내용", fb.tips.join(" | "));
+const fs1 = S.feedbackSentence(S1, "we cannot effort to move bigger apartment year", "afford");
+ok(fs1.tips.length > 0, "예문 피드백 팁 있음");
+
+/* ---------- 11. IPA 전수 검증 ---------- */
+const data = (() => {
+  const src = fs.readFileSync(path.join(root, "data.js"), "utf8");
+  const i = src.indexOf("window.VOCAB_DATA");
+  let body = src.slice(src.indexOf("=", i) + 1).trim().replace(/;$/, "");
+  return JSON.parse(body);
+})();
+let missing = [], emptyStress = [];
+for (const lv of Object.keys(data)) {
+  for (const it of data[lv]) {
+    const v = S.ipaOf(it.word);
+    if (!v) missing.push(it.word);
+    else if (lv && "ˈ".indexOf("x") < 0 && v.indexOf("ˈ") < 0 && it.word.split(" ").length === 1 && v !== "ə" && v !== "ðə") emptyStress.push(it.word);
+  }
+}
+ok(missing.length === 0, `전체 단어 IPA 누락 0 (누락 ${missing.length})`, missing.slice(0, 8).join(","));
+ok(emptyStress.length === 0, `전체 단어 강세 표시 누락 0 (누락 ${emptyStress.length})`, emptyStress.slice(0, 8).join(","));
+
+console.log(`\n통과 ${pass} · 실패 ${fail}`);
+if (fail) { console.log("\n실패 목록:"); failures.forEach(f => console.log("  - " + f)); process.exit(1); }
