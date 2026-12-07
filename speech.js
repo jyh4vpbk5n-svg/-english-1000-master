@@ -123,6 +123,29 @@
     return c;
   }
   function phonRatio(a, b) { return ratio(phonKey(a), phonKey(b)); }
+  /* ---------- 망설임·감탄사 거르기 ----------
+     "그 단어는 에... 음... 어덜트" 처럼 중간에 감탄사가 섞여도 본문만 보고 채점한다.
+     목표 문장에 실제로 들어 있는 낱말(so, like, oh ...)은 그대로 둔다. */
+  var FILLER_BASE = ["uh", "um", "er", "erm", "ah", "eh", "hmm", "hm", "mm", "mmm",
+    "oh", "o", "huh", "mmmh", "shh", "psst", "like", "well", "so", "just", "now", "okay", "ok"];
+  var FILLER_SET = {};
+  FILLER_BASE.forEach(function (w) { FILLER_SET[w] = 1; });
+  /* 길게 늘인 형태(uuh, ummm, ehhh, hmmm ...)도 같은 감탄사로 본다 */
+  function isFillerWord(w) { return !!FILLER_SET[w] || /^(u+h+|u+m+|e+r+m*|a+h+|e+h+|h+m+|m+|o+h+|h+u+h+)$/.test(w); }
+  function stripFillers(ws, targetWords) {
+    var keep = {};
+    (targetWords || []).forEach(function (w) { keep[w] = 1; keep[w.replace(/[^a-z']/g, "")] = 1; });
+    var out = [];
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (!w) continue;
+      if (keep[w]) { out.push(w); continue; }      /* 목표 문장의 낱말은 그대로 */
+      if (isFillerWord(w)) continue;                /* 감탄사·망설임은 버린다 */
+      out.push(w);
+    }
+    return out.length ? out : ws;
+  }
+
   /* 자주 붙여 읽는 축약말 (going to → gonna) */
   var WEAK_FORMS = {
     gonna: "going to", wanna: "want to", gotta: "got to", kinda: "kind of",
@@ -284,7 +307,7 @@
   function isContent(w) { return w.length > 1 && !FUNC_SET[w]; }
 
   function sentenceCheck(target, said, focusWord) {
-    var tw = wordsOf(target), sw = expandWeak(wordsOf(said));
+    var tw = wordsOf(target), sw = stripFillers(expandWeak(wordsOf(said)), tw);
     var res = { ok: false, ratio: 0, total: 0, hit: 0, matched: [], missed: [], focusOk: true, said: sw.join(" ") };
     if (!tw.length || !sw.length) return res;
     /* 목표 문장을 공백 없이 붙인 소리와 인식문을 비교 (연음 대응) */
@@ -327,8 +350,9 @@
         return wordSim(p, sw.join("")) >= 0.8 || (p.length >= 4 && sw.join("").indexOf(p) >= 0);
       });
     }
-    var need = res.total <= 3 ? 0.67 : 0.75;
-    res.ok = res.total === 0 ? false : (res.focusOk && (res.ratio >= need || flatSim >= 0.86));
+    /* 예문 읽기는 단어 말하기보다 훨씬 너그럽게: 조금 더듬거나 관사·전치사를 흘려도 통과 */
+    var need = res.total <= 3 ? 0.6 : 0.65;
+    res.ok = res.total === 0 ? false : (res.focusOk && (res.ratio >= need || flatSim >= 0.8));
     return res;
   }
   function sentenceMatch(target, said, focusWord) { return sentenceCheck(target, said, focusWord).ok; }
