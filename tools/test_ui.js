@@ -24,12 +24,12 @@ function run(file) {
   try { w.eval(fs.readFileSync(path.join(root, file), "utf8")); }
   catch (e) { errors.push(file + ": " + e.message); }
 }
-["data.js", "ipa.js", "speech.js"].forEach(run);
+["data.js", "conv.js", "ipa.js", "speech.js"].forEach(run);
 
 /* 인라인 스크립트 (index.html 의 마지막 <script>) */
 const inline = html.slice(html.lastIndexOf("<script>") + 8, html.lastIndexOf("</script>"));
 try {
-  w.eval(inline + "\n;window.__sb={state:state, go:go, renderWords:renderWords, listenDone:listenDone, openPop:openPop, renderTest:renderTest, wordPool:wordPool, V:V, activeTarget:activeTarget, renderShop:renderShop, pickItem:pickItem, avatarSvg:avatarSvg, ITEMS:ITEMS, SHOP:SHOP, SHOP_CATS:SHOP_CATS, ls:ls, AUTO_GAP_MS:AUTO_GAP_MS, itemFull:itemFull, coinBal:coinBal};");
+  w.eval(inline + "\n;window.__sb={state:state, go:go, renderWords:renderWords, listenDone:listenDone, openPop:openPop, renderTest:renderTest, wordPool:wordPool, V:V, activeTarget:activeTarget, renderShop:renderShop, pickItem:pickItem, avatarSvg:avatarSvg, ITEMS:ITEMS, SHOP:SHOP, SHOP_CATS:SHOP_CATS, ls:ls, AUTO_GAP_MS:AUTO_GAP_MS, itemFull:itemFull, coinBal:coinBal, tapTile:tapTile, popTile:popTile, setCursor:setCursor, insertFromBank:insertFromBank, moveInAnswer:moveInAnswer, ansCur:ansCur, renderConv:renderConv, newMission:newMission, clearMission:clearMission};");
 } catch (e) { errors.push("inline: " + e.message); }
 const SB = w.__sb;
 
@@ -297,6 +297,142 @@ try {
   ok(shown === norm(itB.word), "단어 조립 화면의 글자 타일이 현재 단어와 일치", itB.word + " / " + shown);
   ok(view().innerHTML.indexOf("w_" + itB.id) >= 0, "다시 듣기가 현재 단어 오디오를 가리킴", "w_" + itB.id);
 } catch (e) { errors.push("mission-id: " + e.message); }
+
+/* 19. 조립: 중간 끼워넣기 · 개별 빼기 · 순서 옮기기 (2장 단어 조립 / 3장 문장 조립 / 회화 2장) */
+try {
+  const st = SB.state;
+  st.sound = false;
+  st.view = "words"; st.convItem = null; st.level = "m1";
+  SB.go("words");
+
+  /* 오늘 저장된 조립 진도에 기대지 않도록, 쓰는 단어의 미션 기록을 지운다 */
+  function freshMission(pos) {
+    st.convItem = null; st.view = "words";
+    st.pos = pos; st.mission = null;
+    SB.renderWords();
+    const pool = SB.wordPool("m1");
+    if (st.mission) SB.clearMission(st.mission.id);
+    st.mission = null;
+    SB.renderWords();
+    return { M: st.mission, it: SB.activeTarget(), pool: pool };
+  }
+  function correctOrder(tiles) {
+    const it = SB.activeTarget();
+    const pieces = it.sentence.replace(/[.!?]$/, "").split(" ");
+    const used = {}, order = [];
+    pieces.forEach(function (p) {
+      for (let i = 0; i < tiles.length; i++) {
+        if (used[i]) continue;
+        if (String(tiles[i]).toLowerCase() === p.toLowerCase()) { used[i] = 1; order.push(i); return; }
+      }
+    });
+    return { pieces: pieces, order: order };
+  }
+
+  /* 3장 문장 조립: 다 놓기 직전에 빼먹은 조각을 중간에 끼워넣기 */
+  let r = freshMission(0);
+  const it = r.it, M = st.mission;
+  ok(!!M && M.id === it.id, "조립 테스트용 미션 생성", it ? it.word : "");
+  M.pg = 3; SB.renderWords();
+  const h = view().innerHTML;
+  ok(/class="answer[^"]*"[^>]*data-kind="s"/.test(h), "문장 답안 칸에 data-kind=s");
+  ok(/class="caret"/.test(h), "문장 답안 칸에 삽입 커서 표시");
+  ok(/class="gap"[^>]*data-gap="0"/.test(h), "답안 타일 사이 빈틈(탭하면 커서 이동)");
+  ok(/data-tile="0"/.test(h), "후보 조각에 드래그용 data-tile");
+
+  const co = correctOrder(M.sTiles);
+  ok(co.order.length === co.pieces.length, "정답 조각 순서를 찾음", co.pieces.join(" "));
+  const skip = 1;
+  st._suppressTap = false;
+  co.order.forEach(function (ti, k) { if (k !== skip) SB.tapTile("s", ti); });
+  ok(M.sAnswer.length === co.order.length - 1, "한 조각 빼고 놓임", String(M.sAnswer.length) + "/" + String(co.order.length));
+  SB.setCursor("s", skip);
+  ok(SB.ansCur(M, "s") === skip, "커서가 빼먹은 자리로 이동", String(SB.ansCur(M, "s")));
+  SB.tapTile("s", co.order[skip]);
+  ok(M.sAnswer.map(function (i) { return String(M.sTiles[i]).toLowerCase(); }).join(" ") === co.pieces.join(" ").toLowerCase(), "빼먹은 조각이 중간에 끼어들어 정답 순서가 됨", M.sAnswer.map(function (i) { return M.sTiles[i]; }).join(" "));
+  ok(!!M.sentDone, "중간 삽입 직후 완성 판정이 정확히 동작", String(M.sentDone));
+
+  /* 개별 빼기: 가운데 타일만 빼고 뒤 타일들은 그대로 */
+  r = freshMission(1);
+  const M2 = st.mission;
+  M2.pg = 3; SB.renderWords();
+  const co2 = correctOrder(M2.sTiles);
+  st._suppressTap = false;
+  co2.order.slice(0, 4).forEach(function (ti) { SB.tapTile("s", ti); });
+  const before = M2.sAnswer.slice();
+  SB.popTile("s", 1);
+  ok(M2.sAnswer.length === 3, "가운데 타일 하나만 빠짐", M2.sAnswer.map(function (i) { return M2.sTiles[i]; }).join(" "));
+  ok(M2.sAnswer[0] === before[0] && M2.sAnswer[1] === before[2] && M2.sAnswer[2] === before[3], "뺀 타일 뒤의 타일들은 그대로 남음");
+  ok(SB.ansCur(M2, "s") === 1, "뺀 자리로 커서가 감", String(SB.ansCur(M2, "s")));
+  ok(M2.sAnswer.indexOf(before[1]) < 0, "뺀 타일은 답안에서 사라짐");
+  const usedFlag = view().querySelector('.tiles [data-tile="' + before[1] + '"]');
+  ok(!!usedFlag && !/used/.test(usedFlag.className), "뺀 타일이 후보로 다시 돌아옴", usedFlag ? usedFlag.className : "없음");
+
+  /* 순서 옮기기(드래그가 부르는 함수) */
+  SB.moveInAnswer("s", 1, 0);
+  ok(M2.sAnswer[0] === before[2] && M2.sAnswer.length === 3, "답안 안에서 타일 순서를 옮길 수 있음", M2.sAnswer.map(function (i) { return M2.sTiles[i]; }).join(" "));
+
+  /* 후보 타일을 원하는 자리에 끼워넣기 + 중복 방지 + 답안 밖으로 빼기 */
+  r = freshMission(2);
+  const M3 = st.mission;
+  M3.pg = 3; SB.renderWords();
+  const co3 = correctOrder(M3.sTiles);
+  st._suppressTap = false;
+  SB.tapTile("s", co3.order[0]);
+  SB.tapTile("s", co3.order[2]);
+  SB.insertFromBank("s", co3.order[1], 1);
+  ok(M3.sAnswer.length === 3 && M3.sAnswer[1] === co3.order[1], "드래그 삽입: 후보 타일이 지정한 자리에 들어감", M3.sAnswer.map(function (i) { return M3.sTiles[i]; }).join(" "));
+  SB.insertFromBank("s", co3.order[0], 0);
+  ok(M3.sAnswer.filter(function (i) { return i === co3.order[0]; }).length === 1, "이미 놓은 타일은 다시 끼워지지 않음");
+  const cnt = M3.sAnswer.length;
+  SB.moveInAnswer("s", 0, -1);
+  ok(M3.sAnswer.length === cnt - 1, "답안 밖으로 끌어내면 그 타일만 빠짐");
+
+  /* 2장 단어 조립도 같은 방식 */
+  r = freshMission(0);
+  const M4 = st.mission;
+  M4.pg = 2; SB.renderWords();
+  const wIt = SB.activeTarget();
+  const wd = wIt.word.replace(/[^a-zA-Z']/g, "");
+  const wOrder = [], usedW = {};
+  wd.split("").forEach(function (ch) {
+    for (let i = 0; i < M4.wTiles.length; i++) {
+      if (usedW[i]) continue;
+      if (String(M4.wTiles[i]).toLowerCase() === ch.toLowerCase()) { usedW[i] = 1; wOrder.push(i); return; }
+    }
+  });
+  st._suppressTap = false;
+  wOrder.forEach(function (ti, k) { if (k !== 2) SB.tapTile("w", ti); });
+  SB.setCursor("w", 2);
+  SB.tapTile("w", wOrder[2]);
+  ok(M4.wAnswer.map(function (i) { return M4.wTiles[i]; }).join("").toLowerCase() === wd.toLowerCase(), "단어 조립도 중간 글자를 끼워넣어 완성", M4.wAnswer.map(function (i) { return M4.wTiles[i]; }).join(""));
+  ok(!!M4.wordDone, "단어 조립 완성 판정", String(M4.wordDone));
+
+  /* 회화 2장(표현 조립)도 같은 조립 로직 */
+  st.level = "m1";
+  SB.ls.set("conv_lv", "a1");
+  st.view = "conv"; st.convItem = null; st.mission = null;
+  SB.go("conv");
+  if (st.mission) {
+    const CM = st.mission; CM.pg = 2; SB.renderConv();
+    const hc = view().innerHTML;
+    ok(/class="answer[^"]*"[^>]*data-kind="w"/.test(hc), "회화 2장 답안 칸에 data-kind=w");
+    ok(/class="caret"/.test(hc), "회화 2장에도 삽입 커서");
+    const cw = st.convItem;
+    const cpcs = cw.word.split(" ");
+    const cUsed = {}, cOrd = [];
+    cpcs.forEach(function (p) { for (let i = 0; i < CM.wTiles.length; i++) { if (cUsed[i]) continue; if (String(CM.wTiles[i]).toLowerCase() === p.toLowerCase()) { cUsed[i] = 1; cOrd.push(i); return; } } });
+    st._suppressTap = false;
+    cOrd.forEach(function (ti, k) { if (k !== 1) SB.tapTile("w", ti); });
+    SB.setCursor("w", 1);
+    SB.tapTile("w", cOrd[1]);
+    ok(CM.wAnswer.map(function (i) { return CM.wTiles[i]; }).join(" ").toLowerCase() === cpcs.join(" ").toLowerCase(), "회화 2장도 중간 끼워넣기로 완성", cw.word);
+    ok(!!CM.wordDone, "회화 2장 완성 판정", String(CM.wordDone));
+  } else {
+    ok(false, "회화 2장 미션 생성", "mission 없음");
+  }
+  st.view = "words"; st.convItem = null; st.level = "m1";
+} catch (e) { errors.push("mid-insert: " + e.message); }
 
 /* 7. 콘솔 오류 없음 */
 ok(errors.length === 0, "실행 중 스크립트 오류 없음", errors.slice(0, 3).join(" | "));
