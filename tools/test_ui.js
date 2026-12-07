@@ -29,7 +29,7 @@ function run(file) {
 /* 인라인 스크립트 (index.html 의 마지막 <script>) */
 const inline = html.slice(html.lastIndexOf("<script>") + 8, html.lastIndexOf("</script>"));
 try {
-  w.eval(inline + "\n;window.__sb={state:state, go:go, renderWords:renderWords, listenDone:listenDone, openPop:openPop, renderTest:renderTest, wordPool:wordPool, V:V, activeTarget:activeTarget};");
+  w.eval(inline + "\n;window.__sb={state:state, go:go, renderWords:renderWords, listenDone:listenDone, openPop:openPop, renderTest:renderTest, wordPool:wordPool, V:V, activeTarget:activeTarget, renderShop:renderShop, pickItem:pickItem, avatarSvg:avatarSvg, ITEMS:ITEMS, SHOP:SHOP, SHOP_CATS:SHOP_CATS, ls:ls, AUTO_GAP_MS:AUTO_GAP_MS, itemFull:itemFull, coinBal:coinBal};");
 } catch (e) { errors.push("inline: " + e.message); }
 const SB = w.__sb;
 
@@ -101,6 +101,89 @@ try {
   SB.renderTest();
 } catch (e) { errors.push("renderTest: " + e.message); }
 ok(/əˈfɔːrd/.test(view().textContent), "시험 카드에도 발음기호");
+
+/* 8. 예문 읽기 카드: 마이크 버튼 위 예문 박스 */
+try { SB.state.level = "m1"; SB.go("words"); } catch (e) { errors.push("go(words)2: " + e.message); }
+const exbox = view().querySelector(".exbox");
+ok(!!exbox, "예문 읽기 카드에 예문 박스(.exbox)");
+if (exbox){
+  const en = exbox.querySelector(".exbox-en").textContent.trim();
+  const ko = exbox.querySelector(".exbox-ko").textContent.trim();
+  const it = SB.activeTarget();
+  ok(en.replace(/\s+/g, " ").trim() === String(it.sentence).replace(/\s+/g, " ").trim(), "예문 박스에 현재 영어 예문", en);
+  ok(ko === it.ko, "예문 박스에 한국어 해석", ko);
+  const step = exbox.closest(".mstep");
+  const mic = step && step.querySelector(".mic");
+  ok(!!mic && step.innerHTML.indexOf("exbox") < step.innerHTML.indexOf("mic"), "예문 박스가 마이크 버튼 위에 있음");
+  ok(!!exbox.querySelector(".tapw"), "예문 단어를 눌러 뜻을 볼 수 있음");
+}
+
+/* 9. 자동 읽기 간격 1초 */
+ok(SB.AUTO_GAP_MS === 1000, "새 단어 자동 읽기: 단어 뒤 1초 쉼", String(SB.AUTO_GAP_MS));
+
+/* 10. 상점 영한 표기 + 새 카테고리 */
+const cats = SB.SHOP_CATS.map(function(c){ return c.k; });
+["sport","instrument","gear"].forEach(function(k){ ok(cats.indexOf(k) >= 0, "상점 카테고리 있음: " + k); });
+try { w.localStorage.clear(); SB.state.shopCat = "dress"; SB.go("shop"); } catch (e) { errors.push("go(shop): " + e.message); }
+const shopDress = view().innerHTML;
+ok(/Royal Blue Sequin Gown/.test(shopDress) && /로열 블루 스팽글 이브닝 가운/.test(shopDress), "드레스: 영한 병기 이름");
+ok(!/Long Dress|long dress/.test(shopDress), "롱드레스 콩글리시 없음");
+ok(/Shop · 꾸미기 상점/.test(shopDress), "상점 제목 영한 병기");
+ok(/Shop ·/.test(shopDress) && /Dresses · 원피스/.test(shopDress), "카테고리 탭 영한 병기");
+
+try { SB.state.shopCat = "instrument"; SB.renderShop(); } catch (e) { errors.push("shop instrument: " + e.message); }
+const shopInstr = view().innerHTML;
+ok(/Cello/.test(shopInstr) && /첼로/.test(shopInstr), "악기 카테고리: 첼로 영한 표기");
+ok(/data-cat="instrument"/.test(shopInstr), "악기 미리보기에 악기 그림 표시");
+try { SB.state.shopCat = "gear"; SB.renderShop(); } catch (e) { errors.push("shop gear: " + e.message); }
+ok(/Road Bike/.test(view().innerHTML) && /로드 자전거/.test(view().innerHTML), "스포츠 장비: 로드 자전거 영한 표기");
+try { SB.state.shopCat = "sport"; SB.renderShop(); } catch (e) { errors.push("shop sport: " + e.message); }
+const shopSport = view().innerHTML;
+ok(/Ski Suit/.test(shopSport) && /Swim Ring/.test(shopSport) && /Sportswear/.test(shopSport), "스포츠 의상 카테고리");
+
+/* 11. 모든 아이템 영한 + 가격 사다리 */
+let noEn = [], noKo = [];
+Object.keys(SB.ITEMS).forEach(function(id){ const it = SB.ITEMS[id]; if (!it.en) noEn.push(id); if (!it.n) noKo.push(id); });
+ok(noEn.length === 0, "모든 상점 아이템에 영어 이름", noEn.slice(0, 5).join(","));
+ok(noKo.length === 0, "모든 상점 아이템에 한국어 이름", noKo.slice(0, 5).join(","));
+["gown_royal","gown_pink","instr_cello","instr_piano","outfit_dinnerjacket"].forEach(function(id){
+  ok(SB.ITEMS[id] && SB.ITEMS[id].p >= 10000, "럭셔리 가격대: " + id, SB.ITEMS[id] ? String(SB.ITEMS[id].p) : "없음");
+});
+["sport_tennis","sport_swim","instr_acoustic","instr_violin"].forEach(function(id){
+  const p = SB.ITEMS[id] ? SB.ITEMS[id].p : -1;
+  ok(p >= 1000 && p <= 3000, "데일리 가격대(1,000~3,000): " + id, String(p));
+});
+ok(SB.ITEMS.instr_flute.p <= 600, "입문 가격대: 플루트", String(SB.ITEMS.instr_flute.p));
+
+/* 12. 착용하면 영어 감탄사 말풍선 */
+try {
+  SB.ls.set("coin", "99999");
+  SB.ls.setJSON("look", {});
+  SB.ls.setJSON("owned", {});
+  SB.pickItem("gown_royal");
+} catch (e) { errors.push("pickItem: " + e.message); }
+const ex = w.document.getElementById("exclaim");
+ok(!!ex, "감탄사 말풍선 요소");
+ok(ex && ex.classList.contains("on"), "옷을 입으면 말풍선이 열림");
+const exText = ex ? ex.textContent : "";
+ok(/[A-Za-z]/.test(exText), "말풍선에 영어 감탄사", exText.slice(0, 40));
+ok(/(So fancy|I love this|princess|stunning|fits me)/i.test(exText), "가운에 어울리는 감탄사", exText.slice(0, 60));
+try { SB.pickItem("instr_cello"); } catch (e) { errors.push("pickItem cello: " + e.message); }
+ok(/Ready to perform|make music/i.test(w.document.getElementById("exclaim").textContent), "악기 장착 감탄사");
+try { SB.pickItem("gear_bike"); } catch (e) { errors.push("pickItem bike: " + e.message); }
+ok(/Go for a ride|Let's go for a ride/i.test(w.document.getElementById("exclaim").textContent), "자전거 감탄사");
+try { SB.pickItem("sport_ski"); } catch (e) { errors.push("pickItem ski: " + e.message); }
+ok(/slopes/i.test(w.document.getElementById("exclaim").textContent), "스키 감탄사");
+
+/* 13. 캐릭터 위에 가운·악기가 함께 그려진다 */
+try {
+  const svg = SB.avatarSvg("girl", 1, 120, { dress: "gown_royal", instrument: "instr_cello" });
+  ok(/class="garment" data-cat="dress"/.test(svg), "아바타에 가운 레이어");
+  ok(/class="prop" data-cat="instrument"/.test(svg), "아바타 옆에 악기");
+  const svg2 = SB.avatarSvg("boy", 1, 120, { outfit: "outfit_tuxedo", gear: "gear_racket" });
+  ok(/data-cat="outfit"/.test(svg2), "아바타에 수트 레이어");
+  ok(/class="prop" data-cat="gear"/.test(svg2), "아바타 옆에 스포츠 장비");
+} catch (e) { errors.push("avatarSvg: " + e.message); }
 
 /* 7. 콘솔 오류 없음 */
 ok(errors.length === 0, "실행 중 스크립트 오류 없음", errors.slice(0, 3).join(" | "));
