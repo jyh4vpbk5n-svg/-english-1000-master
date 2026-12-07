@@ -1080,7 +1080,7 @@ body.mode-deep .mode-seg button.on{color:#7a4d18;background:linear-gradient(180d
 
 /* ---------- 단계 이동 (sticky) ---------- */
 .stepnav{
-  position:sticky;top:var(--topbar-h,52px);z-index:34;
+  position:relative;z-index:34;
   display:flex;align-items:stretch;gap:3px;
   margin:12px -2px 12px;padding:5px;
   background:rgba(246,240,226,.94);
