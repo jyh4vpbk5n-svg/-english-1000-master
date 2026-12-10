@@ -1124,7 +1124,30 @@ function setOpen(lvl, day, set){
   return c.total > 0 && c.done < c.total;
 }
 /* 지금 이어서 하고 있는 세트의 날짜(없으면 오늘) */
+/* 그 레벨의 세트 키 중 오늘(포함) 이전 날짜로 가장 최근 것 */
+function lastSetDay(lvl, maxBackDays){
+  const pre = KEY_PREFIX + "set_" + lvl + "_";
+  let best = "";
+  for (let i = 0; i < localStorage.length; i++){
+    const k = localStorage.key(i) || "";
+    if (k.indexOf(pre) !== 0) continue;
+    const d = k.slice(pre.length);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+    const gap = daysBetween(d, today());
+    if (gap < 0) continue;                                     // 미래 날짜는 제외
+    if (maxBackDays != null && gap > maxBackDays) continue;
+    if (d > best) best = d;
+  }
+  return best;
+}
+/* 예전 버전에서 올라온 기록 이어받기: 세트 날짜 표시가 없으면 최근 날짜의 세트 키를 그대로 쓴다 */
+function adoptOldSet(lvl){
+  if (ls.get("setday_" + lvl)) return;
+  const d = lastSetDay(lvl, CARRY_DAYS);
+  if (d) ls.set("setday_" + lvl, d);
+}
 function setDay(lvl){
+  adoptOldSet(lvl);
   const d = ls.get("setday_" + lvl);
   if (d && d !== today() && daysBetween(d, today()) <= CARRY_DAYS && setOpen(lvl, d)) return d;
   return today();
@@ -1139,7 +1162,7 @@ function buildSet(lvl){
   let ni = newIndex(lvl);
   const t = today();
   /* 바로 앞 세트에서 못 외운 단어는 이번 세트 맨 앞 복습으로 옮겨 온다 */
-  const prevDay = ls.get("setday_" + lvl);
+  const prevDay = ls.get("setday_" + lvl) || lastSetDay(lvl);
   let carry = [];
   if (prevDay && prevDay !== day){
     const prev = ls.getJSON(setStoreKey(lvl, prevDay), null);
