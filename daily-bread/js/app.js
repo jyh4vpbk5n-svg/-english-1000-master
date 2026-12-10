@@ -454,6 +454,7 @@
     var p = state.passage;
     $('#refKo').textContent = p.refKo;
     $('#refEn').textContent = p.ref;
+    updateCommBtn();
     var badge = $('#srcBadge');
     if (p.custom) {
       badge.textContent = '내 본문 · ' + p.verses.length + '절';
@@ -2511,6 +2512,102 @@
     var sub = $('#gramSub');
     if (sub) sub.textContent = (p.refKo || '') + ' ' + v + '절';
     openSheet('gramSheet');
+  }
+
+  /* ============================================================
+     한국어 주석 (window.DBCOMM)
+     ============================================================ */
+  function commRef(p) {
+    if (!p) return { key: null, book: null, ch: 0 };
+    var book = null, ch = 0;
+    if (!p.custom && p.bookNr) {
+      book = byNr(p.bookNr); ch = p.chapter;
+    } else {
+      var r = refFromTitle(p.refKo);
+      if (r) { book = r.book; ch = r.chapter; }
+    }
+    if (!book || !ch) return { key: null, book: null, ch: 0 };
+    return { key: chapKey(book, ch), book: book, ch: ch };
+  }
+
+  function commBookKey(book) {
+    return book ? String(book.en || '').toLowerCase().replace(/\s+/g, '-') : '';
+  }
+
+  function commFor(p) {
+    var c = window.DBCOMM;
+    if (!c || !c.get) return null;
+    var r = commRef(p);
+    return r.key ? c.get(r.key) : null;
+  }
+
+  function commProvidedNames() {
+    var c = window.DBCOMM;
+    return c && c.bookNames ? c.bookNames() : '창세기·출애굽기·마가복음';
+  }
+
+  function updateCommBtn() {
+    var btn = $('#btnComm');
+    if (!btn) return;
+    var sub = $('#commBtnSub');
+    var ch = commFor(state.passage);
+    btn.classList.toggle('ready', !!ch);
+    if (!state.passage) { if (sub) sub.textContent = ''; return; }
+    if (sub) sub.textContent = ch ? ch.title : '준비 중';
+  }
+
+  function commHtml(ch) {
+    var h = '';
+    h += '<div class="cm-lead">' +
+      '<div class="cm-kick">이 장의 제목</div>' +
+      '<h3 class="cm-title">' + esc(ch.title) + '</h3>' +
+      '<p class="cm-summary">' + esc(ch.summary) + '</p></div>';
+    h += '<div class="cm-sec">' +
+      '<h4 class="cm-h"><span class="cm-num" aria-hidden="true">1</span>배경과 맥락</h4>' +
+      '<p class="cm-context">' + esc(ch.context) + '</p></div>';
+    h += '<div class="cm-sec">' +
+      '<h4 class="cm-h"><span class="cm-num" aria-hidden="true">2</span>핵심 구절 주석</h4>' +
+      '<ol class="cm-verses">';
+    (ch.verses || []).forEach(function (v) {
+      h += '<li class="cm-v">' +
+        '<div class="cm-vhead"><span class="cm-badge">' + esc(v.ref || v.v) + '</span>' +
+        '<button type="button" class="cm-jump" data-commv="' + v.v + '">본문에서 보기</button></div>' +
+        '<p class="cm-vtext">' + esc(v.text) + '</p></li>';
+    });
+    h += '</ol></div>';
+    h += '<div class="cm-sec cm-apply">' +
+      '<h4 class="cm-h"><span class="cm-num" aria-hidden="true">3</span>오늘의 묵상 · 적용</h4>' +
+      '<p class="cm-apply-tx">' + esc(ch.apply) + '</p></div>';
+    h += '<p class="cm-foot">매튜 헨리를 비롯한 정통 복음주의 주석의 흐름을 따라 이 장의 사건과 복음의 의미를 정리했습니다. 본문을 먼저 읽고 해설을 나중에 보시면 더 깊어집니다.</p>';
+    return h;
+  }
+
+  function commEmptyHtml(p) {
+    var c = window.DBCOMM;
+    var names = c && c.bookList ? c.bookList() : ['창세기', '출애굽기', '마가복음'];
+    var chips = names.map(function (n) { return '<span class="cm-chip">' + esc(n) + '</span>'; }).join('');
+    return '<div class="cm-empty">' +
+      '<div class="cm-empty-ico" aria-hidden="true">📖</div>' +
+      '<b>' + esc(p ? (p.refKo || p.ref) : '이 장') + '</b>' +
+      '<p class="cm-empty-tx">이 장의 한국어 주석은 준비 중이에요. (현재 ' + esc(commProvidedNames()) + ' 제공)</p>' +
+      '<div class="cm-chips">' + chips + '</div>' +
+      '<p class="tiny">위의 권은 모든 장의 주석을 볼 수 있어요. 나머지 권도 차례로 채워 갈게요.</p></div>';
+  }
+
+  function renderComm() {
+    var body = $('#commBody'), sub = $('#commSub');
+    if (!body) return;
+    var p = state.passage;
+    var ch = commFor(p);
+    if (sub) sub.textContent = p ? (p.refKo || p.ref) : '';
+    body.innerHTML = ch ? commHtml(ch) : commEmptyHtml(p);
+    body.scrollTop = 0;
+  }
+
+  function openComm() {
+    if (!state.passage) return;
+    renderComm();
+    openSheet('commSheet');
   }
 
   var currentWordKey = null;
@@ -4608,6 +4705,16 @@
     /* 상단 */
     $('#btnPicker').addEventListener('click', openPicker);
     $('#btnHelp').addEventListener('click', function () { openSheet('helpSheet'); });
+    var btnComm = $('#btnComm');
+    if (btnComm) btnComm.addEventListener('click', openComm);
+    var commBody = $('#commBody');
+    if (commBody) commBody.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-commv]');
+      if (!b) return;
+      var v = +b.dataset.commv;
+      closeSheet();
+      setTimeout(function () { goVerse(v); }, 260);
+    });
     $('#btnPlaces').addEventListener('click', openPlacesIndex);
     $('#hintClose').addEventListener('click', function () {
       $('#hintbar').classList.remove('show');
