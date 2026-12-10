@@ -1165,8 +1165,8 @@ body.mode-quick .vkey{display:none}
 
 /* 절 핵심 요절 별 · 표시된 절 */
 .vkey{
-  position:absolute;left:0;top:20px;border:0;background:transparent;
-  font-size:10px;line-height:1;color:#b08b57;padding:1px 0;border-radius:6px;opacity:.3;
+  position:absolute;right:44px;top:4px;border:0;background:transparent;
+  font-size:11px;line-height:1;color:#b08b57;padding:2px 3px;border-radius:7px;opacity:.34;
   transition:opacity .15s,background .15s,color .15s;
 }
 .vkey:hover,.vkey:focus-visible{opacity:.95;background:rgba(176,139,87,.14)}
@@ -1404,3 +1404,61 @@ body.mode-deep .db-head>b{color:#4a3f2c}
 .narr-row2.folded{display:none!important}
 .nbtn.ghost{border-style:dashed;color:#7a715f;background:transparent}
 .nbtn.ghost[aria-expanded="true"]{border-style:solid;background:rgba(217,203,174,.35)}
+
+/* ---------- 한국어 주석 ---------- */
+.comm-row{margin-top:10px;display:flex}
+.comm-btn{
+  display:inline-flex;align-items:center;gap:7px;max-width:100%;
+  border:1px solid rgba(78,98,66,.22);background:rgba(78,98,66,.07);
+  border-radius:999px;padding:8px 13px;font-size:12.5px;color:var(--olive-d);
+  line-height:1.1;
+}
+.comm-btn .cb-ico{font-size:13px}
+.comm-btn .cb-t{font-weight:700;white-space:nowrap}
+.comm-btn .cb-sub{
+  font-size:11.5px;color:var(--gold-d);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-width:158px;border-left:1px solid rgba(176,139,87,.32);
+  padding-left:8px;margin-left:1px;
+}
+.comm-btn.ready{background:rgba(78,98,66,.12);border-color:rgba(78,98,66,.32)}
+.comm-btn:active{transform:translateY(1px)}
+.comm-body{padding-bottom:34px}
+.cm-lead{
+  background:linear-gradient(180deg,rgba(255,253,247,.94),rgba(253,248,236,.62));
+  border:1px solid var(--line);border-radius:16px;padding:14px 15px;
+}
+.cm-kick{font-size:10.5px;letter-spacing:.4px;color:var(--gold-d);font-weight:700}
+.cm-title{font-family:var(--serif);font-size:20px;font-weight:600;color:var(--ink);margin:3px 0 7px;line-height:1.38}
+.cm-summary{font-size:13.5px;line-height:1.88;color:var(--ink-2)}
+.cm-sec{margin-top:20px}
+.cm-h{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--olive);font-weight:700;margin:0 0 9px}
+.cm-num{
+  width:18px;height:18px;border-radius:50%;background:rgba(78,98,66,.12);color:var(--olive);
+  display:grid;place-items:center;font-size:10.5px;font-weight:700;flex:0 0 auto;
+}
+.cm-context{font-size:13px;line-height:1.88;color:#4a4436}
+.cm-verses{list-style:none;margin:0;padding:0}
+.cm-v{border-left:2px solid rgba(176,139,87,.45);padding:2px 0 2px 12px;margin-bottom:14px}
+.cm-v:last-child{margin-bottom:0}
+.cm-vhead{display:flex;align-items:center;gap:9px;margin-bottom:5px;flex-wrap:wrap}
+.cm-badge{
+  font-family:var(--serif);font-size:12.5px;font-weight:700;color:var(--gold-d);
+  background:rgba(176,139,87,.13);border:1px solid rgba(176,139,87,.28);
+  border-radius:999px;padding:2px 8px;
+}
+.cm-jump{border:0;background:transparent;color:var(--olive-l);font-size:11px;padding:2px 0;text-decoration:underline;text-underline-offset:2px}
+.cm-vtext{font-size:13px;line-height:1.88;color:var(--ink-2)}
+.cm-apply{background:rgba(200,226,172,.2);border:1px solid rgba(125,144,104,.3);border-radius:14px;padding:12px 14px}
+.cm-apply .cm-h{margin-bottom:6px}
+.cm-apply-tx{font-size:13px;line-height:1.82;color:var(--olive-d)}
+.cm-foot{font-size:11px;color:var(--muted);line-height:1.7;margin-top:18px;text-align:center}
+.cm-empty{text-align:center;padding:30px 8px}
+.cm-empty-ico{font-size:30px;opacity:.55}
+.cm-empty b{display:block;font-family:var(--serif);font-size:17px;color:var(--ink);margin:8px 0 6px;font-weight:600}
+.cm-empty-tx{font-size:13px;color:var(--ink-2);line-height:1.72}
+.cm-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0 8px}
+.cm-chip{font-size:11.5px;color:var(--olive);background:rgba(78,98,66,.09);border:1px solid rgba(78,98,66,.2);border-radius:999px;padding:4px 10px}
+@media (max-width:420px){
+  .comm-btn .cb-sub{max-width:118px}
+  .cm-title{font-size:19px}
+}
