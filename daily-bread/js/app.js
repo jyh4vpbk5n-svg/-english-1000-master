@@ -1369,7 +1369,7 @@
     voice: 'injun', timer: null
   };
   var AUDIO_IDX = null, audioIdxP = null;
-  var AUDIO_V = '20261210f';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
+  var AUDIO_V = '20261210g';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
   var VOICE_KEY = { injun: 'ko-injun', sunhi: 'ko-sunhi', hyunsu: 'ko-hyunsu' };
   var VOICE_NAME = { injun: '인준', sunhi: '선희', hyunsu: '현수' };
   var VOICE_ORDER = ['injun', 'sunhi', 'hyunsu'];
@@ -1538,8 +1538,68 @@
   }
 
   function nowPos() {
+    if (narr.mode === 'el') return elNode ? elNode.currentTime : narr.pos;
     if (!AC || !narr.playing || narr.paused) return narr.pos;
     return srcStart + Math.max(0, AC.currentTime - srcAnchor) * narr.rate;
+  }
+
+  /* ---------- mp3 디코딩이 안 되는 기기용 <audio> 대체 재생 ----------
+     iOS 사파리에서 decodeAudioData 가 실패하면 예전에는 곧바로 기기 음성(한국어 음성
+     한 가지)으로 넘어가, 목소리를 골라도 늘 같은 여자 목소리로 들렸다. 이제는
+     고른 목소리의 mp3 를 <audio> 요소로 그대로 튼다. */
+  var EL_FALLBACK = false, elNode = null;
+
+  function elStop() {
+    if (!elNode) return;
+    try { elNode.onended = null; elNode.ontimeupdate = null; elNode.onerror = null; elNode.onloadedmetadata = null; elNode.pause(); } catch (e) {}
+    try { elNode.removeAttribute('src'); elNode.load(); } catch (e) {}
+    elNode = null;
+  }
+
+  function elPlay(seg, offset) {
+    var my = ++narr.token;
+    narr.mode = 'el';
+    narr.loading = false;
+    if (!elNode) {
+      try {
+        elNode = document.createElement('audio');
+        elNode.preload = 'auto';
+        elNode.setAttribute('playsinline', '');
+        elNode.style.cssText = 'position:fixed;left:-10px;bottom:-10px;width:1px;height:1px;opacity:0;pointer-events:none;';
+        (document.body || document.documentElement).appendChild(elNode);
+      } catch (e) { elNode = null; ttsStart(seg.v); return; }
+    }
+    try { elNode.pause(); } catch (e) {}
+    elNode.onended = null; elNode.ontimeupdate = null; elNode.onerror = null; elNode.onloadedmetadata = null;
+    elNode.src = seg.src;
+    elNode.onloadedmetadata = function () {
+      try { elNode.currentTime = Math.max(0, Math.min(offset, (elNode.duration || 1) - 0.1)); }
+      catch (e) {}
+    };
+    elNode.ontimeupdate = function () {
+      if (my !== narr.token || !narr.playing || narr.paused) return;
+      narr.pos = elNode.currentTime;
+    };
+    elNode.onended = function () {
+      if (my !== narr.token || !narr.playing || narr.paused) return;
+      narrTick();
+    };
+    elNode.onerror = function () {
+      if (my !== narr.token) return;
+      narrStop(true);
+      ttsStart(seg.v);
+    };
+    narrTimerStart();
+    var pr = null;
+    try { pr = elNode.play(); } catch (e) { pr = null; }
+    if (pr && pr.catch) pr.catch(function () {
+      if (my !== narr.token) return;
+      narrStop(true);
+      ttsStart(seg.v);
+    });
+    narr.pos = offset;
+    updateNarrUI();
+    narrTick();
   }
 
   /* 절 목록 → 재생 구간 (보기 모드에 맞춰 한글 → 영어 순서) */
@@ -1675,19 +1735,25 @@
   /* 재생 위치(초) → 지금 읽는 절. 누적 상태에 기대지 않고 매번 위치에서 계산한다. */
   var lastAcResume = 0;
   function narrTick() {
-    if (!narr.playing || narr.mode !== 'audio' || !narr.seg) return;
-    if (!AC) return;
-    if (AC.state !== 'running') {
-      var t = Date.now();
-      if (AC.state === 'suspended' && t - lastAcResume > 2000) {
-        lastAcResume = t;
-        try { var pr = AC.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    if (!narr.playing || !narr.seg) return;
+    var isEl = narr.mode === 'el';
+    if (!isEl && narr.mode !== 'audio') return;
+    if (isEl) {
+      if (!elNode) return;
+    } else {
+      if (!AC) return;
+      if (AC.state !== 'running') {
+        var t = Date.now();
+        if (AC.state === 'suspended' && t - lastAcResume > 2000) {
+          lastAcResume = t;
+          try { var pr = AC.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+        }
+        return;
       }
-      return;
+      if (narr.loading) return;
     }
-    if (narr.loading) return;
     var seg = narr.seg;
-    var pos = srcStart + Math.max(0, AC.currentTime - srcAnchor) * narr.rate;
+    var pos = isEl ? elNode.currentTime : srcStart + Math.max(0, AC.currentTime - srcAnchor) * narr.rate;
     narr.pos = pos;
     if (pos < seg.end - 0.03) return;
     var startI = narr.i;
@@ -1714,18 +1780,26 @@
 
   /* 소스 하나를 만들어 offset(초)부터 재생한다 */
   function wSwitch(seg, offset) {
+    if (EL_FALLBACK) { elPlay(seg, offset); return; }
     var my = ++narr.token;
     narr.loading = true;
     updateNarrUI();
-    /* 오디오가 6초 넘게 안 오면 기다리게 두지 않고 기기 음성으로 먼저 읽어 준다 */
+    /* 회선이 느릴 때 곧바로 기기 음성으로 넘어가면 목소리 선택이 무시된 것처럼 들린다.
+       18초까지는 같은 목소리 파일을 기다리고, 그 뒤에야 안내와 함께 기기 음성으로 읽는다. */
     var slow = setTimeout(function () {
       if (my !== narr.token || !narr.loading || !narr.playing) return;
+      narr.loading = true;
+      updateNarrUI();
+      toast((VOICE_NAME[narr.voice] || '') + ' 목소리 준비 중이에요 (연결이 느려요)');
+    }, 18000);
+    var slowFallback = setTimeout(function () {
+      if (my !== narr.token || !narr.loading || !narr.playing) return;
       narrStop(true);
-      toast('오디오가 늦게 와서 기기 음성으로 읽어 드려요');
+      toast('낭독 파일을 불러오지 못해 기기 음성으로 읽어 드려요');
       ttsStart(seg.v);
-    }, 6000);
+    }, 40000);
     bufferFor(seg.src).then(function (buf) {
-      clearTimeout(slow);
+      clearTimeout(slow); clearTimeout(slowFallback);
       if (my !== narr.token || !narr.playing) return;
       narr.loading = false;
       stopSource();
@@ -1750,13 +1824,14 @@
       updateMiniProgress();
       updateNarrUI();
     }).catch(function (e) {
-      clearTimeout(slow);
+      clearTimeout(slow); clearTimeout(slowFallback);
       if (my !== narr.token) return;
       narr.loading = false;
-      var v = seg.v;
-      narrStop(true);
       if (window.__DB_AUDIO_FALLBACK !== String(e)) window.__DB_AUDIO_FALLBACK = String(e);
-      ttsStart(v);
+      /* 디코딩·다운로드가 실패해도 기기 음성(한국어 한 목소리)으로 바꾸지 않고,
+         고른 목소리의 mp3 를 <audio> 로 계속 재생한다. */
+      EL_FALLBACK = true;
+      elPlay(seg, Math.max(0, offset));
     });
   }
 
@@ -1822,6 +1897,8 @@
     narrTimerStop();
     if (narr.mode === 'audio') {
       if (AC) { try { var r = AC.suspend(); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+    } else if (narr.mode === 'el') {
+      if (elNode) { try { elNode.pause(); } catch (e) {} }
     } else {
       narr.token++;
       try { speechSynthesis.cancel(); } catch (e) {}
@@ -1833,7 +1910,11 @@
     if (!narr.paused) return;
     narr.paused = false;
     narr.playing = true;
-    if (narr.mode === 'audio') {
+    if (narr.mode === 'el') {
+      narrTimerStart();
+      if (elNode) { try { var pe = elNode.play(); if (pe && pe.catch) pe.catch(function () {}); } catch (e) {} }
+      else if (narr.seg) elPlay(narr.seg, narr.seg.start);
+    } else if (narr.mode === 'audio') {
       if (!AC) { narrStart(narr.curV || 0); return; }
       try { var r = AC.resume(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
       narrTimerStart();
@@ -1861,6 +1942,7 @@
     narr.pos = 0;
     narr.items = [];
     stopSource();
+    elStop();
     if (AC && AC.state === 'suspended' && !quiet) {
       try { var r = AC.resume(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
     }
