@@ -15,6 +15,12 @@
 
   /* ---------------- constants ---------------- */
   var KEY = 'db.v1.';
+  /* 영어 역본 — WEB(World English Bible)이 기본. 예전 저장값은 WEB으로 옮긴다. */
+  var TRANS_OK = { web: 1, kjv: 1 };
+  function savedTranslation() {
+    var t = String(LS.get(KEY + 'translation', 'web') || '').toLowerCase();
+    return TRANS_OK[t] ? t : 'web';
+  }
   var BOOKS = window.BOOKS || [];
   var PLACES = window.PLACES || [];
   var LEX = window.BIBLE_LEX || {};
@@ -124,7 +130,7 @@
     deepSrc: null,
     deepFor: null,
     view: LS.get(KEY + 'view', 'both'),
-    translation: LS.get(KEY + 'translation', 'bsb'),
+    translation: savedTranslation(),
     tool: null,
     marks: {},
     units: {},
@@ -163,6 +169,7 @@
 
   function init() {
     addSheetBackButtons();
+    LS.set(KEY + 'translation', state.translation);   // 예전 저장값을 WEB으로 옮겨 저장
     syncTopbarH();
     window.addEventListener('resize', syncTopbarH);
     $('#placeCount').textContent = PLACES.length;
@@ -322,7 +329,7 @@
     if (cache[key] && cache[key][translation]) {
       enP = Promise.resolve(cache[key][translation]);
       koP = cache[key].ko ? Promise.resolve(cache[key].ko) : Promise.reject(new Error('noko'));
-    } else if (off && translation === 'bsb') {
+    } else if (off && translation === 'web') {
       var enMap = {}, koMap = {};
       off.verses.forEach(function (v) { enMap[v[0]] = v[1]; if (v[2]) koMap[v[0]] = v[2]; });
       enP = Promise.resolve(enMap);
@@ -370,7 +377,7 @@
         chapter: ch,
         ref: book.en + ' ' + ch,
         refKo: book.ko + ' ' + ch + koreanUnit(book),
-        translation: (usedFallback ? 'BSB' : translation.toUpperCase()),
+        translation: (usedFallback ? 'WEB' : translation.toUpperCase()),
         source: source,
         koMissing: koMissing,
         verses: list
@@ -1362,7 +1369,7 @@
     voice: 'injun', timer: null
   };
   var AUDIO_IDX = null, audioIdxP = null;
-  var AUDIO_V = '20261207s';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
+  var AUDIO_V = '20261210f';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
   var VOICE_KEY = { injun: 'ko-injun', sunhi: 'ko-sunhi', hyunsu: 'ko-hyunsu' };
   var VOICE_NAME = { injun: '인준', sunhi: '선희', hyunsu: '현수' };
   var VOICE_ORDER = ['injun', 'sunhi', 'hyunsu'];
