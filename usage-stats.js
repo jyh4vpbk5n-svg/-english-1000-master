@@ -13,7 +13,7 @@
 
   var NS = 'jyh4vpbk5n-svg.github.io';
   var API = 'https://abacus.jasoncameron.dev';
-  var TIMEOUT = 9000;
+  var TIMEOUT = 12000;
   var PW_HASH = 1509383;          /* 관리자 비밀번호 4자리(해시 비교) */
   var LOCK_TRIES = 5, LOCK_MS = 30000;
 
@@ -38,7 +38,7 @@
 
   /* ---------- 요청 ---------- */
   function request(path, tries) {
-    tries = tries == null ? 1 : tries;
+    tries = tries == null ? 2 : tries;
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, TIMEOUT) : null;
     var opt = { method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit' };
@@ -47,7 +47,12 @@
       if (timer) { clearTimeout(timer); timer = null; }
       if (r.status === 404) return { value: 0, missing: true };
       if (r.status === 429 || r.status >= 500) {
-        if (tries > 0) return delay(tries === 1 ? 1500 : 2500).then(function () { return request(path, tries - 1); });
+        if (tries > 0) {
+          var wait = 1800 + (2 - tries) * 1200;
+          var ra = +r.headers.get('Retry-After');
+          if (ra > 0 && ra < 15) wait = ra * 1000;
+          return delay(wait).then(function () { return request(path, tries - 1); });
+        }
         throw new Error('HTTP ' + r.status);
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -56,14 +61,14 @@
         return { value: isFinite(v) && v > 0 ? v : 0 };
       });
     }, function (err) {
-      if (timer) clearTimeout(timer);
-      if (tries > 0) return delay(1500).then(function () { return request(path, tries - 1); });
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (tries > 0) return delay(1600).then(function () { return request(path, tries - 1); });
       throw err;
     });
   }
   function delay(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
-  function hit(key) { return request('/hit/' + NS + '/' + key, 1); }
-  function get(key) { return request('/get/' + NS + '/' + key, 1); }
+  function hit(key) { return request('/hit/' + NS + '/' + key, 2); }
+  function get(key) { return request('/get/' + NS + '/' + key, 2); }
 
   /* 여러 요청을 조금씩 나눠 보낸다(한 번에 몰아치지 않게) */
   function pool(jobs, limit) {

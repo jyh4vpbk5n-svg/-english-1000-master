@@ -843,7 +843,7 @@
 <script src="grammar.js?v=20261206c"></script>
 <script src="reading.js?v=20261206c"></script>
 <script src="audio_sprites.js?v=20261208f"></script>
-<script src="usage-stats.js?v=20261210c"></script>
+<script src="usage-stats.js?v=20261210d"></script>
 <script>
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
@@ -4841,14 +4841,14 @@ function renderUsage(){
     bits.push("한국시간 " + d.at + " 기준");
     document.getElementById("usgStamp").textContent = "한국시간 " + d.at;
     let foot = bits.join(" · ");
-    if (!d.ok) foot += "\n집계 서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.";
-    document.getElementById("usgFoot").innerHTML = foot.replace("\n", "<br>");
+    if (!d.ok) foot += `<br>집계 서버에 연결하지 못했어요. <button class="btn ghost" style="margin-top:8px;padding:7px 12px;font-size:12px" onclick="renderUsage()">다시 시도</button>`;
+    document.getElementById("usgFoot").innerHTML = foot;
   }
 
   U.load("sb").then(paint).catch(function(){
     if (state.view !== "usage") return;
     const f = document.getElementById("usgFoot");
-    if (f) f.textContent = "집계 서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.";
+    if (f) f.innerHTML = `<button class="btn ghost" style="padding:7px 12px;font-size:12px" onclick="renderUsage()">다시 시도</button>`;
     const s = document.getElementById("usgStamp");
     if (s) s.textContent = "연결 실패";
   });

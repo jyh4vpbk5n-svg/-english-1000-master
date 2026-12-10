@@ -4867,6 +4867,9 @@
     /* 📊 사용 현황 — 작은 입구 하나 */
     var usageBtn = $('#btnUsage');
     if (usageBtn) usageBtn.addEventListener('click', usageOpen);
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('#usgRetry')) usageReload();
+    });
   }
 
   function tryRefInput() {
@@ -4884,10 +4887,15 @@
   function usageOpen() {
     if (!window.UsageStats) { toast('사용 현황을 열 수 없어요'); return; }
     window.UsageStats.askPassword(function () {
-      usagePaint(null);
       openSheet('usageSheet');
-      window.UsageStats.load('db').then(usagePaint, function () { usagePaint(null); });
+      usageReload();
     });
+  }
+
+  function usageReload() {
+    if (!window.UsageStats) return;
+    usagePaint(null);
+    window.UsageStats.load('db').then(usagePaint, function () { usagePaint(null); });
   }
 
   function usagePaint(d) {
@@ -4942,9 +4950,9 @@
     if (d.total) bits.push('누적 접속 ' + U.num(d.total.pv) + '회');
     bits.push('한국시간 ' + d.at + ' 기준');
     var foot = bits.join(' · ');
-    if (!d.ok) foot += '\n집계 서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.';
+    if (!d.ok) foot += '<br>집계 서버에 연결하지 못했어요. <button type="button" id="usgRetry" class="usg-retry">다시 시도</button>';
     var footEl = g('usgFoot');
-    if (footEl) footEl.innerHTML = foot.replace('\n', '<br>');
+    if (footEl) footEl.innerHTML = foot;
   }
 
   document.addEventListener('DOMContentLoaded', init);
