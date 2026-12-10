@@ -176,6 +176,8 @@
     syncSheetA11y();
     applyMode(state.mode, true);
     setStep(LS.get(KEY + 'step', 1) || 1, { nohist: true, noscroll: true });
+    /* 익명 사용 집계 — 화면을 막지 않고 조용히 기록 */
+    if (window.UsageStats) { try { window.UsageStats.track('db'); } catch (e) {} }
     if (!LS.get(KEY + 'hintDismissed', false)) {
       $('#hintbar').classList.add('show');
       setTimeout(function () { $('#hintbar').classList.remove('show'); }, 9000);
@@ -4861,6 +4863,13 @@
     /* 페이지 이탈 시 노트·필기 저장 */
     window.addEventListener('beforeunload', function () { flushDraft(); inkSaveNow(); saveDeepNow(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { flushDraft(); inkSaveNow(); saveDeepNow(); } });
+
+    /* 📊 사용 현황 — 작은 입구 하나 */
+    var usageBtn = $('#btnUsage');
+    if (usageBtn) usageBtn.addEventListener('click', usageOpen);
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('#usgRetry')) usageReload();
+    });
   }
 
   function tryRefInput() {
@@ -4869,6 +4878,81 @@
     if (!r) { toast('본문을 찾지 못했어요. 예) John 3, 요한복음 3'); return; }
     $('#refInput').value = '';
     loadChapter(r.bookNum, r.chapter, r.verse);
+  }
+
+  /* ============================================================
+     📊 사용 현황 (관리자용 · 비밀번호 4자리)
+     · 익명 카운터만 읽고, 개인정보는 다루지 않는다.
+     ============================================================ */
+  function usageOpen() {
+    if (!window.UsageStats) { toast('사용 현황을 열 수 없어요'); return; }
+    window.UsageStats.askPassword(function () {
+      openSheet('usageSheet');
+      usageReload();
+    });
+  }
+
+  function usageReload() {
+    if (!window.UsageStats) return;
+    usagePaint(null);
+    window.UsageStats.load('db').then(usagePaint, function () { usagePaint(null); });
+  }
+
+  function usagePaint(d) {
+    var U = window.UsageStats;
+    if (!U) return;
+    var g = function (id) { return document.getElementById(id); };
+    var put = function (id, v) { var el = g(id); if (el) el.textContent = U.num(v); };
+
+    if (!d) {
+      put('usgToday', null); put('usgYday', null); put('usgTotal', null);
+      var ch = g('usgChart'); if (ch) ch.innerHTML = '';
+      var tb = g('usgTable');
+      if (tb) tb.innerHTML = '<div class="usg-tr head"><span>날짜</span><span class="n">사용자</span><span class="n">접속</span></div>';
+      var st = g('usgStamp'); if (st) st.textContent = '불러오는 중…';
+      var ft = g('usgFoot'); if (ft) ft.textContent = '집계 서버에서 오늘·어제·최근 7일 수치를 가져오는 중이에요.';
+      return;
+    }
+
+    var t = d.today || {}, y = d.yday || {}, rows = d.rows || [];
+    put('usgToday', t.uv); put('usgYday', y.uv); put('usgTotal', d.total ? d.total.uv : null);
+
+    var max = 1, i;
+    for (i = 0; i < rows.length; i++) if ((+rows[i].uv || 0) > max) max = +rows[i].uv;
+    var chart = '';
+    for (i = 0; i < rows.length; i++) {
+      var r = rows[i], on = i === rows.length - 1;
+      var h = r.uv == null ? 4 : Math.max(4, Math.round((+r.uv || 0) / max * 82));
+      chart += '<div class="usg-col' + (on ? ' on' : '') + '">'
+        + '<span class="usg-val">' + (r.uv == null ? '–' : U.num(r.uv)) + '</span>'
+        + '<span class="usg-bar" style="height:' + h + 'px"></span>'
+        + '<span class="usg-x">' + U.shortDate(r.date) + ' ' + r.wd + '</span>'
+        + '</div>';
+    }
+    var chartEl = g('usgChart');
+    if (chartEl) chartEl.innerHTML = chart;
+
+    var table = '<div class="usg-tr head"><span>날짜</span><span class="n">사용자</span><span class="n">접속</span></div>';
+    for (i = rows.length - 1; i >= 0; i--) {
+      var row = rows[i], today = i === rows.length - 1;
+      table += '<div class="usg-tr' + (today ? ' on' : '') + '">'
+        + '<span>' + U.shortDate(row.date) + ' (' + row.wd + ')' + (today ? ' · 오늘' : '') + '</span>'
+        + '<span class="n">' + (row.uv == null ? '–' : U.num(row.uv)) + '</span>'
+        + '<span class="n">' + (row.pv == null ? '–' : U.num(row.pv)) + '</span>'
+        + '</div>';
+    }
+    var tableEl = g('usgTable');
+    if (tableEl) tableEl.innerHTML = table;
+
+    var stamp = g('usgStamp');
+    if (stamp) stamp.textContent = '한국시간 ' + d.at;
+    var bits = ['오늘 접속 ' + U.num(t.pv) + '회'];
+    if (d.total) bits.push('누적 접속 ' + U.num(d.total.pv) + '회');
+    bits.push('한국시간 ' + d.at + ' 기준');
+    var foot = bits.join(' · ');
+    if (!d.ok) foot += '<br>집계 서버에 연결하지 못했어요. 피클 앱 안에서는 연결이 막힐 수 있어요. <button type="button" id="usgRetry" class="usg-retry">다시 시도</button>';
+    var footEl = g('usgFoot');
+    if (footEl) footEl.innerHTML = foot;
   }
 
   document.addEventListener('DOMContentLoaded', init);
