@@ -1369,7 +1369,7 @@
     voice: 'injun', timer: null
   };
   var AUDIO_IDX = null, audioIdxP = null;
-  var AUDIO_V = '20261210g';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
+  var AUDIO_V = '20261210h';   // 낭독 오디오 캐시 버스터 (음성 재생성 시 함께 올린다)
   var VOICE_KEY = { injun: 'ko-injun', sunhi: 'ko-sunhi', hyunsu: 'ko-hyunsu' };
   var VOICE_NAME = { injun: '인준', sunhi: '선희', hyunsu: '현수' };
   var VOICE_ORDER = ['injun', 'sunhi', 'hyunsu'];
@@ -1710,7 +1710,7 @@
     var fill = $('#mpFill');
     if (!fill) return;
     var pct = 0;
-    if (narr.mode === 'audio' && narr.segs.length && narr.total) {
+    if ((narr.mode === 'audio' || narr.mode === 'el') && narr.segs.length && narr.total) {
       var done = 0;
       for (var k = 0; k < narr.i && k < narr.segs.length; k++) done += narr.segs[k].len;
       var seg = narr.seg;
