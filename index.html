@@ -126,6 +126,12 @@
   .mstep.done .mhead .n{background:var(--green);border-color:var(--green);color:#fff}
   .mhead .tag{margin-left:auto;font-size:11px;font-weight:800;color:var(--accent)}
   .mstep.done .mhead .tag{color:var(--green)}
+  .mhead .tag.tries{font-size:12.5px;font-weight:900;background:var(--accent-soft);border-radius:999px;
+    padding:2px 9px;letter-spacing:.02em}
+  .mstep.done .mhead .tag.tries{background:var(--green-soft)}
+  .trynote{margin-top:4px;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.45;word-break:keep-all}
+  .tmiss{margin-top:6px;font-size:11.5px;font-weight:800;color:var(--red);background:var(--red-soft);
+    border-radius:11px;padding:8px 10px;line-height:1.45;word-break:keep-all}
   .mic{width:100%;margin-top:10px;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:900;
     color:#fff;background:linear-gradient(135deg,var(--accent),var(--purple));cursor:pointer}
   .mic.rec{background:linear-gradient(135deg,var(--red),#FF8787);animation:pulse 1.1s infinite}
@@ -3205,15 +3211,26 @@ function listenDone(ok, said, kind){
   const _act = activeTarget();
   if (_act && state.mission.id !== _act.id) newMission();
   const M = state.mission;
-  const key = kind === "sentence" ? "sentReads" : "wordReads";
+  const isSent = kind === "sentence";
+  const key = isSent ? "sentReads" : "wordReads";
+  const tkey = isSent ? "sentTries" : "wordTries";
   const it = activeTarget();
+  const cap = readTriesCap(kind);
+  /* 이미 통과한 뒤의 연습(한 번 더 읽기)은 도전 횟수로 세지 않는다 */
+  const done0 = isSent ? sentPassed(M) : wordPassed(M);
+  if (!done0) M[tkey] = Math.min(cap, (M[tkey] || 0) + 1);
   if (ok) {
     state.coach = null;
     const was = (M[key] || 0);
     M[key] = Math.min(3, (M[key] || 0) + 1);
     readChime(M[key]);
     if (M[key] >= 3) setTimeout(function(){ playSfx("fanfare"); }, 260);
-    if (was < 3 && M[key] >= 3) { if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
+    if (was < 3 && M[key] >= 3) { if (it) coinSolve("rd_" + (isSent ? "s" : "w") + "_" + it.id); }
+    /* 도전을 다 채워 오답에 넣었더라도 끝까지 읽어 통과하면 필수 복습에서 뺀다 */
+    if (was < 3 && M[key] >= 3 && (isSent ? M.sentMiss : M.wordMiss)){
+      if (isSent) M.sentMiss = false; else M.wordMiss = false;
+      if (it) mustRemove(it.id);
+    }
   } else {
     sfx(false);
     /* 뭐가 어떻게 다르게 들렸는지 + 고치는 법 */
@@ -3227,6 +3244,7 @@ function listenDone(ok, said, kind){
     }
     if (said) toast(`"${said}"로 들렸어요. 아래 교정 팁을 보고 다시 읽어 볼까요?`);
   }
+  autoMissCheck(M, kind, it);
   saveMission();
   renderWords();
 }
@@ -3494,12 +3512,22 @@ function startListen(kind){
 }
 function fallbackRead(kind){
   const M = state.mission; if (!M) return;
-  const key = kind === "sentence" ? "sentReads" : "wordReads";
+  const isSent = kind === "sentence";
+  const key = isSent ? "sentReads" : "wordReads";
+  const tkey = isSent ? "sentTries" : "wordTries";
+  const cap = readTriesCap(kind);
+  if (!(isSent ? sentPassed(M) : wordPassed(M))) M[tkey] = Math.min(cap, (M[tkey] || 0) + 1);
   const was = (M[key] || 0);
   M[key] = Math.min(3, (M[key] || 0) + 1);
   readChime(M[key]);
   if (M[key] >= 3) setTimeout(function(){ playSfx("fanfare"); }, 260);
-  if (was < 3 && M[key] >= 3) { const it = activeTarget(); if (it) coinSolve("rd_" + (kind === "sentence" ? "s" : "w") + "_" + it.id); }
+  if (was < 3 && M[key] >= 3) { const it = activeTarget(); if (it) coinSolve("rd_" + (isSent ? "s" : "w") + "_" + it.id); }
+  if (was < 3 && M[key] >= 3 && (isSent ? M.sentMiss : M.wordMiss)){
+    const it2 = activeTarget();
+    if (isSent) M.sentMiss = false; else M.wordMiss = false;
+    if (it2) mustRemove(it2.id);
+  }
+  autoMissCheck(M, kind, activeTarget());
   saveMission();
   renderWords();
 }
@@ -3688,6 +3716,9 @@ function saveMission(){
     d: missionDay(),
     w: Math.max(0, Math.min(3, M.wordReads || 0)),
     s: Math.max(0, Math.min(3, M.sentReads || 0)),
+    wt: Math.max(0, M.wordTries || 0),
+    st: Math.max(0, M.sentTries || 0),
+    wm: !!M.wordMiss, sm: !!M.sentMiss,
     wd: !!M.wordDone, sd: !!M.sentDone,
     pg: Math.max(1, Math.min(3, M.pg || 1))
   });
@@ -3727,7 +3758,50 @@ function resumeWordPos(lvl){
   return 0;
 }
 
-function missionState(){ return state.mission || {wordReads:0, sentReads:0, wordDone:false, sentDone:false, pg:1}; }
+function missionState(){ return state.mission || {wordReads:0, sentReads:0, wordTries:0, sentTries:0, wordDone:false, sentDone:false, pg:1}; }
+
+/* ---- 따라말하기 도전 횟수: 단어 5번 · 문장(회화 표현) 3번 ---- */
+/* 도전을 다 채우고도 3번 읽어 통과하지 못하면 자동으로 복습 오답에 넣고 다음으로 넘어간다. */
+const WORD_TRIES = 5, SENT_TRIES = 3;
+function readTriesCap(kind){
+  if (kind === "sentence") return SENT_TRIES;
+  /* 실생활 회화의 '표현 읽기'는 문장처럼 3번 */
+  return state.convItem ? SENT_TRIES : WORD_TRIES;
+}
+function wordPassed(M){ return !M ? false : ((M.wordReads || 0) >= 3 || !!M.wordMiss); }
+function sentPassed(M){ return !M ? false : ((M.sentReads || 0) >= 3 || !!M.sentMiss); }
+function firstStepReady(M){
+  if (!M) return false;
+  if (state.convItem) return wordPassed(M);
+  return wordPassed(M) && sentPassed(M);
+}
+/* 화면에 보이는 도전 횟수 (예: 2/5). 아직 안 끝났으면 이번이 몇 번째 도전인지 보여 준다. */
+function tryTag(M, kind){
+  if (!M) return "1/" + readTriesCap(kind);
+  const isSent = kind === "sentence";
+  const cap = readTriesCap(kind);
+  const n = isSent ? (M.sentTries || 0) : (M.wordTries || 0);
+  const done = isSent ? sentPassed(M) : wordPassed(M);
+  const show = done ? n : Math.min(cap, n + 1);
+  return Math.max(1, Math.min(cap, show)) + "/" + cap;
+}
+/* 도전 횟수를 다 채웠는데 통과 전이면 복습 오답에 넣는다 */
+function autoMissCheck(M, kind, it){
+  if (!M || !it) return false;
+  const isSent = kind === "sentence";
+  if (isSent ? M.sentMiss : M.wordMiss) return false;
+  const reads = isSent ? (M.sentReads || 0) : (M.wordReads || 0);
+  if (reads >= 3) return false;
+  const cap = readTriesCap(kind);
+  const tries = isSent ? (M.sentTries || 0) : (M.wordTries || 0);
+  if (tries < cap) return false;
+  mustAdd(it.id);
+  logWrong(it.id);
+  if (isSent) M.sentMiss = true; else M.wordMiss = true;
+  toast(cap + "번 도전했어요! 복습 오답에 넣어 두고 다음으로 넘어갈 수 있게 했어요");
+  charReact(cap + "번 도전! 복습에 담았어요", false);
+  return true;
+}
 function restoreOrder(tiles, pieces){
   const used = [], ans = [];
   pieces.forEach(p=>{
@@ -3750,12 +3824,15 @@ function newMission(){
     id: it.id,
     wordReads: Math.max(0, Math.min(3, +saved.w || 0)),
     sentReads: Math.max(0, Math.min(3, +saved.s || 0)),
+    wordTries: Math.max(0, +saved.wt || 0),
+    sentTries: Math.max(0, +saved.st || 0),
+    wordMiss: !!saved.wm, sentMiss: !!saved.sm,
     wordDone: !!saved.wd, sentDone: !!saved.sd,
     wTiles, wAnswer:[], sTiles, sAnswer:[], hint:false
   };
   if (M.wordDone) M.wAnswer = restoreOrder(wTiles, wPieces);
   if (M.sentDone) M.sAnswer = restoreOrder(sTiles, sPieces);
-  const ready = M.wordReads >= 3 && M.sentReads >= 3;
+  const ready = firstStepReady(M);
   M.pg = Math.max(1, Math.min(3, +saved.pg || (M.wordDone ? 3 : (ready ? 2 : 1))));
   state.mission = M;
   state.heard = "";
@@ -3774,7 +3851,7 @@ function charReact(msg, good){
 /* ---- 장(페이지) 이동 ---- */
 function gotoPage(n){
   const M = state.mission; if(!M) return;
-  if (n > 1 && !(M.wordReads >= 3 && M.sentReads >= 3)) return;
+  if (n > 1 && !firstStepReady(M)) return;
   if (n > 2 && !M.wordDone) return;
   if ((M.pg || 1) === n) return;
   M.pg = n;
@@ -3785,13 +3862,13 @@ function gotoPage(n){
 }
 function pageChips(M){
   const steps = [
-    {n:1, t:"따라말하기", ok: M.wordReads>=3 && M.sentReads>=3},
+    {n:1, t:"따라말하기", ok: firstStepReady(M)},
     {n:2, t:"단어 조립", ok: !!M.wordDone},
     {n:3, t:"문장 조립", ok: !!M.sentDone}
   ];
   return `<div class="pgsteps">${steps.map(function(s){
     const on = (M.pg||1) === s.n;
-    const can = s.n === 1 || (s.n === 2 && M.wordReads>=3 && M.sentReads>=3) || (s.n === 3 && !!M.wordDone);
+    const can = s.n === 1 || (s.n === 2 && firstStepReady(M)) || (s.n === 3 && !!M.wordDone);
     return `<button class="pgstep ${on?"on":""} ${s.ok?"ok":""}" ${can?"":"disabled"} onclick="gotoPage(${s.n})">
       <b>${s.ok?"✓":s.n}</b><span>${s.t}</span></button>`;
   }).join("")}</div>`;
@@ -3815,17 +3892,22 @@ function renderWords(){
   const listeningWord = state.listening && state.listenKind !== "sentence";
   const listeningSent = state.listening && state.listenKind === "sentence";
   const dots = (n) => "●".repeat(Math.max(0,Math.min(3,n))) + "○".repeat(Math.max(0,3-Math.max(0,Math.min(3,n))));
-  const ready = M.wordReads >= 3 && M.sentReads >= 3;
+  const ready = firstStepReady(M);
   const progress = Math.round((state.pos+1)/pool.length*100);
+  const wDone = wordPassed(M), sDone = sentPassed(M);
+  const anyMiss = !!(M.wordMiss || M.sentMiss);
 
   /* ---------- 1장: 따라말하기 (단어·뜻·예문이 보이는 유일한 장) ---------- */
   const wordStep = `
-    <div class="mstep ${M.wordReads>=3?"done":""}">
-      <div class="mhead"><span class="n">${M.wordReads>=3?"✓":"1"}</span> Read the Word · 단어 읽기 <span class="tag">${M.wordReads}/3</span></div>
-      <div class="dotrow ${M.wordReads>=3?"":"off"}">${dots(M.wordReads)}</div>
+    <div class="mstep ${wDone?"done":""}">
+      <div class="mhead"><span class="n">${wDone?"✓":"1"}</span> Read the Word · 단어 읽기 <span class="tag tries">${tryTag(M,"word")}</span></div>
+      <div class="dotrow ${wDone?"":"off"}">${dots(M.wordReads)}</div>
+      ${M.wordMiss
+        ? `<div class="tmiss">${WORD_TRIES}번 도전했어요! 복습 오답에 넣어 두고 다음으로 넘어갈 수 있게 했어요</div>`
+        : `<div class="trynote">최대 ${WORD_TRIES}번 도전 · 3번 통과하면 성공, 다 못 하면 복습 오답으로 넘어가요</div>`}
       ${srOK ? `
         <button class="mic ${listeningWord?"rec":""}" onclick="startListen('word')">
-          ${listeningWord ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (M.wordReads>=3 ? "🎤 한 번 더 읽기" : "🎤 단어 읽기")}
+          ${listeningWord ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (wDone ? "🎤 한 번 더 읽기" : "🎤 단어 읽기")}
         </button>
         <div class="heard">${listeningWord ? (listenStop ? "읽는 중… 다 읽었으면 마이크 버튼을 다시 눌러 주세요" : "채점하고 있어요…") : (state.heard?`인식: <b>${state.heard}</b>`:"마이크를 누르고 단어만 또박또박 읽어 보세요")}</div>
       ` : `
@@ -3836,9 +3918,12 @@ function renderWords(){
     </div>`;
 
   const sentStep = `
-    <div class="mstep ${M.sentReads>=3?"done":""}">
-      <div class="mhead"><span class="n">${M.sentReads>=3?"✓":"2"}</span> Read the Sentence · 예문 읽기 <span class="tag">${M.sentReads}/3</span></div>
-      <div class="dotrow ${M.sentReads>=3?"":"off"}">${dots(M.sentReads)}</div>
+    <div class="mstep ${sDone?"done":""}">
+      <div class="mhead"><span class="n">${sDone?"✓":"2"}</span> Read the Sentence · 예문 읽기 <span class="tag tries">${tryTag(M,"sentence")}</span></div>
+      <div class="dotrow ${sDone?"":"off"}">${dots(M.sentReads)}</div>
+      ${M.sentMiss
+        ? `<div class="tmiss">${SENT_TRIES}번 도전했어요! 복습 오답에 넣어 두고 다음으로 넘어갈 수 있게 했어요</div>`
+        : `<div class="trynote">최대 ${SENT_TRIES}번 도전 · 3번 통과하면 성공, 다 못 하면 복습 오답으로 넘어가요</div>`}
       <div class="exbox">
         <div class="exbox-tag">Example · 예문</div>
         <div class="exbox-en">${tapWords(it.sentence, it.word)}</div>
@@ -3846,7 +3931,7 @@ function renderWords(){
       </div>
       ${srOK ? `
         <button class="mic ${listeningSent?"rec":""}" onclick="startListen('sentence')">
-          ${listeningSent ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (M.sentReads>=3 ? "🎤 한 번 더 읽기" : "🎤 예문 전체 읽기")}
+          ${listeningSent ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (sDone ? "🎤 한 번 더 읽기" : "🎤 예문 전체 읽기")}
         </button>
         <div class="heard">${listeningSent ? (listenStop ? "읽는 중… 끝까지 읽었으면 마이크 버튼을 다시 눌러 주세요 (최대 25초)" : "채점하고 있어요…") : (state.heard?`인식: <b>${state.heard}</b>`:"예문을 처음부터 끝까지 읽어 보세요")}</div>
       ` : `
@@ -3887,7 +3972,7 @@ function renderWords(){
       <div class="btnrow">
         <button class="btn primary" ${ready?"":"disabled"} onclick="gotoPage(2)">2장 · 단어 조립 →</button>
       </div>
-      <div class="gnote">${ready?"좋아요! 이제 단어를 조립하는 2장으로 넘어가요.":"단어 읽기·예문 읽기를 각 3번 마치면 다음 장이 열려요."}</div>
+      <div class="gnote">${ready?(anyMiss?"복습 오답에 넣어 두었어요. 이제 2장으로 넘어갈 수 있어요.":"좋아요! 이제 단어를 조립하는 2장으로 넘어가요."):"단어는 5번·예문은 3번 도전할 수 있어요. 3번 읽어 통과하면 다음 장이 열리고, 다 못 하면 복습 오답으로 넘어가요."}</div>
     </div>`;
 
   /* ---------- 2장: 단어 조립 (영어 단어·예문 원문은 화면에서 사라진다) ---------- */
@@ -5246,11 +5331,14 @@ function renderConv(){
   const progress = Math.round(doneToday / Math.max(1, plan.length) * 100);
 
   const wordStep = `
-    <div class="mstep ${M.wordReads >= 3 ? "done" : ""}">
-      <div class="mhead"><span class="n">${M.wordReads >= 3 ? "✓" : "🎤"}</span> 표현 읽기 <span class="tag">${M.wordReads}/3</span></div>
-      <div class="dotrow ${M.wordReads >= 3 ? "" : "off"}">${dots(M.wordReads)}</div>
+    <div class="mstep ${wordPassed(M) ? "done" : ""}">
+      <div class="mhead"><span class="n">${wordPassed(M) ? "✓" : "🎤"}</span> 표현 읽기 <span class="tag tries">${tryTag(M, "word")}</span></div>
+      <div class="dotrow ${wordPassed(M) ? "" : "off"}">${dots(M.wordReads)}</div>
+      ${M.wordMiss
+        ? `<div class="tmiss">${SENT_TRIES}번 도전했어요! 복습 오답에 넣어 두고 다음으로 넘어갈 수 있게 했어요</div>`
+        : `<div class="trynote">최대 ${SENT_TRIES}번 도전 · 3번 통과하면 성공, 다 못 하면 복습 오답으로 넘어가요</div>`}
       ${srOK ? `
-        <button class="mic ${listeningWord ? "rec" : ""}" onclick="startListen('word')">${listeningWord ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (M.wordReads >= 3 ? "🎤 한 번 더 읽기" : "🎤 표현 읽기")}</button>
+        <button class="mic ${listeningWord ? "rec" : ""}" onclick="startListen('word')">${listeningWord ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (wordPassed(M) ? "🎤 한 번 더 읽기" : "🎤 표현 읽기")}</button>
         <div class="heard">${listeningWord ? (listenStop ? "읽는 중… 다 읽었으면 마이크 버튼을 다시 눌러 주세요" : "채점하고 있어요…") : (state.heard ? "인식: <b>" + escHtml(state.heard) + "</b>" : "마이크를 누르고 표현을 읽어 보세요")}</div>
       ` : `
         <div class="listen"><button class="sbtn" onclick="snd('w_${it.id}')">🔊 표현 듣기</button><button class="sbtn" onclick="snd('w_${it.id}',0.78)">🐢 천천히</button></div>
@@ -5258,7 +5346,7 @@ function renderConv(){
     </div>`;
 
   /* 실생활 회화는 표현 읽기 3번만 하면 다음 장이 열린다 */
-  const ready = M.wordReads >= 3;
+  const ready = wordPassed(M);
   const wTiles = tilesHTML('w', M.wTiles, M.wAnswer);
   const wAns = ansHTML('w', M.wTiles, M.wAnswer);
   const p2 = `
