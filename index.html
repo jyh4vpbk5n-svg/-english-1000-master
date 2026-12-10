@@ -4789,7 +4789,7 @@ function renderUsage(){
   document.getElementById("view").innerHTML = `<button class="back" onclick="go('settings')">← 설정</button>
     <div class="panel">
       <div class="row"><b style="font-family:Jua;font-size:19px">📊 사용 현황</b><span class="badge b">익명 집계</span></div>
-      <div class="mini" style="margin-top:4px">이름·학생 정보는 저장하지 않아요. 날짜별 사용자 수만 한국시간(KST)으로 세요.</div>
+      <div class="mini" style="margin-top:4px;word-break:keep-all">이름·학생 정보는 저장하지 않아요. 날짜별 사용자 수만 한국시간(KST)으로 세요.</div>
     </div>
     <div class="usg-tiles">
       <div class="usg-tile today"><b id="usgToday">–</b><span>오늘 사용자</span></div>
@@ -4841,7 +4841,7 @@ function renderUsage(){
     bits.push("한국시간 " + d.at + " 기준");
     document.getElementById("usgStamp").textContent = "한국시간 " + d.at;
     let foot = bits.join(" · ");
-    if (!d.ok) foot += `<br>집계 서버에 연결하지 못했어요. <button class="btn ghost" style="margin-top:8px;padding:7px 12px;font-size:12px" onclick="renderUsage()">다시 시도</button>`;
+    if (!d.ok) foot += `<br>집계 서버에 연결하지 못했어요. 피클 앱 안에서는 연결이 막힐 수 있어요. <button class="btn ghost" style="margin-top:8px;padding:7px 12px;font-size:12px" onclick="renderUsage()">다시 시도</button>`;
     document.getElementById("usgFoot").innerHTML = foot;
   }
 

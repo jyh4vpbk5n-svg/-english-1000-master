@@ -4950,7 +4950,7 @@
     if (d.total) bits.push('누적 접속 ' + U.num(d.total.pv) + '회');
     bits.push('한국시간 ' + d.at + ' 기준');
     var foot = bits.join(' · ');
-    if (!d.ok) foot += '<br>집계 서버에 연결하지 못했어요. <button type="button" id="usgRetry" class="usg-retry">다시 시도</button>';
+    if (!d.ok) foot += '<br>집계 서버에 연결하지 못했어요. 피클 앱 안에서는 연결이 막힐 수 있어요. <button type="button" id="usgRetry" class="usg-retry">다시 시도</button>';
     var footEl = g('usgFoot');
     if (footEl) footEl.innerHTML = foot;
   }
