@@ -741,6 +741,33 @@
   .recKo{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.4}
   .recAct{margin-top:8px}
   .recEmpty{text-align:center;color:var(--muted);font-size:12.5px;padding:22px 8px;line-height:1.5}
+  /* 📊 사용 현황 (관리자용 · 설정 아래 작은 입구) */
+  .usageEntry{width:100%;border:0;background:transparent;color:var(--muted);font-family:Pretendard;
+    font-size:11.5px;font-weight:700;padding:6px 0;cursor:pointer;opacity:.8}
+  .usageEntry:active{opacity:1}
+  .usg-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .usg-tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;
+    text-align:center;box-shadow:var(--shadow)}
+  .usg-tile b{display:block;font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;
+    color:var(--ink);letter-spacing:-.03em;line-height:1.2}
+  .usg-tile.today b{color:var(--accent)}
+  .usg-tile span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-top:3px}
+  .usg-chart{display:flex;align-items:flex-end;gap:5px;height:150px;margin:16px 0 4px;padding:0 2px}
+  .usg-col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
+  .usg-val{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;color:var(--muted);line-height:1}
+  .usg-bar{width:100%;max-width:32px;border-radius:8px 8px 4px 4px;background:var(--line);min-height:4px}
+  .usg-col.on .usg-bar{background:linear-gradient(180deg,var(--accent-2),var(--accent))}
+  .usg-col.on .usg-val,.usg-col.on .usg-x{color:var(--accent)}
+  .usg-x{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .usg-table{display:grid;gap:5px;margin-top:8px}
+  .usg-tr{display:grid;grid-template-columns:1fr 58px 58px;gap:6px;align-items:center;padding:8px 10px;
+    border-radius:11px;background:var(--paper);font-size:12px}
+  .usg-tr.head{background:transparent;padding:0 10px 2px;font-size:10.5px;color:var(--muted);font-weight:800}
+  .usg-tr b{font-weight:800}
+  .usg-tr .n{font-family:'JetBrains Mono',monospace;font-weight:800;text-align:right}
+  .usg-tr.on{background:var(--accent-soft)}
+  .usg-tr.on .n{color:var(--accent)}
+  .usg-foot{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -816,6 +843,7 @@
 <script src="grammar.js?v=20261206c"></script>
 <script src="reading.js?v=20261206c"></script>
 <script src="audio_sprites.js?v=20261208f"></script>
+<script src="usage-stats.js?v=20261210c"></script>
 <script>
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
@@ -4744,11 +4772,87 @@ function renderSettings(){
         <button class="btn ghost" style="flex:0 0 auto;padding:9px 12px;font-size:12.5px" onclick="startPlace()">다시 보기</button>
       </div>
     </div>
-    <div class="gnote" style="text-align:center">슈퍼보카 · 매일 조금씩 쑥쑥 자라요 💛</div>`;
+    <div class="gnote" style="text-align:center">슈퍼보카 · 매일 조금씩 쑥쑥 자라요 💛</div>
+    <div style="text-align:center;margin-top:2px"><button class="usageEntry" onclick="usageGate()" aria-label="사용 현황 보기">📊 사용 현황</button></div>`;
   const btn = document.getElementById("sfxTestBtn");
   if (btn) btn.disabled = !state.sound || volPct === 0;
 }
 
+
+/* ================= 📊 사용 현황 (관리자용 · 비밀번호 4자리) ================= */
+function usageGate(){
+  if (!window.UsageStats){ toast("사용 현황을 열 수 없어요"); return; }
+  UsageStats.askPassword(function(){ go("usage"); });
+}
+function renderUsage(){
+  const U = window.UsageStats;
+  document.getElementById("view").innerHTML = `<button class="back" onclick="go('settings')">← 설정</button>
+    <div class="panel">
+      <div class="row"><b style="font-family:Jua;font-size:19px">📊 사용 현황</b><span class="badge b">익명 집계</span></div>
+      <div class="mini" style="margin-top:4px">이름·학생 정보는 저장하지 않아요. 날짜별 사용자 수만 한국시간(KST)으로 세요.</div>
+    </div>
+    <div class="usg-tiles">
+      <div class="usg-tile today"><b id="usgToday">–</b><span>오늘 사용자</span></div>
+      <div class="usg-tile"><b id="usgYday">–</b><span>어제 사용자</span></div>
+      <div class="usg-tile"><b id="usgTotal">–</b><span>누적 사용자</span></div>
+    </div>
+    <div class="panel">
+      <div class="row"><b style="font-family:Jua;font-size:15px">최근 7일 사용자</b><span class="mini" id="usgStamp">불러오는 중…</span></div>
+      <div class="usg-chart" id="usgChart"></div>
+    </div>
+    <div class="panel">
+      <b class="setsec">일별 기록</b>
+      <div class="usg-table" id="usgTable"><div class="usg-tr head"><span>날짜</span><span class="n">사용자</span><span class="n">접속</span></div></div>
+      <div class="usg-foot" id="usgFoot">불러오는 중…</div>
+    </div>`;
+  if (!U){ document.getElementById("usgFoot").textContent = "집계 모듈을 불러오지 못했어요."; return; }
+
+  function paint(d){
+    if (state.view !== "usage") return;
+    const t = d.today || {}, y = d.yday || {}, rows = d.rows || [];
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = U.num(v); };
+    set("usgToday", t.uv); set("usgYday", y.uv); set("usgTotal", d.total ? d.total.uv : null);
+
+    const max = Math.max(1, ...rows.map(r => +r.uv || 0));
+    document.getElementById("usgChart").innerHTML = rows.map(function(r, i){
+      const on = i === rows.length - 1;
+      const h = r.uv == null ? 4 : Math.max(4, Math.round((+r.uv || 0) / max * 84));
+      return `<div class="usg-col${on ? " on" : ""}">
+        <span class="usg-val">${r.uv == null ? "–" : U.num(r.uv)}</span>
+        <span class="usg-bar" style="height:${h}px"></span>
+        <span class="usg-x">${U.shortDate(r.date)} ${r.wd}</span>
+      </div>`;
+    }).join("");
+
+    const head = `<div class="usg-tr head"><span>날짜</span><span class="n">사용자</span><span class="n">접속</span></div>`;
+    const body = rows.slice().reverse().map(function(r, i){
+      const on = i === 0;
+      return `<div class="usg-tr${on ? " on" : ""}">
+        <span>${U.shortDate(r.date)} (${r.wd})${on ? " · 오늘" : ""}</span>
+        <span class="n">${r.uv == null ? "–" : U.num(r.uv)}</span>
+        <span class="n">${r.pv == null ? "–" : U.num(r.pv)}</span>
+      </div>`;
+    }).join("");
+    document.getElementById("usgTable").innerHTML = head + body;
+
+    const bits = [];
+    bits.push("오늘 접속 " + U.num(t.pv) + "회");
+    if (d.total) bits.push("누적 접속 " + U.num(d.total.pv) + "회");
+    bits.push("한국시간 " + d.at + " 기준");
+    document.getElementById("usgStamp").textContent = "한국시간 " + d.at;
+    let foot = bits.join(" · ");
+    if (!d.ok) foot += "\n집계 서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.";
+    document.getElementById("usgFoot").innerHTML = foot.replace("\n", "<br>");
+  }
+
+  U.load("sb").then(paint).catch(function(){
+    if (state.view !== "usage") return;
+    const f = document.getElementById("usgFoot");
+    if (f) f.textContent = "집계 서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.";
+    const s = document.getElementById("usgStamp");
+    if (s) s.textContent = "연결 실패";
+  });
+}
 
 /* =================================================================
    2차 대개편 — 트랙(내신·회화) · 18단계 리그 · 입문 레벨테스트
@@ -5898,6 +6002,7 @@ function render(){
   else if (state.view === "char") renderChar();
   else if (state.view === "shop") renderShop();
   else if (state.view === "settings") renderSettings();
+  else if (state.view === "usage") renderUsage();
   window.scrollTo(0,0);
 }
 /* 이미 레벨테스트를 마친 사용자는 다시 보지 않아도 리그에 맞는 단어·회화 레벨로 1회 맞춰 줌 */
@@ -5914,6 +6019,8 @@ syncPlacementOnce();
 migrateDayLogs();
 document.getElementById("meBtn").onclick = () => go("char");
 srCheck();
+/* 익명 사용 집계(화면을 막지 않고 조용히 기록) */
+if (window.UsageStats) { try { UsageStats.track("sb"); } catch(e){} }
 if (!curTrack()){ state.level = studyLv(); state.view = "welcome"; }
 render();
 </script>

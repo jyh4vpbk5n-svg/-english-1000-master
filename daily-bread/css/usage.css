@@ -1,0 +1,54 @@
+/* ============================================================
+   📊 사용 현황 (관리자용 · 비밀번호 4자리)
+   양피지 팔레트에 맞춘 익명 집계 화면
+   ============================================================ */
+body{--usg-accent:var(--olive);--usg-danger:var(--danger)}
+
+/* 아주 작은 입구 — 학생 눈에 띄지 않게 */
+.foot .usage-entry{margin-top:6px}
+.usage-link{
+  border:0;background:transparent;color:var(--muted);font-size:10.5px;font-weight:700;
+  letter-spacing:.01em;padding:2px 6px;opacity:.72;border-radius:6px;
+}
+.usage-link:active{opacity:1;background:rgba(217,203,174,.4)}
+
+.usg-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 12px}
+.usg-tile{
+  background:var(--card);border:1px solid var(--line);border-radius:13px;
+  padding:11px 6px 9px;text-align:center;box-shadow:0 6px 16px -14px rgba(52,44,26,.8);
+}
+.usg-tile b{
+  display:block;font-size:19px;font-weight:800;color:var(--ink);line-height:1.2;letter-spacing:-.02em;
+  font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.usg-tile.today b{color:var(--olive)}
+.usg-tile span{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-top:3px}
+
+.usg-card{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:12px 13px;margin-bottom:11px;box-shadow:0 8px 20px -18px rgba(52,44,26,.8);
+}
+.usg-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.usg-row b{font-size:12.5px;font-weight:800;color:var(--ink-2)}
+.usg-stamp{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
+.usg-h{font-size:12.5px;font-weight:800;color:var(--ink-2)}
+
+.usg-chart{display:flex;align-items:flex-end;gap:5px;height:146px;margin:14px 0 2px;padding:0 1px}
+.usg-col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.usg-val{font-size:9.5px;font-weight:800;color:var(--muted);line-height:1;font-family:"JetBrains Mono",monospace}
+.usg-bar{width:100%;max-width:28px;border-radius:6px 6px 3px 3px;background:rgba(217,203,174,.85);min-height:4px}
+.usg-col.on .usg-bar{background:linear-gradient(180deg,var(--olive-l),var(--olive))}
+.usg-col.on .usg-val,.usg-col.on .usg-x{color:var(--olive)}
+.usg-x{font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+
+.usg-table{display:grid;gap:4px;margin-top:8px}
+.usg-tr{
+  display:grid;grid-template-columns:1fr 56px 56px;gap:6px;align-items:center;
+  padding:7px 9px;border-radius:9px;background:rgba(239,230,209,.55);font-size:11.5px;color:var(--ink-2);
+}
+.usg-tr.head{background:transparent;padding:0 9px 1px;font-size:9.5px;font-weight:800;color:var(--muted)}
+.usg-tr b{font-weight:800}
+.usg-tr .n{text-align:right;font-weight:800;font-family:"JetBrains Mono",monospace}
+.usg-tr.on{background:rgba(78,98,66,.11)}
+.usg-tr.on .n{color:var(--olive)}
+.usg-foot{font-size:10.5px;color:var(--muted);line-height:1.55;margin-top:9px}
