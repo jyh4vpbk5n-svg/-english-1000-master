@@ -712,6 +712,35 @@
     .kb-k.kb-del{background:#3A1E28;border-color:#53303C}
     .kb-k.kb-space{background:#243247;border-color:#31415A;color:#9FB4D6}
   }
+  /* 이어가는 세트 안내 */
+  .contnote{margin-top:8px;font-size:11.5px;font-weight:800;color:var(--accent);
+    background:var(--accent-soft);border-radius:11px;padding:8px 11px;line-height:1.45}
+  /* 날짜별 기록 */
+  .recDates{display:flex;gap:7px;overflow-x:auto;margin:12px -2px 0;padding:2px 2px 4px;
+    scrollbar-width:none;-ms-overflow-style:none}
+  .recDates::-webkit-scrollbar{display:none}
+  .recDate{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);border-radius:13px;
+    padding:8px 11px;cursor:pointer;text-align:center;min-width:64px;font-family:inherit}
+  .recDate b{display:block;font-family:Jua,sans-serif;font-size:13px;font-weight:400;color:var(--ink);letter-spacing:-.01em}
+  .recDate span{display:block;font-size:10px;color:var(--muted);font-weight:700;margin-top:1px}
+  .recDate.on{background:var(--accent);border-color:var(--accent)}
+  .recDate.on b,.recDate.on span{color:#fff}
+  .seg2{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:6px}
+  .seg2 button{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:11px 6px;
+    font-size:12.5px;font-weight:800;color:var(--muted);cursor:pointer;font-family:inherit}
+  .seg2 button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .recRow{border-top:1px solid var(--line);padding:12px 0}
+  .recRow:first-of-type{border-top:0;padding-top:4px}
+  .recTop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .recWord{font-size:17px;font-weight:900;letter-spacing:-.02em}
+  .recSnd{margin-left:auto;font-size:11px;padding:6px 9px;white-space:nowrap}
+  .recIpa{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);margin-top:2px;font-weight:700}
+  .recMean{font-size:13.5px;font-weight:800;margin-top:3px;line-height:1.4}
+  .recSent{font-size:12.5px;color:var(--ink);opacity:.86;margin-top:3px;line-height:1.45;word-break:keep-all}
+  .recSent .hl{color:var(--accent);font-weight:900;border-bottom:2px solid var(--accent)}
+  .recKo{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .recAct{margin-top:8px}
+  .recEmpty{text-align:center;color:var(--muted);font-size:12.5px;padding:22px 8px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -806,6 +835,8 @@ const ls = {
 };
 function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function addDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function dayNum(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? "" : s)); return m ? Date.UTC(+m[1], +m[2]-1, +m[3]) : NaN; }
+function daysBetween(a, b){ const x = dayNum(a), y = dayNum(b); if (isNaN(x) || isNaN(y)) return 999; return Math.round((y - x) / 86400000); }
 
 const state = {
   level: ["e1","m1","m3","h2"].indexOf(ls.get("app_level"))>=0 ? ls.get("app_level") : "m1",
@@ -1056,7 +1087,8 @@ function setDailyGoal(n){
   let rebuilt = 0;
   ["m1","m3","h2"].forEach(function(L){
     if (setDoneCount(L) > 0) return;               // 오늘 이미 시작한 레벨은 그대로 둔다
-    const key = "set_" + L + "_" + today();
+    const day = setDay(L);
+    const key = setStoreKey(L, day);
     const cur = ls.getJSON(key, null);
     if (cur && cur.news && cur.news.length){
       // 새 세트를 다시 짜기 전에, 아직 안 외운 새 단어 수만큼 단어 순서를 되돌린다
@@ -1064,35 +1096,194 @@ function setDailyGoal(n){
       setNewIndex(L, Math.max(0, newIndex(L) - un));
     }
     try{ localStorage.removeItem(KEY_PREFIX + key); }catch(e){}
+    ls.set("setday_" + L, today());               // 바꿔진 목표로 오늘 세트를 새로 짠다
     rebuilt++;
   });
   toast(rebuilt ? ("하루 목표 " + g + "단어로 바꿨어요") : ("하루 목표 " + g + "단어 · 다음 세트부터 적용돼요"));
   playSfx("ok");
   render();
 }
+/* ---- 오늘의 세트 - 자정이 지나도 풀던 데서 이어진다 ----------------
+   세트는 '시작한 날짜'로 저장하고, 다 외우기 전에는 날짜가 바뀌어도 그 세트를 그대로 이어 쓴다.
+   (예전에는 키가 `set_레벨_오늘` 이라 자정이 지나면 새 세트가 생기면서 풀던 단어·자리가 사라졌다)
+   사흘 넘게 남아 있으면 새 세트를 짜되, 못 외운 단어는 복습으로 맨 앞에 옮겨 와 잃지 않는다. */
+const CARRY_DAYS = 2;   // 세트를 이어 쓸 수 있는 날짜 차이(이틀 전에 시작한 세트까지)
+function setStoreKey(lvl, day){ return "set_" + lvl + "_" + day; }
+function setDoneKeyOf(lvl, day){ return "setdone_" + lvl + "_" + day; }
+function setCounts(lvl, day, set){
+  const ids = (set.review || []).concat(set.news || []);
+  const done = ls.getJSON(setDoneKeyOf(lvl, day), {});
+  let n = 0;
+  ids.forEach(function(id){ if (done[id]) n++; });
+  return { total: ids.length, done: n };
+}
+function setOpen(lvl, day, set){
+  set = set || ls.getJSON(setStoreKey(lvl, day), null);
+  if (!set) return false;
+  const c = setCounts(lvl, day, set);
+  return c.total > 0 && c.done < c.total;
+}
+/* 지금 이어서 하고 있는 세트의 날짜(없으면 오늘) */
+function setDay(lvl){
+  const d = ls.get("setday_" + lvl);
+  if (d && d !== today() && daysBetween(d, today()) <= CARRY_DAYS && setOpen(lvl, d)) return d;
+  return today();
+}
 function buildSet(lvl){
-  const key = `set_${lvl}_${today()}`;
+  const day = setDay(lvl);
+  const key = setStoreKey(lvl, day);
   const saved = ls.getJSON(key, null);
-  if (saved) return saved;
+  if (saved){ ls.set("setday_" + lvl, day); return saved; }
   const goal = dailyGoal();
   const all = V[lvl];
   let ni = newIndex(lvl);
   const t = today();
+  /* 바로 앞 세트에서 못 외운 단어는 이번 세트 맨 앞 복습으로 옮겨 온다 */
+  const prevDay = ls.get("setday_" + lvl);
+  let carry = [];
+  if (prevDay && prevDay !== day){
+    const prev = ls.getJSON(setStoreKey(lvl, prevDay), null);
+    if (prev){
+      const pd = ls.getJSON(setDoneKeyOf(lvl, prevDay), {});
+      carry = (prev.review || []).concat(prev.news || []).filter(function(id){ return !pd[id]; });
+    }
+  }
   const due = all.filter(it => { const rv = getRv(it.id); return rv && rv.due <= t; })
-                 .sort((a,b) => (getRv(a.id).stage - getRv(b.id).stage));
-  const review = due.slice(0, goal).map(it => it.id);
+                 .sort((a,b) => (getRv(a.id).stage - getRv(b.id).stage))
+                 .map(it => it.id);
+  const review = Array.from(new Set(carry.concat(due))).slice(0, goal);
   const room = Math.max(0, goal - review.length);
   const news = all.slice(ni, ni + room).map(it => it.id);
-  const set = { date: t, review, news };
+  const set = { date: day, review, news };
   news.forEach(id => setRv(id, 0, addDays(1)));
   setNewIndex(lvl, ni + news.length);
   ls.setJSON(key, set);
+  ls.set("setday_" + lvl, day);
   return set;
 }
 function todaySet(lvl){ return buildSet(lvl); }
-function setDoneKey(lvl){ return `setdone_${lvl}_${today()}`; }
+function setDoneKey(lvl){ return setDoneKeyOf(lvl, setDay(lvl)); }
 function markSetWordDone(id){ const k=setDoneKey(state.level); const s=ls.getJSON(k,{}); s[id]=1; ls.setJSON(k,s); }
 function setDoneCount(lvl){ return Object.keys(ls.getJSON(setDoneKey(lvl),{})).length; }
+
+/* ================= 날짜별 학습·오답 기록 ================= */
+/* 하루에 한 칸씩 log_YYYY-MM-DD 에 외운 단어(s)/틀린 단어(w: 횟수)를 쌓는다. */
+function logKey(d){ return "log_" + d; }
+function dayLog(d){
+  const v = ls.getJSON(logKey(d), null);
+  const o = (v && typeof v === "object") ? v : {};
+  return { s: (o.s && typeof o.s === "object") ? o.s : {}, w: (o.w && typeof o.w === "object") ? o.w : {} };
+}
+function logStudied(id){
+  if (!id) return;
+  const d = today(); const v = dayLog(d);
+  if (v.s[id]) return;
+  v.s[id] = 1; ls.setJSON(logKey(d), v);
+}
+function logWrong(id){
+  if (!id) return;
+  const d = today(); const v = dayLog(d);
+  v.w[id] = (+v.w[id] || 0) + 1; ls.setJSON(logKey(d), v);
+}
+function logDates(){
+  const pre = KEY_PREFIX + "log_";
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++){
+    const k = localStorage.key(i) || "";
+    if (k.indexOf(pre) !== 0) continue;
+    const d = k.slice(pre.length);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) out.push(d);
+  }
+  return out.sort().reverse();
+}
+/* 예전 기록 호환: 날짜 키로 남아 있던 setdone/convset 에서 '외운 단어'를 가져와 채운다 */
+function migrateDayLogs(){
+  if (ls.get("log_mig") === "1") return;
+  const pre = KEY_PREFIX, keys = [];
+  for (let i = 0; i < localStorage.length; i++){
+    const k = localStorage.key(i) || "";
+    if (k.indexOf(pre) !== 0) continue;
+    const rest = k.slice(pre.length);
+    if (rest.indexOf("setdone_") === 0 || rest.indexOf("convset_") === 0) keys.push(rest);
+  }
+  keys.forEach(function(rest){
+    const m = /^(?:setdone|convset)_[a-z0-9]+_(\d{4}-\d{2}-\d{2})$/.exec(rest);
+    if (!m) return;
+    const d = m[1];
+    const ids = Object.keys(ls.getJSON(rest, {}));
+    if (!ids.length) return;
+    const v = dayLog(d);
+    let ch = 0;
+    ids.forEach(function(id){ if (!v.s[id]){ v.s[id] = 1; ch++; } });
+    if (ch) ls.setJSON(logKey(d), v);
+  });
+  ls.set("log_mig", "1");
+}
+function recSummary(){
+  const v = dayLog(today());
+  const s = Object.keys(v.s).length, w = Object.keys(v.w).length;
+  return (s || w) ? ("오늘 " + s + "단어 학습 · 오답 " + w + "개 · 날짜별로 보기") : "공부한 단어와 오답을 날짜별로 모아 봐요";
+}
+function recDatesAll(){
+  const a = logDates(), t = today();
+  if (a.indexOf(t) < 0) a.unshift(t);
+  return a;
+}
+function recDayLabel(d){
+  if (d === today()) return "오늘";
+  if (d === addDays(-1)) return "어제";
+  return d.slice(5).replace("-", ".");
+}
+/* 날짜별 학습·오답 리스트 */
+function renderRecords(){
+  const dates = recDatesAll();
+  const d = dates.indexOf(state.recDate) >= 0 ? state.recDate : dates[0];
+  state.recDate = d;
+  const log = dayLog(d);
+  const wrong = state.recTab === "w";
+  const src = wrong ? log.w : log.s;
+  let items = Object.keys(src).map(function(id){
+    const it = idToItem(id);
+    return it ? { it: it, n: wrong ? (+src[id] || 1) : 1 } : null;
+  }).filter(Boolean);
+  if (wrong) items.sort(function(a, b){ return b.n - a.n; });
+  const sN = Object.keys(log.s).length, wN = Object.keys(log.w).length;
+  const row = function(x){
+    const it = x.it, ip = ipaOf(it.word);
+    return `<div class="recRow">
+      <div class="recTop">
+        <b class="recWord">${escHtml(it.word)}</b>
+        ${it._conv ? '<span class="badge b">표현</span>' : ""}
+        ${wrong ? `<span class="badge r">${x.n}번</span>` : ""}
+        <button class="sbtn recSnd" onclick="snd('w_${it.id}')">🔊 다시 듣기</button>
+      </div>
+      ${ip ? `<div class="recIpa">[${escHtml(ip)}]</div>` : ""}
+      <div class="recMean">${escHtml(it.meaning)}</div>
+      <div class="recSent">${hlWord(escHtml(it.sentence), it.word)}</div>
+      <div class="recKo">${escHtml(it.ko || "")}</div>
+      ${wrong ? `<div class="recAct"><button class="sbtn" onclick="mustAdd('${it.id}');toast('필수 복습에 담았어요');renderRecords()">🔁 복습에 담기</button></div>` : ""}
+    </div>`;
+  };
+  document.getElementById("view").innerHTML = backBtn() + `
+    <div class="panel">
+      <div class="row"><b style="font-family:Jua;font-size:19px">🗓 날짜별 기록</b><span class="badge b">${recDayLabel(d)}</span></div>
+      <div class="mini" style="margin-top:4px">공부한 단어와 틀린 단어를 날짜별로 모아 두었어요. 🔊로 다시 듣고 복습해요.</div>
+      <div class="recDates">${dates.slice(0, 40).map(function(x){
+        const lg = dayLog(x);
+        const n = Object.keys(lg.s).length + Object.keys(lg.w).length;
+        return `<button class="recDate ${x === d ? "on" : ""}" onclick="state.recDate='${x}';renderRecords()">
+          <b>${recDayLabel(x)}</b><span>${n ? n + "개" : "-"}</span></button>`;
+      }).join("")}</div>
+    </div>
+    <div class="panel">
+      <div class="seg2">
+        <button class="${wrong ? "" : "on"}" onclick="state.recTab='s';renderRecords()">학습한 단어 ${sN}</button>
+        <button class="${wrong ? "on" : ""}" onclick="state.recTab='w';renderRecords()">오답 단어 ${wN}</button>
+      </div>
+      ${items.length ? items.map(row).join("") : `<div class="recEmpty">${wrong ? "이 날은 오답 기록이 없어요 🎉" : "이 날은 아직 학습 기록이 없어요"}</div>`}
+      ${wrong && mustList().length ? `<div class="btnrow"><button class="btn primary" onclick="startReview()">필수 복습 시작 (${mustList().length})</button></div>` : ""}
+    </div>`;
+}
 function blockIndex(lvl){
   const n = (RD[lvl] && RD[lvl].length) || 17;
   const total = (V[lvl] && V[lvl].length) || 600;
@@ -3431,17 +3622,19 @@ function hlWord(sent, w){ return sent.replace(wordRe(w), m=>`<span class="hl">${
 
 /* ---- 중간 진도 저장 (단어 읽기 / 예문 읽기 / 조립 완료) ---- */
 function missionKey(id){ return "mission_" + state.level + "_" + id; }
+/* 중간 진도가 어느 세트의 것인지: 단어는 그 세트가 시작한 날, 회화는 오늘 */
+function missionDay(){ return state.convItem ? today() : setDay(state.level); }
 function loadMission(id){
   const v = ls.getJSON(missionKey(id), null);
   if (!v) return null;
-  if (v.d !== today()){ try{ localStorage.removeItem(KEY_PREFIX + missionKey(id)); }catch(e){} return null; }
+  if (v.d !== missionDay()){ try{ localStorage.removeItem(KEY_PREFIX + missionKey(id)); }catch(e){} return null; }
   return v;
 }
 function saveMission(){
   const it = activeTarget(); const M = state.mission;
   if (!it || !M) return;
   ls.setJSON(missionKey(it.id), {
-    d: today(),
+    d: missionDay(),
     w: Math.max(0, Math.min(3, M.wordReads || 0)),
     s: Math.max(0, Math.min(3, M.sentReads || 0)),
     wd: !!M.wordDone, sd: !!M.sentDone,
@@ -3449,7 +3642,7 @@ function saveMission(){
   });
 }
 function clearMission(id){ try{ localStorage.removeItem(KEY_PREFIX + missionKey(id)); }catch(e){} }
-function posKey(lvl){ return "wpos_" + lvl + "_" + today(); }
+function posKey(lvl){ return "wpos_" + lvl + "_" + setDay(lvl); }
 function savedPos(lvl){ return Math.max(0, +(ls.get(posKey(lvl)) || 0)); }
 function savePos(){ ls.set(posKey(state.level), String(Math.max(0, state.pos))); }
 
@@ -3777,6 +3970,7 @@ function checkAssembly(kind){
   }
   sfx(false); charReact("다시!", false);
   mustAdd(it.id);
+  logWrong(it.id);
   if (kind==="w"){ M.wBad = true; setTimeout(()=>{ M.wAnswer=[]; M.wCur=0; M.wBad=false; renderWords(); }, 520); }
   else { M.sBad = true; setTimeout(()=>{ M.sAnswer=[]; M.sCur=0; M.sBad=false; renderWords(); }, 520); }
   return "bad";
@@ -3946,6 +4140,7 @@ function markWord(id){
   const before = masteredIds(state.level).size;
   const beforeLi = charInfo(state.level).li;
   ls.set("w_"+id, "done");
+  logStudied(id);
   const rv = getRv(id) || {stage:0};
   const st = Math.min(4,(rv.stage||0)+1);
   setRv(id, st, addDays([0,1,3,7,14][st]));
@@ -4106,6 +4301,7 @@ function revealHint(){
   const q = T.items[T.i];
   if (q.reveal == null) q.reveal = 0;
   mustAdd(q.id);
+  logWrong(q.id);
   q.reveal = Math.min(q.word.length, q.reveal + 1);
   renderTest();
 }
@@ -4128,8 +4324,8 @@ function answerTest(choice){
   if (abox){ abox.classList.add("done"); abox.classList.toggle("ok", ok); abox.classList.toggle("no", !ok); }
   const kbEl = document.getElementById("kb");
   if (kbEl) kbEl.classList.add("off");
-  if (ok){ T.correct++; playSfx("ok"); markSetWordDone(q.id); charReact("정답!", true); coinSolve("t_" + q.id); }
-  else { T.wrong.push(q); mustAdd(q.id); playSfx("no"); charReact("아쉬워요", false); }
+  if (ok){ T.correct++; playSfx("ok"); markSetWordDone(q.id); logStudied(q.id); charReact("정답!", true); coinSolve("t_" + q.id); }
+  else { T.wrong.push(q); mustAdd(q.id); logWrong(q.id); playSfx("no"); charReact("아쉬워요", false); }
   if (q.kind === "meaning" || (q.kind === "blank" && q.opts)){
     document.querySelectorAll(".opt").forEach((b,i)=>{
       if (i === q.ans) b.classList.add("ok");
@@ -4865,6 +5061,8 @@ function convPlan(lv){
   return plan;
 }
 function convSetDoneCount(lv){ return Object.keys(ls.getJSON("convset_" + lv + "_" + today(), {})).length; }
+/* 오늘 계획 중 이미 익힌 표현 수(날짜가 바뀜 것과 상관없이 이어서 센다) */
+function convPlanDoneCount(lv){ return convPool(lv).filter(function(it){ return ls.get("w_" + it.id) === "done"; }).length; }
 function convPool(lv){
   const map = {};
   convRows(lv).forEach(function(it){ map[it.id] = it; });
@@ -4917,7 +5115,7 @@ function renderConv(){
   const srOK = state.srSupported !== false && !state.srBlocked;
   const listeningWord = state.listening && state.listenKind !== "sentence";
   const listeningSent = state.listening && state.listenKind === "sentence";
-  const doneToday = convSetDoneCount(lv);
+  const doneToday = convPlanDoneCount(lv);
   const progress = Math.round(doneToday / Math.max(1, plan.length) * 100);
 
   const wordStep = `
@@ -4988,6 +5186,7 @@ function markConv(id){
   const it = convItemAt(convLv(), state.pos);
   if (!it) return;
   ls.set("w_" + id, "done");
+  logStudied(id);
   const s = ls.getJSON("convset_" + convLv() + "_" + today(), {});
   s[id] = 1;
   ls.setJSON("convset_" + convLv() + "_" + today(), s);
@@ -4998,7 +5197,7 @@ function markConv(id){
   addXp(3);
   clearMission(id);
   const total = convPool(convLv()).length;
-  const done = convSetDoneCount(convLv());
+  const done = convPlanDoneCount(convLv());
   nextConv();
   if (done >= total) setTimeout(function(){ convComplete(done); }, 240);
 }
@@ -5216,7 +5415,7 @@ function answerReview(k){
   R.answered = true;
   if (ok){
     R.correct++; playSfx("ok"); mustRemove(it.id); addXp(1);
-  } else { playSfx("no"); toast("정답: " + it.meaning); }
+  } else { playSfx("no"); logWrong(it.id); toast("정답: " + it.meaning); }
   document.querySelectorAll(".opt").forEach(function(b, i){
     if (i === R.ans) b.classList.add("ok");
     else if (i === k) b.classList.add("no");
@@ -5275,7 +5474,7 @@ function answerCheckpoint(k){
   const ok = k === q.ans;
   T.answered = true;
   if (ok){ T.correct++; playSfx("ok"); addXp(1); }
-  else { T.wrong.push(q); mustAdd(q.id); playSfx("no"); }
+  else { T.wrong.push(q); mustAdd(q.id); logWrong(q.id); playSfx("no"); }
   document.querySelectorAll(".opt").forEach(function(b, i){
     if (i === q.ans) b.classList.add("ok");
     else if (i === k) b.classList.add("no");
@@ -5522,6 +5721,7 @@ function leagueCard(){
 function homeStudyHtml(){
   const lvl = state.level;
   const set = todaySet(lvl);
+  const continuing = !!(set.date && set.date !== today());
   const ci = charInfo(lvl);
   const ni = newIndex(lvl);
   const doneToday = setDoneCount(lvl);
@@ -5564,16 +5764,18 @@ function homeStudyHtml(){
   ${must ? `<button class="must" style="width:100%;text-align:left;cursor:pointer;margin-top:9px" onclick="go('review')">
       <span class="emo">🔁</span><span style="flex:1"><b>필수 복습 ${must}개</b><span>틀린 단어는 다 맞힐 때까지 다시 나와요</span></span><span class="go">›</span></button>` : ""}
   <div class="panel" style="margin-top:12px">
-    <div class="row"><b style="font-family:Jua;font-size:15px">오늘의 세트</b><span class="badge">${doneToday} / ${totalSet}</span></div>
+    <div class="row"><b style="font-family:Jua;font-size:15px">${continuing ? "이어가는 세트" : "오늘의 세트"}</b><span class="badge">${doneToday} / ${totalSet}</span></div>
     <div class="kv" style="margin-top:6px"><span>복습 <b>${set.review.length}개</b></span>
       <span>새 단어 <b>${set.news.length}개</b></span>
       <span>누적 <b>${Math.min(ni, V[lvl].length)} / ${V[lvl].length}</b></span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${totalSet ? Math.round(doneToday / totalSet * 100) : 0}%"></i></div>
-    <div class="mini">틀린 단어는 필수 복습에 자동으로 쌓여요.</div>
+    ${continuing ? `<div class="contnote">🌙 ${set.date.slice(5).replace("-", ".")}에 시작한 세트를 이어서 하고 있어요 · 자정이 지나도 품던 데서 이어져요</div>` : `<div class="mini">틀린 단어는 필수 복습에 자동으로 쌓여요.</div>`}
   </div>
   <div class="cards">
     <button class="task ${doneToday >= totalSet && totalSet > 0 ? "done" : ""}" onclick="go('words')">
-      <span class="emo">🃏</span><span><b>Today's Words · 오늘 단어 외우기</b><span class="s">${totalSet}개 · 단어·예문 읽기 + 조립 미션</span></span><span class="go">›</span></button>
+      <span class="emo">🃏</span><span><b>Today's Words · ${continuing ? "이어서 외우기" : "오늘 단어 외우기"}</b><span class="s">${continuing ? set.date.slice(5).replace("-", ".") + " 세트 이어서 · " : ""}${totalSet}개 · 단어·예문 읽기 + 조립 미션</span></span><span class="go">›</span></button>
+    <button class="task" onclick="go('records')">
+      <span class="emo">🗓</span><span><b>날짜별 기록 · 학습·오답 리스트</b><span class="s">${recSummary()}</span></span><span class="go">›</span></button>
     <button class="task ${testRes ? "done" : ""}" onclick="go('test')">
       <span class="emo">📝</span><span><b>Today's Quiz · 오늘 단어 시험</b><span class="s">${testRes ? "오늘 " + testRes.score + "점 · " + testRes.correct + "/" + testRes.total : "빈칸 · 첫 글자 힌트 · 뜻 고르기"}</span></span><span class="go">›</span></button>
     ${hasGR ? `<button class="task ${gDone ? "done" : ""}" onclick="go('grammar')"><span class="emo">📘</span><span><b>${gDone ? "Grammar Done · 오늘의 문법 완료" : "Grammar · 오늘의 문법 " + Math.min(gIdx + 1, 17) + "강"}</b><span class="s">${gDone ? "오늘 문법 완료 ✓ (" + gDone.score + "점 · " + gDone.correct + "/" + gDone.total + ")" : G[lvl][Math.min(gIdx, 16)].title}</span></span><span class="go">›</span></button>
@@ -5588,7 +5790,7 @@ function homeConvHtml(){
   const lv = convLv();
   const L = (C2.levels || []).find(function(x){ return x.id === lv; }) || {name: "A1", title: "입문 회화", count: 150};
   const pool = convPool(lv);
-  const done = convSetDoneCount(lv);
+  const done = convPlanDoneCount(lv);
   const total = convDoneCount(lv);
   const scenes = (C2.scenes || []).filter(function(s){ return s.lv === lv; });
   const sceneDoneN = scenes.filter(function(s){ return sceneDone(s.id); }).length;
@@ -5615,6 +5817,8 @@ function homeConvHtml(){
   <div class="cards" style="margin-top:12px">
     <button class="task" onclick="go('scenes')">
       <span class="emo">🎭</span><span><b>Role-play · 상황 회화</b><span class="s">${scenes.length}개 상황 · ${sceneDoneN}개 완료 · 대화 듣고 문제 풀기</span></span><span class="go">›</span></button>
+    <button class="task" onclick="go('records')">
+      <span class="emo">🗓</span><span><b>날짜별 기록 · 학습·오답 리스트</b><span class="s">${recSummary()}</span></span><span class="go">›</span></button>
     <button class="task" onclick="go('conv')">
       <span class="emo">💬</span><span><b>Phrase Cards · 표현 카드</b><span class="s">${L.name} 표현 ${L.count}개 · 음성 3회 읽기</span></span><span class="go">›</span></button>
     <button class="task" onclick="go('house')">
@@ -5640,6 +5844,7 @@ function go(view){
   /* 회화도 1번이 아니라 오늘 계획 중 아직 안 끝낸 첫 표현부터 (renderConv가 한 번 더 보정) */
   if (view === "conv"){ state.pos = convResumeIdx(convPool(convLv()), 0); state.autoKey = ""; }
   if (view === "checkpoint") state.cp = null;
+  if (view === "records") state.recDate = today();
   if (view === "place" && !state.place) state.place = {step:"intro", i:0, score:0, ans:null, hit:[]};
   if (view === "scene" && !state.scene) state.scene = null;
   if (view === "words") state.autoKey = "";
@@ -5660,6 +5865,7 @@ function render(){
   else if (state.view === "scenes") renderScenes();
   else if (state.view === "scene") renderScene();
   else if (state.view === "review") renderReview();
+  else if (state.view === "records") renderRecords();
   else if (state.view === "checkpoint") renderCheckpoint();
   else if (state.view === "house") renderHouse();
   else if (state.view === "hshop") renderHouseShop();
@@ -5682,6 +5888,7 @@ function syncPlacementOnce(){
   return true;
 }
 syncPlacementOnce();
+migrateDayLogs();
 document.getElementById("meBtn").onclick = () => go("char");
 srCheck();
 if (!curTrack()){ state.level = studyLv(); state.view = "welcome"; }
