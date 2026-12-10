@@ -54,7 +54,7 @@
     </div>
     <div class="era-badge" id="eraBadge" hidden></div>
     <div class="meta-row">
-      <span class="badge" id="srcBadge">BSB · 개역</span>
+      <span class="badge" id="srcBadge">WEB · 개역</span>
       <div class="seg" id="viewSeg" role="group" aria-label="보기 방식">
         <button data-view="both" class="on">한영 교차</button>
         <button data-view="en">영어만</button>
@@ -212,7 +212,7 @@
   <footer class="foot">
     <p><b>Daily Bread</b> · 매일의 양식</p>
     <p class="tiny usage-entry"><button type="button" id="btnUsage" class="usage-link" aria-label="사용 현황 보기">📊 사용 현황</button></p>
-    <p class="tiny">영어 본문 BSB (Berean Standard Bible, Public Domain) · WEB · KJV / 한글 본문 개역성경 (Public Domain, Wikisource)<br>
+    <p class="tiny">영어 본문 WEB (World English Bible, Public Domain) · KJV / 한글 본문 개역성경 (Public Domain, Wikisource)<br>
     지도 © Google, © OpenStreetMap contributors · 지명 125곳 · 단어 사전 내장<br>
     일부 단어 뜻: Open English-Korean Dictionary (CC BY-SA 4.0)</p>
   </footer>
@@ -306,7 +306,7 @@
   <div class="sheet-head">
     <div>
       <div class="sheet-title" id="pickerTitle">성경 본문 선택</div>
-      <div class="sheet-sub">BSB · 개역성경을 함께 불러옵니다</div>
+      <div class="sheet-sub">WEB · 개역성경을 함께 불러옵니다</div>
     </div>
     <button class="x" data-close-sheet aria-label="닫기">✕</button>
   </div>
@@ -334,8 +334,7 @@
     <div class="transrow">
       <span>영어 역본</span>
       <select id="transSel" aria-label="영어 역본 선택">
-        <option value="bsb">BSB · Berean Standard</option>
-        <option value="web">WEB · World English</option>
+        <option value="web" selected>WEB · World English</option>
         <option value="kjv">KJV · King James</option>
       </select>
     </div>
@@ -453,17 +452,17 @@
 
 <script src="lib/dict.js?v=20261208d"></script>
 <script src="js/books.js?v=20261208d"></script>
-<script src="js/bible-offline.js?v=20261208d"></script>
+<script src="js/bible-offline.js?v=20261210f"></script>
 <script src="js/places.js?v=20261208d"></script>
 <script src="js/lexicon.js?v=20261208d"></script>
 <script src="js/context.js?v=20261208d"></script>
 <script src="js/analysis.js?v=20261208d"></script>
-<script src="js/phrases.js?v=20261208d"></script>
+<script src="js/phrases.js?v=20261210f"></script>
 <script src="js/semantics.js?v=20261208d"></script>
 <script src="js/grammar.js?v=20261208d"></script>
 <script src="js/deep.js?v=20261208d"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="../usage-stats.js?v=20261210d"></script>
-<script src="js/app.js?v=20261210e"></script>
+<script src="js/app.js?v=20261210f"></script>
 </body>
 </html>
