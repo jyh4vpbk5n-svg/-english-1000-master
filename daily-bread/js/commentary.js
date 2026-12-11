@@ -5,7 +5,8 @@
    권별 본문은 아래 파일들에서 이 객체에 이어 붙인다.
      commentary-genesis.js · commentary-exodus.js · commentary-leviticus.js
      commentary-numbers.js · commentary-deuteronomy.js · commentary-joshua.js
-     commentary-judges.js · commentary-ruth.js · commentary-matthew.js
+     commentary-judges.js · commentary-ruth.js · commentary-1-samuel.js
+     commentary-2-samuel.js · commentary-matthew.js
      commentary-mark.js · commentary-luke.js · commentary-john.js
      commentary-acts.js · commentary-romans.js · commentary-1corinthians.js
      commentary-2corinthians.js · commentary-galatians.js · commentary-ephesians.js
@@ -15,7 +16,7 @@
      commentary-james.js · commentary-1peter.js · commentary-2peter.js
      commentary-1john.js · commentary-2john.js · commentary-3john.js
      commentary-jude.js · commentary-revelation.js
-   (구약 8권 236장 + 신약 27권 260장 = 35권 496장)
+   (구약 10권 291장 + 신약 27권 260장 = 37권 551장)
    ============================================================ */
 (function () {
   'use strict';
@@ -31,6 +32,8 @@
     joshua:          { nr: 6, ko: '여호수아', en: 'Joshua', chapters: 24 },
     judges:          { nr: 7, ko: '사사기', en: 'Judges', chapters: 21 },
     ruth:            { nr: 8, ko: '룻기', en: 'Ruth', chapters: 4 },
+    '1-samuel':      { nr: 9, ko: '사무엘상', en: '1 Samuel', chapters: 31 },
+    '2-samuel':      { nr: 10, ko: '사무엘하', en: '2 Samuel', chapters: 24 },
     matthew:         { nr: 40, ko: '마태복음', en: 'Matthew', chapters: 28 },
     mark:            { nr: 41, ko: '마가복음', en: 'Mark', chapters: 16 },
     luke:            { nr: 42, ko: '누가복음', en: 'Luke', chapters: 24 },
@@ -63,6 +66,7 @@
   /* 제공 중인 권 이름을 정경 순서대로 */
   C.order = [
     'genesis', 'exodus', 'leviticus', 'numbers', 'deuteronomy', 'joshua', 'judges', 'ruth',
+    '1-samuel', '2-samuel',
     'matthew', 'mark', 'luke', 'john', 'acts', 'romans', '1corinthians', '2corinthians',
     'galatians', 'ephesians', 'philippians', 'colossians', '1thessalonians', '2thessalonians', '1-timothy', '2-timothy',
     'titus', 'philemon', 'hebrews', 'james', '1peter', '2peter', '1john', '2john',
