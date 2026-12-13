@@ -23,6 +23,10 @@
   localStorage.setItem(P+"placed", "1");
   localStorage.setItem(P+"placed_sync", "1");
 
+  if (CASE === "clear"){
+    location.replace("../index.html");
+    return;
+  }
   if (CASE === "new"){
     // 오늘 아무것도 안 한 상태 → 흰색이어야 함
     localStorage.setItem(P+"newi_m1", "0");
