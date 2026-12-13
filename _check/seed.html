@@ -6,6 +6,7 @@
 <script src="../data.js"></script>
 <script>
 (function(){
+ try{
   var P = "sb2_";
   function fmt(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
   var now = new Date();
@@ -46,6 +47,7 @@
 
   document.getElementById("msg").textContent = "심었어요. 넘어갑니다… (오늘 " + today + ", 어제 " + yst + ", 오늘 외운 " + Object.keys(wlog).length + "단어)";
   setTimeout(function(){ location.replace("../index.html"); }, 400);
+ }catch(e){ document.getElementById("msg").textContent = "오류: " + e.name + " / " + e.message; }
 })();
 </script>
 </body></html>
