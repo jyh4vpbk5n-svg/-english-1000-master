@@ -11,6 +11,7 @@
   var now = new Date();
   var y = new Date(now); y.setDate(now.getDate()-1);
   var today = fmt(now), yst = fmt(y);
+  var V = window.VOCAB_DATA;
   var ids = V.m1.map(function(it){ return it.id; });
 
   Object.keys(localStorage).forEach(function(k){ if (k.indexOf(P) === 0) localStorage.removeItem(k); });
