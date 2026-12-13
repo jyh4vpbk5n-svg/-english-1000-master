@@ -1242,6 +1242,21 @@ function logWrong(id){
   const d = today(); const v = dayLog(d);
   v.w[id] = (+v.w[id] || 0) + 1; ls.setJSON(logKey(d), v);
 }
+/* Today's Words에서 그날 실제로 외운 단어 (세트가 어제 시작했어도 자정 기준 오늘 자).
+   log_날짜의 s에는 퀴즈·복습에서 본 단어도 섞이므로, 단어 외우기 화면에서 외운 것만 따로 센다. */
+function wlogKey(d){ return "wlog_" + d; }
+function logWordDone(id){
+  if (!id) return;
+  const k = wlogKey(today()); const v = ls.getJSON(k, {});
+  if (v[id]) return;
+  v[id] = 1; ls.setJSON(k, v);
+}
+function wordsDoneToday(){ return Object.keys(ls.getJSON(wlogKey(today()), {})).length; }
+/* 그날 '세트를 다 외웠다'는 표시. 세트가 어제 시작했어도 오늘 다 채웠으면 오늘 몫으로 남긴다.
+   이 표시가 있어야 다음 세트로 넘어간 뒤에도 Today's Words가 초록색 완료로 남는다. */
+function goalDayKey(d){ return "wgoal_" + d; }
+function markDayGoalMet(n){ ls.setJSON(goalDayKey(today()), { n: n || 0 }); }
+function dayGoalMet(){ return !!ls.getJSON(goalDayKey(today()), null); }
 function logDates(){
   const pre = KEY_PREFIX + "log_";
   const out = [];
@@ -4275,20 +4290,31 @@ function nextWord(){
 function markWord(id){
   const before = masteredIds(state.level).size;
   const beforeLi = charInfo(state.level).li;
+  /* 이 단어가 속한 세트를 '완료 판정 전에' 붙잡아 둔다.
+     어제 시작한 세트를 자정 뒤에 다 외우면, 마지막 단어를 넣는 순간 setDay가 오늘로 넘어가
+     오늘 자 새 세트가 생긴다. 그 뒤에 wordPool/setDoneCount를 보면 0 / 새 세트로 읽혀
+     축하와 Today's Words 초록 표시가 사라졌다. 그래서 이 세트의 날짜·총개수를 먼저 잡아 둔다. */
+  const setNow = todaySet(state.level);
+  const sday = setNow.date;
+  const stotal = (setNow.review || []).length + (setNow.news || []).length;
   ls.set("w_"+id, "done");
   logStudied(id);
   const rv = getRv(id) || {stage:0};
   const st = Math.min(4,(rv.stage||0)+1);
   setRv(id, st, addDays([0,1,3,7,14][st]));
-  markSetWordDone(id);
+  /* 이 단어는 방금 잡아 둔 세트에 기록한다 (setDay가 넘어가도 엉뚱한 날짜에 넣지 않게) */
+  const sk = setDoneKeyOf(state.level, sday);
+  const sdoneMap = ls.getJSON(sk, {});
+  sdoneMap[id] = 1; ls.setJSON(sk, sdoneMap);
+  logWordDone(id);
   coinSolve("m_" + id);
   addXp(3);
   clearMission(id);
   if (masteredIds(state.level).size > before){ toast("+0.5% 성취도"); maybeLevelUp(beforeLi); }
-  const total = wordPool(state.level).length;
-  const done = setDoneCount(state.level);
+  const sdone = Object.keys(sdoneMap).length;
+  const setJustDone = stotal > 0 && sdone >= stotal;
   nextWord();
-  if (total > 0 && done >= total) setTimeout(function(){ setComplete(done); }, 260);
+  if (setJustDone){ markDayGoalMet(sdone); setTimeout(function(){ setComplete(sdone); }, 260); }
   autoCheckpoint();
 }
 /* 하루 세트를 다 외웠을 때의 축하 */
@@ -5941,6 +5967,18 @@ function homeStudyHtml(){
   const ni = newIndex(lvl);
   const doneToday = setDoneCount(lvl);
   const totalSet = set.news.length + set.review.length;
+  /* Today's Words 완료는 '이 세트'가 아니라 '오늘 몫'으로 본다.
+     세트를 다 외워 다음 세트가 열렸거나(setAllDone), 오늘 이미 한 세트를 끝냈거나(dayGoalMet),
+     오늘 외운 단어가 목표에 이르렀으면 그날 내내 초록 완료로 남긴다. */
+  const wordsToday = wordsDoneToday();
+  const goalTarget = Math.max(1, Math.min(dailyGoal(), totalSet > 0 ? totalSet : dailyGoal()));
+  const setAllDone = totalSet > 0 && doneToday >= totalSet;
+  const goalByCount = wordsToday >= goalTarget;
+  const goalDone = setAllDone || dayGoalMet() || goalByCount;
+  /* 오늘 얼마나 외웠는지 셀 수 있으면 숫자로, 아니면 "목표"로만 말한다 */
+  const goalNote = setAllDone ? totalSet + "단어를 모두 외웠어요"
+    : (goalByCount ? "오늘 " + wordsToday + "단어를 외웠어요 · 이어서 더 외우는 중" : "오늘 단어 목표를 채웠어요 · 이어서 더 외우는 중");
+  const cardDoneLine = goalByCount ? "오늘 " + wordsToday + "단어 완료 ✓" : "오늘 목표 완료 ✓";
   const testRes = ls.getJSON(`test_${lvl}_${today()}`, null);
   const gIdx = +(ls.get("gcur_" + lvl) || 0);
   const gDone = ls.getJSON(`gdone_${lvl}_${today()}`, false);
@@ -5957,10 +5995,10 @@ function homeStudyHtml(){
   ${leagueCard()}
   <div class="banner" style="margin-top:12px">
     <div>
-      <b>${doneToday >= totalSet && totalSet > 0 ? "오늘 목표 완료! 🎉" : "오늘도 화이팅!"}</b>
-      <span>${tab.i} ${tab.n} · ${doneToday >= totalSet && totalSet > 0 ? totalSet + "단어를 모두 외웠어요" : "오늘 " + totalSet + "단어 · 3장씩 차근차근"}</span>
+      <b>${goalDone ? "오늘 목표 완료! 🎉" : "오늘도 화이팅!"}</b>
+      <span>${tab.i} ${tab.n} · ${goalDone ? goalNote : "오늘 " + totalSet + "단어 · 3장씩 차근차근"}</span>
     </div>
-    <div class="bemo">${doneToday >= totalSet && totalSet > 0 ? "🌈" : "🐣"}</div>
+    <div class="bemo">${goalDone ? "🌈" : "🐣"}</div>
   </div>
   <div class="panel">
     <div class="hero">
@@ -5985,10 +6023,11 @@ function homeStudyHtml(){
       <span>누적 <b>${Math.min(ni, V[lvl].length)} / ${V[lvl].length}</b></span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${totalSet ? Math.round(doneToday / totalSet * 100) : 0}%"></i></div>
     ${continuing ? `<div class="contnote">🌙 ${set.date.slice(5).replace("-", ".")}에 시작한 세트를 이어서 하고 있어요 · 자정이 지나도 품던 데서 이어져요</div>` : `<div class="mini">틀린 단어는 필수 복습에 자동으로 쌓여요.</div>`}
+    ${goalDone && !setAllDone ? `<div class="contnote" style="margin-top:6px">✅ 오늘 목표 ${goalTarget}단어는 이미 채웠어요 · 이 세트는 더 외우는 중이에요</div>` : ""}
   </div>
   <div class="cards">
-    <button class="task ${doneToday >= totalSet && totalSet > 0 ? "done" : ""}" onclick="go('words')">
-      <span class="emo">🃏</span><span><b>Today's Words · ${continuing ? "이어서 외우기" : "오늘 단어 외우기"}</b><span class="s">${continuing ? set.date.slice(5).replace("-", ".") + " 세트 이어서 · " : ""}${totalSet}개 · 단어·예문 읽기 + 조립 미션</span></span><span class="go">›</span></button>
+    <button class="task ${goalDone ? "done" : ""}" onclick="go('words')">
+      <span class="emo">🃏</span><span><b>Today's Words · ${continuing ? "이어서 외우기" : "오늘 단어 외우기"}</b><span class="s">${goalDone && !setAllDone ? (cardDoneLine + (doneToday > 0 ? " · 이어서 " + doneToday + "/" + totalSet : " · 더 외우기")) : (continuing ? set.date.slice(5).replace("-", ".") + " 세트 이어서 · " : "") + totalSet + "개 · 단어·예문 읽기 + 조립 미션"}</span></span><span class="go">›</span></button>
     <button class="task" onclick="go('records')">
       <span class="emo">🗓</span><span><b>날짜별 기록 · 학습·오답 리스트</b><span class="s">${recSummary()}</span></span><span class="go">›</span></button>
     <button class="task ${testRes ? "done" : ""}" onclick="go('test')">
