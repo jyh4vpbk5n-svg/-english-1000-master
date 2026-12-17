@@ -874,7 +874,7 @@
 <script src="grammar.js?v=20261206c"></script>
 <script src="reading.js?v=20261206c"></script>
 <script src="audio_sprites.js?v=20261208f"></script>
-<script src="usage-stats.js?v=20261218a"></script>
+<script src="usage-stats.js?v=20261218b"></script>
 <script>
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
@@ -4920,6 +4920,13 @@ function renderSettings(){
         <button class="btn ghost" style="flex:0 0 auto;padding:9px 12px;font-size:12.5px" onclick="startPlace()">다시 보기</button>
       </div>
     </div>
+    <div class="panel">
+      <b class="setsec">✉️ 관리자에게 문의하기</b>
+      <div class="setrow">
+        <div class="stw"><b>궁금한 점이나 요청이 있나요?</b><span>관리자에게 바로 메시지를 보낼 수 있어요</span></div>
+        <button class="btn primary" style="flex:0 0 auto;padding:9px 14px;font-size:12.5px" onclick="openContactModal()">문의하기</button>
+      </div>
+    </div>
     <div class="gnote" style="text-align:center">슈퍼보카 · 매일 조금씩 쑥쑥 자라요 💛</div>
     <div style="text-align:center;margin-top:2px"><button class="usageEntry" onclick="usageGate()" aria-label="사용 현황 보기">📊 사용 현황</button></div>`;
   const btn = document.getElementById("sfxTestBtn");
@@ -4994,6 +5001,51 @@ function loadAdminUsers(){
     if (box) box.innerHTML = `<div class="mini">사용자 서버에 연결하지 못했어요.</div>`;
   });
 }
+function loadAdminInbox(){
+  const U = window.UsageStats, box = document.getElementById("usgInboxBox");
+  if (!U || !box || !window._usgPin) return;
+  U.adminInbox(window._usgPin).then(function(res){
+    if (!res || !res.ok){ box.innerHTML = `<div class="mini">문의 목록을 불러오지 못했어요.</div>`; return; }
+    const email = res.email || "jnsarah@naver.com";
+    const kakao = res.kakaoUrl || "";
+    const msgs = res.inbox || [];
+    const cfgHtml = `
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+        <label class="mini">관리자 이메일<input id="admEmailInp" class="sb-gate-inp" style="margin-top:4px;text-align:left;font-size:13px;padding:9px 11px" value="${escHtml(email)}" placeholder="예: jnsarah@naver.com"></label>
+        <label class="mini">카카오톡 오픈채팅 링크 (선택)<input id="admKakaoInp" class="sb-gate-inp" style="margin-top:4px;text-align:left;font-size:13px;padding:9px 11px" value="${escHtml(kakao)}" placeholder="https://open.kakao.com/o/..."></label>
+        <button type="button" class="btn primary" style="padding:10px" onclick="saveAdminContactCfg()">연락처 저장</button>
+      </div>`;
+    const listHtml = msgs.length ? `<div class="usg-users" style="margin-top:14px">${msgs.map(function(m){
+      return `<div class="usg-u">
+        <div class="usg-u-top">
+          <span class="usg-u-name">✉️ ${escHtml(m.name || "이름 없음")}</span>
+          <span class="mini">${escHtml(m.time || "")}</span>
+        </div>
+        ${m.replyTo ? `<div class="usg-u-meta">회신 연락처: <b>${escHtml(m.replyTo)}</b></div>` : ""}
+        <div style="font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word">${escHtml(m.message || "")}</div>
+        <div class="usg-ubtns"><button type="button" onclick="deleteInboxMsg('${escHtml(m.id)}')">삭제</button></div>
+      </div>`;
+    }).join("")}</div>` : `<div class="mini" style="margin-top:12px">아직 들어온 문의가 없어요.</div>`;
+    box.innerHTML = cfgHtml + listHtml;
+  }).catch(function(){
+    if (box) box.innerHTML = `<div class="mini">문의 목록 서버에 연결하지 못했어요.</div>`;
+  });
+}
+function saveAdminContactCfg(){
+  const U = window.UsageStats; if (!U || !window._usgPin) return;
+  const email = (document.getElementById("admEmailInp") || {}).value || "";
+  const kakaoUrl = (document.getElementById("admKakaoInp") || {}).value || "";
+  U.adminSaveInbox(window._usgPin, { email: email.trim(), kakaoUrl: kakaoUrl.trim() }).then(function(r){
+    if (r && r.ok) toast("연락처를 저장했어요");
+    else toast("저장하지 못했어요");
+  }).catch(function(){ toast("서버 연결에 실패했어요"); });
+}
+function deleteInboxMsg(id){
+  const U = window.UsageStats; if (!U || !window._usgPin) return;
+  U.adminSaveInbox(window._usgPin, { deleteId: id }).then(function(r){
+    if (r && r.ok) loadAdminInbox();
+  }).catch(function(){});
+}
 function renderUsage(){
   const U = window.UsageStats;
   document.getElementById("view").innerHTML = backBtn() + `
@@ -5004,6 +5056,10 @@ function renderUsage(){
     <div class="panel">
       <div class="row"><b style="font-family:Jua;font-size:15px">👥 접속 사용자 목록</b><button type="button" class="sbtn" onclick="loadAdminUsers()">새로고침</button></div>
       <div id="usgUsersBox" style="margin-top:6px"><div class="mini">불러오는 중…</div></div>
+    </div>
+    <div class="panel">
+      <div class="row"><b style="font-family:Jua;font-size:15px">📩 받은 문의 &amp; 연락처 설정</b><button type="button" class="sbtn" onclick="loadAdminInbox()">새로고침</button></div>
+      <div id="usgInboxBox" style="margin-top:6px"><div class="mini">불러오는 중…</div></div>
     </div>
     <div class="usg-tiles">
       <div class="usg-tile today"><b id="usgToday">–</b><span>오늘 사용자</span></div>
@@ -5021,6 +5077,7 @@ function renderUsage(){
     </div>`;
   if (!U){ document.getElementById("usgFoot").textContent = "집계 모듈을 불러오지 못했어요."; return; }
   loadAdminUsers();
+  loadAdminInbox();
 
   function paint(d){
     if (state.view !== "usage") return;
@@ -6251,6 +6308,52 @@ migrateDayLogs();
 document.getElementById("meBtn").onclick = () => go("char");
 srCheck();
 /* 익명 + 사용자 이름 접속 기록 및 허용/차단 확인 */
+window._sbContactInfo = { email: "jnsarah@naver.com", kakaoUrl: "" };
+function openContactModal(){
+  const old = document.getElementById("sbContactModal");
+  if (old) old.remove();
+  const U = window.UsageStats;
+  const curName = U ? U.getUserName() : "";
+  const info = window._sbContactInfo || { email: "jnsarah@naver.com", kakaoUrl: "" };
+  const bd = document.createElement("div");
+  bd.className = "sb-gate";
+  bd.style.zIndex = "9990";
+  bd.id = "sbContactModal";
+  const mailHref = "mailto:" + encodeURIComponent(info.email || "jnsarah@naver.com") + "?subject=" + encodeURIComponent("[슈퍼보카 문의] " + (curName || ""));
+  const kakaoBtn = info.kakaoUrl
+    ? `<a href="${escHtml(info.kakaoUrl)}" target="_blank" rel="noopener" class="btn" style="display:block;text-align:center;text-decoration:none;background:#FEE500;color:#191919;border:0;margin-top:8px">💬 카카오톡으로 문의하기</a>`
+    : "";
+  bd.innerHTML = `<div class="sb-gate-card" style="text-align:left">
+    <div class="row" style="margin-bottom:6px"><h3 style="margin:0">✉️ 관리자에게 문의</h3><button type="button" class="sbtn" onclick="document.getElementById('sbContactModal').remove()">닫기</button></div>
+    <p style="margin-bottom:10px">차단되었거나 승인 대기 중이어도 누구나 메시지를 보낼 수 있어요.</p>
+    <input class="sb-gate-inp" id="ctName" style="text-align:left;font-size:14px;padding:10px 12px;margin-bottom:8px" placeholder="이름" value="${escHtml(curName)}">
+    <input class="sb-gate-inp" id="ctReply" style="text-align:left;font-size:14px;padding:10px 12px;margin-bottom:8px" placeholder="답변받을 이메일 또는 연락처 (선택)">
+    <textarea class="sb-gate-inp" id="ctMsg" rows="4" style="text-align:left;font-size:14px;padding:10px 12px;resize:vertical;font-family:inherit" placeholder="관리자에게 보낼 내용을 적어 주세요"></textarea>
+    <div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary" onclick="submitContactMsg()">보내기</button></div>
+    <a href="${mailHref}" class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin-top:8px">📧 이메일 앱으로 보내기 (${escHtml(info.email || "jnsarah@naver.com")})</a>
+    ${kakaoBtn}
+  </div>`;
+  document.body.appendChild(bd);
+  if (U && U.getContactInfo){
+    U.getContactInfo().then(function(r){
+      if (r && r.ok) window._sbContactInfo = { email: r.email || "jnsarah@naver.com", kakaoUrl: r.kakaoUrl || "" };
+    }).catch(function(){});
+  }
+}
+function submitContactMsg(){
+  const U = window.UsageStats; if (!U) return;
+  const nm = String((document.getElementById("ctName") || {}).value || "").trim() || "이름 없음";
+  const rp = String((document.getElementById("ctReply") || {}).value || "").trim();
+  const ms = String((document.getElementById("ctMsg") || {}).value || "").trim();
+  if (!ms){ toast("보낼 내용을 적어 주세요"); return; }
+  U.sendContact(nm, rp, ms).then(function(r){
+    if (r && r.ok){
+      toast("관리자에게 메시지를 보냈어요!");
+      const m = document.getElementById("sbContactModal");
+      if (m) m.remove();
+    } else toast("보내지 못했어요");
+  }).catch(function(){ toast("인터넷 연결을 확인해 주세요"); });
+}
 function showAccessGate(kind, name){
   const old = document.getElementById("sbAccessGate");
   if (old) old.remove();
@@ -6264,7 +6367,10 @@ function showAccessGate(kind, name){
       <p>슈퍼보카를 시작하려면 이름을 입력해 주세요.</p>
       <input class="sb-gate-inp" id="sbNameInp" maxlength="20" placeholder="예: 김민준" autocomplete="off">
       <div class="btnrow" style="margin-top:12px"><button type="button" class="btn primary" onclick="saveGateName()">시작하기</button></div>
-      <button type="button" class="sb-gate-adm" onclick="usageGate()">📊 관리자</button>
+      <div style="display:flex;justify-content:center;gap:14px;margin-top:12px">
+        <button type="button" class="sb-gate-adm" style="margin:0" onclick="openContactModal()">✉️ 관리자 문의</button>
+        <button type="button" class="sb-gate-adm" style="margin:0" onclick="usageGate()">📊 관리자</button>
+      </div>
     </div>`;
     document.body.appendChild(bd);
     setTimeout(()=>{ const i=document.getElementById("sbNameInp"); if(i) i.focus(); }, 60);
@@ -6272,8 +6378,11 @@ function showAccessGate(kind, name){
     bd.innerHTML = `<div class="sb-gate-card">
       <div style="font-size:34px">⛔</div>
       <h3>사용이 제한되었어요</h3>
-      <p><b>${escHtml(name || "")}</b> 계정은 현재 이용이 제한되어 있어요.<br>선생님께 문의해 주세요.</p>
-      <div class="btnrow" style="margin-top:12px"><button type="button" class="btn ghost" onclick="checkUserAccess()">다시 확인</button></div>
+      <p><b>${escHtml(name || "")}</b> 계정은 현재 이용이 제한되어 있어요.<br>아래 버튼으로 관리자에게 바로 문의할 수 있어요.</p>
+      <div class="btnrow" style="margin-top:12px">
+        <button type="button" class="btn primary" onclick="openContactModal()">✉️ 관리자에게 문의</button>
+        <button type="button" class="btn ghost" onclick="checkUserAccess()">다시 확인</button>
+      </div>
       <button type="button" class="sb-gate-adm" onclick="usageGate()">📊 관리자</button>
     </div>`;
     document.body.appendChild(bd);
@@ -6282,7 +6391,10 @@ function showAccessGate(kind, name){
       <div style="font-size:34px">⏳</div>
       <h3>승인 대기 중이에요</h3>
       <p><b>${escHtml(name || "")}</b>님, 선생님이 사용을 허용하면 바로 이용할 수 있어요.</p>
-      <div class="btnrow" style="margin-top:12px"><button type="button" class="btn primary" onclick="checkUserAccess()">다시 확인</button></div>
+      <div class="btnrow" style="margin-top:12px">
+        <button type="button" class="btn primary" onclick="checkUserAccess()">다시 확인</button>
+        <button type="button" class="btn ghost" onclick="openContactModal()">✉️ 관리자에게 문의</button>
+      </div>
       <button type="button" class="sb-gate-adm" onclick="usageGate()">📊 관리자</button>
     </div>`;
     document.body.appendChild(bd);
@@ -6303,6 +6415,7 @@ function checkUserAccess(){
   if (!nm){ showAccessGate("name"); return; }
   U.trackUser(nm).then(function(r){
     if (!r || !r.ok) return;
+    if (r.email || r.kakaoUrl) window._sbContactInfo = { email: r.email || "jnsarah@naver.com", kakaoUrl: r.kakaoUrl || "" };
     if (r.status === "blocked") showAccessGate("blocked", nm);
     else if (r.status === "pending") showAccessGate("pending", nm);
     else { const g = document.getElementById("sbAccessGate"); if (g) g.remove(); }

@@ -347,6 +347,12 @@
     var body = Object.assign({ uid: uid }, patch || {});
     return workerReq('/admin/user', 'POST', body, pin).then(function (r) { return r.data; });
   }
+  function sendContact(name, replyTo, message) {
+    return workerReq('/contact', 'POST', { uid: getUid(), name: name || getUserName() || '이름 없음', replyTo: replyTo || '', message: message || '' }).then(function (r) { return r.data; });
+  }
+  function getContactInfo() { return workerReq('/', 'GET').then(function (r) { return r.data; }); }
+  function adminInbox(pin) { return workerReq('/admin/inbox', 'GET', undefined, pin).then(function (r) { return r.data; }); }
+  function adminSaveInbox(pin, data) { return workerReq('/admin/inbox', 'POST', data || {}, pin).then(function (r) { return r.data; }); }
 
   /* ---------- 작은 도우미 ---------- */
   function num(n) { return n == null ? '–' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -357,6 +363,7 @@
     kstDate: kstDate, kstStamp: kstStamp, weekdayKo: weekdayKo,
     num: num, shortDate: shortDate,
     workerApi: WORKER_API, getUid: getUid, getUserName: getUserName, setUserName: setUserName,
-    trackUser: trackUser, adminUsers: adminUsers, adminMode: adminMode, adminUser: adminUser
+    trackUser: trackUser, adminUsers: adminUsers, adminMode: adminMode, adminUser: adminUser,
+    sendContact: sendContact, getContactInfo: getContactInfo, adminInbox: adminInbox, adminSaveInbox: adminSaveInbox
   };
 })();
