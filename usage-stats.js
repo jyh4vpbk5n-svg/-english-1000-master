@@ -254,7 +254,7 @@
       if (hash(v) === PW_HASH) {
         var cb = gateCb;
         close();
-        if (typeof cb === 'function') { try { cb(); } catch (e) {} }
+        if (typeof cb === 'function') { try { cb(v); } catch (e) {} }
         return;
       }
       gateTries++;
@@ -315,6 +315,39 @@
     setTimeout(function () { try { input2.focus(); } catch (e) {} }, 60);
   }
 
+  /* ---------- Cloudflare Worker 사용자·관리자 API ---------- */
+  var WORKER_API = 'https://supervoca-api.jnsarah.workers.dev';
+  function getUid() {
+    var id = lsGet('sb_uid');
+    if (!id) {
+      id = 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      lsSet('sb_uid', id);
+    }
+    return id;
+  }
+  function getUserName() { return String(lsGet('sb_uname') || '').trim(); }
+  function setUserName(n) { lsSet('sb_uname', String(n || '').trim().slice(0, 40)); }
+  function workerReq(path, method, body, pin) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (pin) headers['X-Admin-Pin'] = pin;
+    var opt = { method: method || 'GET', mode: 'cors', cache: 'no-store', headers: headers };
+    if (body !== undefined) opt.body = JSON.stringify(body);
+    return fetch(WORKER_API + path, opt).then(function (r) {
+      return r.json().then(function (j) { return { status: r.status, ok: r.ok, data: j }; });
+    });
+  }
+  function trackUser(name) {
+    var uid = getUid();
+    var nm = String(name || getUserName() || '이름 없음').trim();
+    return workerReq('/track', 'POST', { uid: uid, name: nm }).then(function (r) { return r.data; });
+  }
+  function adminUsers(pin) { return workerReq('/admin/users', 'GET', undefined, pin).then(function (r) { return r.data; }); }
+  function adminMode(pin, mode) { return workerReq('/admin/mode', 'POST', { mode: mode }, pin).then(function (r) { return r.data; }); }
+  function adminUser(pin, uid, patch) {
+    var body = Object.assign({ uid: uid }, patch || {});
+    return workerReq('/admin/user', 'POST', body, pin).then(function (r) { return r.data; });
+  }
+
   /* ---------- 작은 도우미 ---------- */
   function num(n) { return n == null ? '–' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function shortDate(dateStr) { var p = dateStr.split('-'); return (+p[1]) + '/' + (+p[2]); }
@@ -322,6 +355,8 @@
   window.UsageStats = {
     ns: NS, track: track, load: load, askPassword: askPassword,
     kstDate: kstDate, kstStamp: kstStamp, weekdayKo: weekdayKo,
-    num: num, shortDate: shortDate
+    num: num, shortDate: shortDate,
+    workerApi: WORKER_API, getUid: getUid, getUserName: getUserName, setUserName: setUserName,
+    trackUser: trackUser, adminUsers: adminUsers, adminMode: adminMode, adminUser: adminUser
   };
 })();

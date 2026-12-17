@@ -774,6 +774,31 @@
   .usg-tr.on{background:var(--accent-soft)}
   .usg-tr.on .n{color:var(--accent)}
   .usg-foot{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.55}
+  .usg-mode{display:flex;gap:8px;margin-top:10px}
+  .usg-mode button{flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit}
+  .usg-mode button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .usg-users{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+  .usg-u{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .usg-u.blocked{border-color:#FFC9C9;background:rgba(224,49,49,.05)}
+  .usg-u-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .usg-u-name{font-size:15.5px;font-weight:900;color:var(--ink);letter-spacing:.02em;word-break:keep-all}
+  .usg-u-meta{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .usg-ubadge{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .usg-ubadge.ok{background:#EBFBEE;color:#2B8A3E}
+  .usg-ubadge.wait{background:#FFF9DB;color:#E67700}
+  .usg-ubadge.blk{background:#FFF5F5;color:#C92A2A}
+  .usg-ubtns{display:flex;gap:8px}
+  .usg-ubtns button{flex:1;padding:8px 6px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+  .usg-ubtns button.allow{border-color:#69DB7C;color:#2B8A3E}
+  .usg-ubtns button.block{border-color:#FFA8A8;color:#C92A2A}
+  .usg-ubtns button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .sb-gate{position:fixed;inset:0;z-index:9980;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(16,20,28,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .sb-gate-card{width:100%;max-width:340px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:24px 20px 18px;text-align:center;box-shadow:0 18px 48px rgba(12,16,26,.28)}
+  .sb-gate-card h3{font-family:Jua,Pretendard,sans-serif;font-size:20px;margin:8px 0 6px}
+  .sb-gate-card p{font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.5;word-break:keep-all}
+  .sb-gate-inp{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-size:16px;font-weight:800;text-align:center;outline:none}
+  .sb-gate-inp:focus{border-color:var(--accent)}
+  .sb-gate-adm{margin-top:12px;background:transparent;border:0;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -849,7 +874,7 @@
 <script src="grammar.js?v=20261206c"></script>
 <script src="reading.js?v=20261206c"></script>
 <script src="audio_sprites.js?v=20261208f"></script>
-<script src="usage-stats.js?v=20261210d"></script>
+<script src="usage-stats.js?v=20261218a"></script>
 <script>
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
@@ -3110,15 +3135,12 @@ function srClass(){
   if (!C || !C.prototype || typeof C.prototype.start !== "function") return null;
   return C;
 }
-/* ---- Groq Whisper 음성인식: Web Speech API가 없거나 실패하면 자동으로 이 경로를 씁니다 ---- */
-/* 키를 교체할 때는 아래 GROQ_KEY_B64 한 줄만 새 키의 base64 값으로 바꾸면 됩니다. */
-const GROQ_KEY_B64 = "Z3NrX0wyUThsdVZ3YW1tUjFWb0hFb1Z3V0dkeW" + "IzRllGYWRiZ2RLc3BvU2prc2o4V242RGI4clI=";
-function groqKey(){
-  try{ return atob(GROQ_KEY_B64); }catch(e){ return ""; }
-}
+/* ---- Cloudflare Workers AI Whisper 음성인식: 키 없이 안전한 서버 중계 ---- */
+const STT_API = "https://supervoca-api.jnsarah.workers.dev/stt";
+function groqKey(){ return "cf-worker"; }
 function groqCanRecord(){
   try{
-    return !!(groqKey() && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.FormData);
+    return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.FormData);
   }catch(e){ return false; }
 }
 function srUsable(){ return !!srClass() || groqCanRecord(); }
@@ -3264,30 +3286,30 @@ function listenDone(ok, said, kind){
   renderWords();
 }
 
-/* ---- Groq Whisper 호출 ---- */
+/* ---- Cloudflare Whisper 호출 ---- */
 async function groqTranscribe(key, blob, filename){
   const fd = new FormData();
   fd.append("file", blob, filename);
-  fd.append("model", "whisper-large-v3-turbo");
-  fd.append("language", "en");
-  fd.append("response_format", "json");
-  fd.append("temperature", "0");
-  /* 목표 단어를 힌트로 넣지 않는다(안 읽고도 맞히는 문제 방지).
-     한국인 억양의 영어가 다른 언어로 튀지 않게 영어 문장이라고만 알려 준다. */
-  fd.append("prompt", "An English learner reads a short English word or sentence.");
   let ctrl = null, timer = 0;
   try{
     if (window.AbortController){
       ctrl = new AbortController();
       timer = setTimeout(()=>{ try{ ctrl.abort(); }catch(e){} }, 25000);
     }
-    const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+    const hdrs = {};
+    if (window.UsageStats && UsageStats.getUid) hdrs["X-User-Id"] = UsageStats.getUid();
+    const res = await fetch(STT_API, {
       method: "POST",
-      headers: { "Authorization": "Bearer " + key },
+      headers: hdrs,
       body: fd,
       signal: ctrl ? ctrl.signal : undefined
     });
-    if (res.status === 401 || res.status === 403){ toast("음성인식 키가 만료됐어요"); return null; }
+    if (res.status === 403){
+      let err = "";
+      try{ const j = await res.json(); err = j && j.error || ""; }catch(e){}
+      toast(err === "blocked" ? "사용이 제한된 계정이에요" : "관리자 승인이 필요해요");
+      return null;
+    }
     if (res.status === 429){ toast("지금 음성인식이 붐비네요. 잠깐 뒤 다시 눌러 주세요"); return null; }
     if (!res.ok){ toast("음성인식 실패 (" + res.status + ")"); return null; }
     const j = await res.json();
@@ -4685,8 +4707,15 @@ function renderReading(){
     const q = p.qs[S.i];
     document.getElementById("view").innerHTML = backBtn() + `
       <div class="prog"><i style="width:${Math.round(S.i/4*100)}%"></i></div>
+      <div class="panel" id="rdPassBox" style="display:${S.showPassage?"block":"none"};margin-bottom:10px">
+        <div class="row" style="margin-bottom:6px">
+          <b style="font-size:15px">${p.title}</b>
+          <button type="button" class="sbtn" onclick="toggleReadingPassage()">지문 닫기 ✕</button>
+        </div>
+        <div class="passage">${p.sents.map(s=>`<p style="margin:0 0 6px;font-size:15px;line-height:1.65">${tapWords(s)}</p>`).join("")}</div>
+      </div>
       <div class="panel">
-        <div class="row"><span class="badge b">${labelOf(q.type)}</span><span class="mini">${S.i+1} / 4</span></div>
+        <div class="row"><span class="badge b">${labelOf(q.type)}</span><div style="display:flex;align-items:center;gap:8px"><button type="button" class="sbtn" id="rdPassBtn" onclick="toggleReadingPassage()">${S.showPassage?"📖 지문 닫기":"📖 지문 보기"}</button><span class="mini">${S.i+1} / 4</span></div></div>
         <div class="sent" style="margin-top:8px">${q.q}</div>
         ${q.opts.map((o,i)=>`<button class="opt" onclick="answerReading(${i})">${i+1}. ${o}</button>`).join("")}
         <div id="fb"></div>
@@ -4717,7 +4746,15 @@ function playAll(pid, n, rate){
   const keys = []; for(let i=0;i<n;i++) keys.push([`rs_${pid}_${i}`, rate||1]);
   playSeq(keys, 180);
 }
-function startReadingQuiz(){ state.reading.phase="quiz"; state.reading.i=0; state.reading.correct=0; renderReading(); }
+function startReadingQuiz(){ state.reading.phase="quiz"; state.reading.i=0; state.reading.correct=0; state.reading.showPassage=false; renderReading(); }
+function toggleReadingPassage(){
+  const S = state.reading; if (!S) return;
+  S.showPassage = !S.showPassage;
+  const box = document.getElementById("rdPassBox");
+  const btn = document.getElementById("rdPassBtn");
+  if (box) box.style.display = S.showPassage ? "block" : "none";
+  if (btn) btn.textContent = S.showPassage ? "📖 지문 닫기" : "📖 지문 보기";
+}
 function answerReading(choice){
   const S = state.reading; if (S.answered) return;
   const lvl = state.level;
@@ -4891,16 +4928,82 @@ function renderSettings(){
 
 
 /* ================= 📊 사용 현황 (관리자용 · 비밀번호 4자리) ================= */
+window._usgPin = "";
 function usageGate(){
   if (!window.UsageStats){ toast("사용 현황을 열 수 없어요"); return; }
-  UsageStats.askPassword(function(){ go("usage"); });
+  UsageStats.askPassword(function(pin){
+    window._usgPin = pin || "";
+    const g = document.getElementById("sbAccessGate");
+    if (g) g.remove();
+    go("usage");
+  });
+}
+function setUsageMode(mode){
+  const U = window.UsageStats; if (!U || !window._usgPin) return;
+  U.adminMode(window._usgPin, mode).then(function(r){
+    if (r && r.ok){ toast(mode === "allowlist" ? "승인된 사용자만 쓰게 바꿨어요" : "누구나 쓸 수 있게 바꿨어요"); loadAdminUsers(); }
+    else toast("설정을 바꾸지 못했어요");
+  }).catch(function(){ toast("서버 연결에 실패했어요"); });
+}
+function setUserAccess(uid, patch){
+  const U = window.UsageStats; if (!U || !window._usgPin) return;
+  U.adminUser(window._usgPin, uid, patch).then(function(r){
+    if (r && r.ok){ loadAdminUsers(); }
+    else toast("변경하지 못했어요");
+  }).catch(function(){ toast("서버 연결에 실패했어요"); });
+}
+function loadAdminUsers(){
+  const U = window.UsageStats, box = document.getElementById("usgUsersBox");
+  if (!U || !box || !window._usgPin) return;
+  U.adminUsers(window._usgPin).then(function(res){
+    if (!res || !res.ok){ box.innerHTML = `<div class="mini">사용자 목록을 불러오지 못했어요.</div>`; return; }
+    const mode = res.mode || "open";
+    const list = res.users || [];
+    const modeHtml = `
+      <div class="mini" style="margin-top:4px">접속 허용 방식: <b>${mode === "allowlist" ? "승인된 사용자만" : "누구나 사용"}</b></div>
+      <div class="usg-mode">
+        <button type="button" class="${mode==="open"?"on":""}" onclick="setUsageMode('open')">누구나 사용</button>
+        <button type="button" class="${mode==="allowlist"?"on":""}" onclick="setUsageMode('allowlist')">승인된 사람만</button>
+      </div>`;
+    if (!list.length){
+      box.innerHTML = modeHtml + `<div class="mini" style="margin-top:12px">아직 접속 기록이 있는 사용자가 없어요.</div>`;
+      return;
+    }
+    const items = list.map(function(u){
+      const blk = !!u.blocked;
+      const alw = !!u.allowed;
+      const badge = blk ? `<span class="usg-ubadge blk">차단됨</span>`
+        : (alw ? `<span class="usg-ubadge ok">허용됨</span>`
+          : (mode === "allowlist" ? `<span class="usg-ubadge wait">승인 대기</span>` : `<span class="usg-ubadge ok">이용 중</span>`));
+      const nm = escHtml(u.name || "이름 없음");
+      return `<div class="usg-u ${blk?"blocked":""}">
+        <div class="usg-u-top">
+          <span class="usg-u-name">👤 ${nm}</span>
+          ${badge}
+        </div>
+        <div class="usg-u-meta">최근 접속: ${escHtml(u.lastSeen || "-")} · 총 ${u.visits || 0}회 (오늘 ${u.todayVisits || 0}회)</div>
+        <div class="usg-ubtns">
+          <button type="button" class="allow ${alw && !blk ? "on" : ""}" onclick="setUserAccess('${escHtml(u.uid)}',{allowed:true,blocked:false})">허용</button>
+          <button type="button" class="block ${blk ? "on" : ""}" onclick="setUserAccess('${escHtml(u.uid)}',{blocked:${!blk}})">${blk ? "차단 해제" : "차단(블락)"}</button>
+          <button type="button" onclick="setUserAccess('${escHtml(u.uid)}',{delete:true})">삭제</button>
+        </div>
+      </div>`;
+    }).join("");
+    box.innerHTML = modeHtml + `<div class="usg-users">${items}</div>`;
+  }).catch(function(){
+    if (box) box.innerHTML = `<div class="mini">사용자 서버에 연결하지 못했어요.</div>`;
+  });
 }
 function renderUsage(){
   const U = window.UsageStats;
-  document.getElementById("view").innerHTML = `<button class="back" onclick="go('settings')">← 설정</button>
+  document.getElementById("view").innerHTML = backBtn() + `
     <div class="panel">
-      <div class="row"><b style="font-family:Jua;font-size:19px">📊 사용 현황</b><span class="badge b">익명 집계</span></div>
-      <div class="mini" style="margin-top:4px;word-break:keep-all">이름·학생 정보는 저장하지 않아요. 날짜별 사용자 수만 한국시간(KST)으로 세요.</div>
+      <div class="row"><b style="font-family:Jua;font-size:19px">📊 사용 현황 &amp; 사용자 관리</b><span class="badge b">실시간</span></div>
+      <div class="mini" style="margin-top:4px;word-break:keep-all">접속한 사용자 이름을 확인하고, 원하는 사람만 쓰게 하거나 특정 사용자를 차단할 수 있어요.</div>
+    </div>
+    <div class="panel">
+      <div class="row"><b style="font-family:Jua;font-size:15px">👥 접속 사용자 목록</b><button type="button" class="sbtn" onclick="loadAdminUsers()">새로고침</button></div>
+      <div id="usgUsersBox" style="margin-top:6px"><div class="mini">불러오는 중…</div></div>
     </div>
     <div class="usg-tiles">
       <div class="usg-tile today"><b id="usgToday">–</b><span>오늘 사용자</span></div>
@@ -4917,6 +5020,7 @@ function renderUsage(){
       <div class="usg-foot" id="usgFoot">불러오는 중…</div>
     </div>`;
   if (!U){ document.getElementById("usgFoot").textContent = "집계 모듈을 불러오지 못했어요."; return; }
+  loadAdminUsers();
 
   function paint(d){
     if (state.view !== "usage") return;
@@ -6146,8 +6250,68 @@ syncPlacementOnce();
 migrateDayLogs();
 document.getElementById("meBtn").onclick = () => go("char");
 srCheck();
-/* 익명 사용 집계(화면을 막지 않고 조용히 기록) */
-if (window.UsageStats) { try { UsageStats.track("sb"); } catch(e){} }
+/* 익명 + 사용자 이름 접속 기록 및 허용/차단 확인 */
+function showAccessGate(kind, name){
+  const old = document.getElementById("sbAccessGate");
+  if (old) old.remove();
+  const bd = document.createElement("div");
+  bd.className = "sb-gate";
+  bd.id = "sbAccessGate";
+  if (kind === "name"){
+    bd.innerHTML = `<div class="sb-gate-card">
+      <div style="font-size:32px">👋</div>
+      <h3>반가워요!</h3>
+      <p>슈퍼보카를 시작하려면 이름을 입력해 주세요.</p>
+      <input class="sb-gate-inp" id="sbNameInp" maxlength="20" placeholder="예: 김민준" autocomplete="off">
+      <div class="btnrow" style="margin-top:12px"><button type="button" class="btn primary" onclick="saveGateName()">시작하기</button></div>
+      <button type="button" class="sb-gate-adm" onclick="usageGate()">📊 관리자</button>
+    </div>`;
+    document.body.appendChild(bd);
+    setTimeout(()=>{ const i=document.getElementById("sbNameInp"); if(i) i.focus(); }, 60);
+  } else if (kind === "blocked"){
+    bd.innerHTML = `<div class="sb-gate-card">
+      <div style="font-size:34px">⛔</div>
+      <h3>사용이 제한되었어요</h3>
+      <p><b>${escHtml(name || "")}</b> 계정은 현재 이용이 제한되어 있어요.<br>선생님께 문의해 주세요.</p>
+      <div class="btnrow" style="margin-top:12px"><button type="button" class="btn ghost" onclick="checkUserAccess()">다시 확인</button></div>
+      <button type="button" class="sb-gate-adm" onclick="usageGate()">📊 관리자</button>
+    </div>`;
+    document.body.appendChild(bd);
+  } else if (kind === "pending"){
+    bd.innerHTML = `<div class="sb-gate-card">
+      <div style="font-size:34px">⏳</div>
+      <h3>승인 대기 중이에요</h3>
+      <p><b>${escHtml(name || "")}</b>님, 선생님이 사용을 허용하면 바로 이용할 수 있어요.</p>
+      <div class="btnrow" style="margin-top:12px"><button type="button" class="btn primary" onclick="checkUserAccess()">다시 확인</button></div>
+      <button type="button" class="sb-gate-adm" onclick="usageGate()">📊 관리자</button>
+    </div>`;
+    document.body.appendChild(bd);
+  }
+}
+function saveGateName(){
+  const inp = document.getElementById("sbNameInp");
+  const nm = String(inp && inp.value || "").trim();
+  if (!nm){ toast("이름을 입력해 주세요"); return; }
+  if (window.UsageStats) UsageStats.setUserName(nm);
+  const g = document.getElementById("sbAccessGate");
+  if (g) g.remove();
+  checkUserAccess();
+}
+function checkUserAccess(){
+  const U = window.UsageStats; if (!U) return;
+  const nm = U.getUserName();
+  if (!nm){ showAccessGate("name"); return; }
+  U.trackUser(nm).then(function(r){
+    if (!r || !r.ok) return;
+    if (r.status === "blocked") showAccessGate("blocked", nm);
+    else if (r.status === "pending") showAccessGate("pending", nm);
+    else { const g = document.getElementById("sbAccessGate"); if (g) g.remove(); }
+  }).catch(function(){});
+}
+if (window.UsageStats) {
+  try { UsageStats.track("sb"); } catch(e){}
+  try { checkUserAccess(); } catch(e){}
+}
 if (!curTrack()){ state.level = studyLv(); state.view = "welcome"; }
 render();
 </script>
