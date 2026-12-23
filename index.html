@@ -1148,11 +1148,17 @@ function setDailyGoal(n){
     if (setDoneCount(L) > 0) return;               // 오늘 이미 시작한 레벨은 그대로 둔다
     const day = setDay(L);
     const key = setStoreKey(L, day);
-    const cur = ls.getJSON(key, null);
+    const cur = getSet(L, day);
     if (cur && cur.news && cur.news.length){
       // 새 세트를 다시 짜기 전에, 아직 안 외운 새 단어 수만큼 단어 순서를 되돌린다
-      const un = cur.news.filter(function(id){ return ls.get("w_" + id) !== "done"; }).length;
-      setNewIndex(L, Math.max(0, newIndex(L) - un));
+      const un = cur.news.filter(function(id){ return ls.get("w_" + id) !== "done"; });
+      setNewIndex(L, Math.max(0, newIndex(L) - un.length));
+      /* 되돌린 단어에 붙어 있던 첫 노출 예약(rv, stage 0)은 지운다.
+         남겨 두면 내일 그 단어가 복습과 새 단어에 겹쳐 나와 세트가 영영 끝나지 않는다 */
+      un.forEach(function(id){
+        const rv = getRv(id);
+        if (rv && (rv.stage || 0) === 0){ try{ localStorage.removeItem(KEY_PREFIX + "rv_" + id); }catch(e){} }
+      });
     }
     try{ localStorage.removeItem(KEY_PREFIX + key); }catch(e){}
     ls.set("setday_" + L, today());               // 바꿔진 목표로 오늘 세트를 새로 짠다
@@ -1169,15 +1175,45 @@ function setDailyGoal(n){
 const CARRY_DAYS = 2;   // 세트를 이어 쓸 수 있는 날짜 차이(이틀 전에 시작한 세트까지)
 function setStoreKey(lvl, day){ return "set_" + lvl + "_" + day; }
 function setDoneKeyOf(lvl, day){ return "setdone_" + lvl + "_" + day; }
+function levelValidIds(lvl){
+  if (!levelValidIds._c) levelValidIds._c = {};
+  if (!levelValidIds._c[lvl]){
+    const s = new Set();
+    (V[lvl] || []).forEach(function(it){ if (it && it.id && it.word) s.add(it.id); });
+    levelValidIds._c[lvl] = s;
+  }
+  return levelValidIds._c[lvl];
+}
+/* 저장된 세트를 읽는다. 예전 버그로 복습·새 단어에 같은 단어가 겹쳐 들어가
+   영영 끝나지 않던 세트는 여기서 한 번 정리(중복 제거)해 스스로 낫게 한다. */
+function cleanSet(lvl, day, set){
+  if (!set || typeof set !== "object") return set;
+  const valid = levelValidIds(lvl);
+  const seen = new Set();
+  const rv0 = Array.isArray(set.review) ? set.review : [];
+  const nw0 = Array.isArray(set.news) ? set.news : [];
+  const review = [], news = [];
+  rv0.forEach(function(id){ if (valid.has(id) && !seen.has(id)){ seen.add(id); review.push(id); } });
+  nw0.forEach(function(id){ if (valid.has(id) && !seen.has(id)){ seen.add(id); news.push(id); } });
+  if (review.length !== rv0.length || news.length !== nw0.length){
+    set.review = review; set.news = news;
+    ls.setJSON(setStoreKey(lvl, day), set);
+  }
+  return set;
+}
+function getSet(lvl, day){
+  const s = ls.getJSON(setStoreKey(lvl, day), null);
+  return s ? cleanSet(lvl, day, s) : null;
+}
 function setCounts(lvl, day, set){
-  const ids = (set.review || []).concat(set.news || []);
+  const ids = Array.from(new Set((set.review || []).concat(set.news || [])));
   const done = ls.getJSON(setDoneKeyOf(lvl, day), {});
   let n = 0;
   ids.forEach(function(id){ if (done[id]) n++; });
   return { total: ids.length, done: n };
 }
 function setOpen(lvl, day, set){
-  set = set || ls.getJSON(setStoreKey(lvl, day), null);
+  set = set || getSet(lvl, day);
   if (!set) return false;
   const c = setCounts(lvl, day, set);
   return c.total > 0 && c.done < c.total;
@@ -1205,16 +1241,43 @@ function adoptOldSet(lvl){
   const d = lastSetDay(lvl, CARRY_DAYS);
   if (d) ls.set("setday_" + lvl, d);
 }
+/* 아직 한 단어도 안 외운 채 어제 날짜로 남아 있는 세트(화면만 열었거나 다른 학습만 한 날)는
+   '어제 세트를 이어서'가 아니라 오늘 시작하는 세트로 날짜를 옮긴다. */
+function reDateSet(lvl, oldDay){
+  const t = today();
+  if (t === oldDay) return;
+  const set = getSet(lvl, oldDay);
+  if (!set) return;
+  if (!getSet(lvl, t)) ls.setJSON(setStoreKey(lvl, t), { date: t, review: (set.review || []).slice(), news: (set.news || []).slice() });
+  /* 그 세트 단어에 남아 있던 중간 진도(읽기 도트·자리)도 오늘 날짜로 옮긴다 */
+  (set.review || []).concat(set.news || []).forEach(function(id){
+    const mk = "mission_" + lvl + "_" + id;
+    const m = ls.getJSON(mk, null);
+    if (m && m.d === oldDay){ m.d = t; ls.setJSON(mk, m); }
+  });
+  const pk = ls.get("wpos_" + lvl + "_" + oldDay);
+  if (pk != null) ls.set("wpos_" + lvl + "_" + t, pk);
+  try{ localStorage.removeItem(KEY_PREFIX + setStoreKey(lvl, oldDay)); }catch(e){}
+  try{ localStorage.removeItem(KEY_PREFIX + "wpos_" + lvl + "_" + oldDay); }catch(e){}
+  ls.set("setday_" + lvl, t);
+}
 function setDay(lvl){
   adoptOldSet(lvl);
   const d = ls.get("setday_" + lvl);
-  if (d && d !== today() && daysBetween(d, today()) <= CARRY_DAYS && setOpen(lvl, d)) return d;
+  if (d && d !== today() && daysBetween(d, today()) <= CARRY_DAYS){
+    const set = getSet(lvl, d);
+    if (set){
+      const c = setCounts(lvl, d, set);
+      if (c.total > 0 && c.done === 0){ reDateSet(lvl, d); return today(); }
+      if (c.done > 0 && c.done < c.total) return d;
+    }
+  }
   return today();
 }
 function buildSet(lvl){
   const day = setDay(lvl);
   const key = setStoreKey(lvl, day);
-  const saved = ls.getJSON(key, null);
+  const saved = getSet(lvl, day);
   if (saved){ ls.set("setday_" + lvl, day); return saved; }
   const goal = dailyGoal();
   const all = V[lvl];
@@ -1224,7 +1287,7 @@ function buildSet(lvl){
   const prevDay = ls.get("setday_" + lvl) || lastSetDay(lvl);
   let carry = [];
   if (prevDay && prevDay !== day){
-    const prev = ls.getJSON(setStoreKey(lvl, prevDay), null);
+    const prev = getSet(lvl, prevDay);
     if (prev){
       const pd = ls.getJSON(setDoneKeyOf(lvl, prevDay), {});
       carry = (prev.review || []).concat(prev.news || []).filter(function(id){ return !pd[id]; });
@@ -1234,11 +1297,21 @@ function buildSet(lvl){
                  .sort((a,b) => (getRv(a.id).stage - getRv(b.id).stage))
                  .map(it => it.id);
   const review = Array.from(new Set(carry.concat(due))).slice(0, goal);
+  const reviewSet = new Set(review);
   const room = Math.max(0, goal - review.length);
-  const news = all.slice(ni, ni + room).map(it => it.id);
+  /* 복습으로 이미 들어간 단어는 새 단어에서 건너뛴다 — 같은 단어가 복습·새 단어에
+     겹쳐 들어가면 하나를 외워도 두 칸 중 한 칸만 차서 세트를 끝낼 수 없다 */
+  const news = [];
+  let ni2 = ni;
+  while (news.length < room && ni2 < all.length){
+    const id = all[ni2].id;
+    ni2++;
+    if (reviewSet.has(id)) continue;
+    news.push(id);
+  }
   const set = { date: day, review, news };
   news.forEach(id => setRv(id, 0, addDays(1)));
-  setNewIndex(lvl, ni + news.length);
+  setNewIndex(lvl, ni2);
   ls.setJSON(key, set);
   ls.set("setday_" + lvl, day);
   return set;
@@ -3726,8 +3799,16 @@ function homeHtml(){
 function wordPool(lvl){
   const set = todaySet(lvl);
   const map = new Map(V[lvl].map(it=>[it.id,it]));
-  return [...set.review.map(id=>({...map.get(id), _kind:"review"})),
-          ...set.news.map(id=>({...map.get(id), _kind:"new"}))].filter(x=>x.word);
+  const seen = new Set(), out = [];
+  (set.review || []).forEach(function(id){
+    if (seen.has(id)) return; seen.add(id);
+    const it = map.get(id); if (it) out.push({...it, _kind:"review"});
+  });
+  (set.news || []).forEach(function(id){
+    if (seen.has(id)) return; seen.add(id);
+    const it = map.get(id); if (it) out.push({...it, _kind:"new"});
+  });
+  return out.filter(x=>x.word);
 }
 function currentWord(){ return wordPool(state.level)[state.pos] || null; }
 function activeTarget(){ return state.convItem || wordPool(state.level)[state.pos] || null; }
@@ -4318,7 +4399,7 @@ function markWord(id){
      축하와 Today's Words 초록 표시가 사라졌다. 그래서 이 세트의 날짜·총개수를 먼저 잡아 둔다. */
   const setNow = todaySet(state.level);
   const sday = setNow.date;
-  const stotal = (setNow.review || []).length + (setNow.news || []).length;
+  const stotal = new Set((setNow.review || []).concat(setNow.news || [])).size;
   ls.set("w_"+id, "done");
   logStudied(id);
   const rv = getRv(id) || {stage:0};
@@ -6183,7 +6264,7 @@ function homeStudyHtml(){
       <span>새 단어 <b>${set.news.length}개</b></span>
       <span>누적 <b>${Math.min(ni, V[lvl].length)} / ${V[lvl].length}</b></span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${totalSet ? Math.round(doneToday / totalSet * 100) : 0}%"></i></div>
-    ${continuing ? `<div class="contnote">🌙 ${set.date.slice(5).replace("-", ".")}에 시작한 세트를 이어서 하고 있어요 · 자정이 지나도 품던 데서 이어져요</div>` : `<div class="mini">틀린 단어는 필수 복습에 자동으로 쌓여요.</div>`}
+    ${continuing ? `<div class="contnote">🌙 ${set.date.slice(5).replace("-", ".")}에 시작한 세트를 이어서 하고 있어요 · ${doneToday}개 외웠고 ${Math.max(0, totalSet - doneToday)}개 남았어요</div>` : `<div class="mini">틀린 단어는 필수 복습에 자동으로 쌓여요.</div>`}
     ${goalDone && !setAllDone ? `<div class="contnote" style="margin-top:6px">✅ 오늘 목표 ${goalTarget}단어는 이미 채웠어요 · 이 세트는 더 외우는 중이에요</div>` : ""}
   </div>
   <div class="cards">
