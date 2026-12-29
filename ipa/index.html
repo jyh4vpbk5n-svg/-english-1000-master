@@ -370,7 +370,8 @@ async function runSpeak(card){
   if(state.rec && mr && mr.state==="recording"){ try{mr.stop();}catch{} return; }
   stopAudio();
   const item = card.item;
-  const rep = getRep(item.id);
+  if(card.sRep === undefined) card.sRep = 0;
+  const rep = card.sRep;
   const tw = item.words[rep % item.words.length];
   if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     state.fb={c:"bad",t:"사파리/크롬에서 열어 주세요!"}; render(); return;
@@ -398,14 +399,15 @@ async function runSpeak(card){
       const tNorm=norm(tw[0]);
       const ok=tokens.some(tk=>tk===tNorm||(tNorm.length>=5&&lev(tk,tNorm)<=1));
       if(ok){
-        const nr = Math.min(3, getRep(item.id)+1);
+        card.sRep = Math.min(3, card.sRep + 1);
+        const nr = card.sRep;
         setRep(item.id, nr); state.fails=0;
         if(nr>=3){
           state.stepPassed=true;
-          state.fb={c:"ok",t:`정확해요! 🎉 3번 다 통과!`};
+          state.fb={c:"ok",t:`정확해요! 🎉 3단어 모두 통과!`};
         } else {
           const nextTw = item.words[nr % item.words.length];
-          state.fb={c:"ok",t:`좋아요! (${nr}/3) 이번엔 '${nextTw[0]}'`};
+          state.fb={c:"ok",t:`좋아요! (${nr}/3) 다음 단어: '${nextTw[0]}'`};
         }
       } else {
         state.fails++;
@@ -446,13 +448,19 @@ function render(){
           </button>`;
         }).join("")}
       </div>
-      <div class="home-foot">
+      <div class="home-foot" style="flex-wrap:wrap">
         <button class="mini-link ${revCnt?"alert":""}" id="goRev">📌 복습 ${revCnt}</button>
         <button class="mini-link" id="goChart">📋 전체 표 (${passCnt}/45)</button>
+        <button class="mini-link" id="resetBtn">↺ 초기화</button>
       </div>`;
     appEl.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>startLesson(b.dataset.l));
     document.getElementById("goRev").onclick=startReviewOnly;
     document.getElementById("goChart").onclick=()=>{ stopAudio(); state.view="chart"; render(); };
+    document.getElementById("resetBtn").onclick=()=>{
+      if(!confirm("진도와 복습 기록을 처음부터 초기화할까요?")) return;
+      Object.keys(localStorage).filter(k=>k.startsWith("sv_")).forEach(k=>localStorage.removeItem(k));
+      render();
+    };
     return;
   }
 
@@ -584,23 +592,28 @@ function render(){
     const nb=document.getElementById("nextBtn"); if(nb) nb.onclick=goNext;
   } else {
     const it = card.item;
-    const rep = getRep(it.id);
-    const tw = it.words[rep % it.words.length];
-    const done = isPass(it.id) || state.stepPassed;
+    if(card.sRep === undefined) card.sRep = 0; // Fresh 0/3 per card so it ALWAYS cycles 3 distinct words!
+    const rep = card.sRep;
+    const done = rep >= 3 || state.stepPassed;
+    const twIdx = Math.min(rep, it.words.length - 1);
+    const tw = it.words[twIdx % it.words.length];
+    const doneWords = it.words.slice(0, Math.min(3, it.words.length)).map(w=>w[0]).join(" · ");
     appEl.innerHTML = `${headerHtml}
       <div class="stage">
         <div class="kicker">${card.isRev?"복습 · ":""}따라 말해 봐요!</div>
-        <div class="say-word">${tw[0]}</div>
-        <div class="say-ko">${tw[1]} · ${it.sym} (${it.ko})</div>
-        <button class="word-chip" id="wBtn" style="margin:0 0 12px">🔊 먼저 듣기</button>
+        <div class="say-word">${done && rep >= 3 ? "완료!" : tw[0]}</div>
+        <div class="say-ko">${done && rep >= 3 ? `${doneWords} 모두 통과` : `${tw[1]} · ${it.sym} (${it.ko})`}</div>
+        ${done && rep >= 3 ? "" : `<button class="word-chip" id="wBtn" style="margin:0 0 12px">🔊 먼저 듣기</button>`}
         <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}"></span>`).join("")}</div>
-        <button class="mic-round ${state.rec?"rec":""}" id="micBtn">${state.rec?"■":"🎙️"}</button>
-        <div class="mic-lbl">${state.rec?"듣고 있어요…":(done?"통과 완료!":`눌러서 '${tw[0]}' 말하기 (${rep}/3)`)}</div>
+        ${done && rep >= 3 ? "" : `
+          <button class="mic-round ${state.rec?"rec":""}" id="micBtn">${state.rec?"■":"🎙️"}</button>
+          <div class="mic-lbl">${state.rec?"듣고 있어요…":`눌러서 '${tw[0]}' 말하기 (${rep}/3)`}</div>
+        `}
         ${state.fb?`<div class="msg ${state.fb.c}">${state.fb.t}</div>`:""}
       </div>
       ${done?`<button class="cta ok" id="nextBtn">다음 →</button>`:""}`;
-    document.getElementById("wBtn").onclick=()=>play("ipa_words",tw[0],1.0);
-    document.getElementById("micBtn").onclick=()=>runSpeak(card);
+    const wb=document.getElementById("wBtn"); if(wb) wb.onclick=()=>play("ipa_words",tw[0],1.0);
+    const mb=document.getElementById("micBtn"); if(mb) mb.onclick=()=>runSpeak(card);
     const nb=document.getElementById("nextBtn"); if(nb) nb.onclick=goNext;
   }
 
