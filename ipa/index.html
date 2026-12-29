@@ -114,6 +114,32 @@ button:active{transform:scale(.97)}
 
 .nav-row{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
 .nav-row button{flex:1;justify-content:center}
+
+/* Overview Table & Review Corner */
+.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.home-action{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;
+  text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.home-action.rev{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.ha-title{font-size:14px;font-weight:800}
+.ha-sub{font-size:11.5px;color:var(--quiet);margin-top:2px}
+.ha-cnt{font-size:13px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--bad-bg);color:var(--bad)}
+.ha-cnt.zero{background:var(--fill);color:var(--quiet)}
+
+.chart-sec{margin-bottom:16px}
+.chart-head{font-size:13.5px;font-weight:800;color:var(--quiet);margin:0 0 8px 4px}
+.chart-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(min-width:560px){.chart-grid{grid-template-columns:repeat(6,1fr)}}
+.cell{
+  background:var(--card);border:1.5px solid var(--line);border-radius:14px;
+  padding:11px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+.cell.pass{border-color:var(--ok);background:color-mix(in srgb,var(--ok-bg) 45%,var(--card))}
+.cell.rev{border-color:var(--bad);background:color-mix(in srgb,var(--bad-bg) 45%,var(--card))}
+.cell-sym{font-size:20px;font-weight:800;line-height:1.1}
+.cell-ko{font-size:10.5px;color:var(--quiet);line-height:1.2}
+.cell-w{font-size:10px;color:var(--faint);font-weight:600}
 </style>
 </head>
 <body>
@@ -238,7 +264,12 @@ async function runMic(item){
       } else {
         state.failCount=(state.failCount||0)+1;
         let extra="";
-        if(state.failCount>=2){ addRev(item.id); extra="<br>📌 <b>복습 리스트</b>에 넣었어요! 다음 레슨 시작할 때 먼저 복습하고 갈 수 있어요."; }
+        if(state.failCount>=3){
+          addRev(item.id);
+          extra="<br>📌 <b>3번 도전해서 아직 안 잡혔어요!</b> 자동으로 <b>복습 코너</b>에 넣어 두었어요. 다음 레슨에서도 먼저 복습하고 갈 수 있어요.";
+        } else {
+          extra=`<br><span style="font-size:12.5px;opacity:.85">(연속 ${state.failCount}/3회 도전 — 3회째에도 안 맞으면 복습 코너로 이동해요)</span>`;
+        }
         state.micFb={cls:"bad",msg:`아쉬워요! 들린 말: <b>${heardRaw||"(인식 없음)"}</b><br><b>교정 팁:</b> ${item.coach}${extra}`};
       }
     }catch{ state.micFb={cls:"bad",msg:"음성인식 서버 연결이 잠시 불안정해요. 잠깐 뒤 다시 눌러 주세요."}; }
@@ -315,7 +346,19 @@ function loadBuildQ(idx){
 
 function renderHome(){
   homeBtn.style.display="none";
-  let html = `<div class="lesson-list">`;
+  const allRev = IPA_DATA.filter(x=>isRev(x.id) && !isPassed(x.id));
+  const allPass = IPA_DATA.filter(x=>isPassed(x.id)).length;
+  let html = `<div class="home-actions">
+    <button class="home-action ${allRev.length?"rev":""}" id="openRevBtn">
+      <div><div class="ha-title">📌 복습 코너</div><div class="ha-sub">3번 틀린 기호 모음</div></div>
+      <span class="ha-cnt ${allRev.length?"":"zero"}">${allRev.length}</span>
+    </button>
+    <button class="home-action" id="openChartBtn">
+      <div><div class="ha-title">📋 전체 발음기호 표</div><div class="ha-sub">45개 한눈에 보기</div></div>
+      <span class="ha-cnt zero">${allPass}/45</span>
+    </button>
+  </div>
+  <div class="lesson-list">`;
   LESSONS.forEach(l=>{
     const done = lessonPassedCount(l), tot = lessonTotal(l), ok = done>=tot && tot>0;
     const revWaiting = IPA_DATA.filter(x=>l.prevCats.includes(x.cat) && isRev(x.id) && !isPassed(x.id)).length;
@@ -330,7 +373,65 @@ function renderHome(){
   });
   html += `</div>`;
   appEl.innerHTML = html;
+  document.getElementById("openRevBtn").onclick=()=>{ stopAudio(); state.lessonId="REVIEW"; state.idx=0; state.micFb=null; state.failCount=0; render(); };
+  document.getElementById("openChartBtn").onclick=()=>{ stopAudio(); state.lessonId="CHART"; render(); };
   appEl.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openLesson(b.dataset.open)));
+}
+
+function renderChart(){
+  homeBtn.style.display="inline-flex";
+  const cats = ["단모음","장모음","이중모음","자음"];
+  let html = `<div style="font-size:13px;color:var(--quiet);margin-bottom:12px">칸을 누르면 바로 예시 단어 소리가 나요! · 초록: AI 통과 · 빨강: 복습 중</div>`;
+  cats.forEach(cat=>{
+    const list = catItems(cat);
+    html += `<div class="chart-sec"><div class="chart-head">${cat} (${list.length}개)</div><div class="chart-grid">`;
+    list.forEach(x=>{
+      const p=isPassed(x.id), r=isRev(x.id)&&!p;
+      html += `<button class="cell ${p?"pass":(r?"rev":"")}" data-cw="${x.words[0][0]}">
+        <span class="cell-sym">${x.sym}</span>
+        <span class="cell-ko">${x.ko}</span>
+        <span class="cell-w">${x.words[0][0]}</span>
+      </button>`;
+    });
+    html += `</div></div>`;
+  });
+  appEl.innerHTML = html;
+  appEl.querySelectorAll("[data-cw]").forEach(b=>b.onclick=()=>playWord("ipa_words",b.dataset.cw,1.0));
+}
+
+function renderReviewCorner(){
+  homeBtn.style.display="inline-flex";
+  const list = IPA_DATA.filter(x=>isRev(x.id) && !isPassed(x.id));
+  if(!list.length){
+    appEl.innerHTML = `<div class="stage-card">
+      <div class="ko-hero" style="margin:12px 0">복습 코너가 깨끗해요! 🎉</div>
+      <div class="tip-hero">3번 도전해서 안 잡힌 기호가 생기면 자동으로 이곳에 모여요.</div>
+      <button class="pill-btn primary" id="rvHome">레슨 목록으로</button>
+    </div>`;
+    document.getElementById("rvHome").onclick=()=>{ state.lessonId=null; render(); };
+    return;
+  }
+  const item = list[state.idx % list.length];
+  const rep = getRep(item.id);
+  appEl.innerHTML = `<div class="stage-card">
+    <div class="stage-meta">📌 복습 코너 · ${item.cat} (${(state.idx%list.length)+1}/${list.length})</div>
+    <div class="sym-hero">${item.sym}</div>
+    <div class="ko-hero">${item.ko}</div>
+    <div class="tip-hero">${item.coach}</div>
+    <div class="words-row">${item.words.map(([w,ko])=>`<button class="pill-btn" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}</div>
+    <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
+    <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":`🎙️ 말해서 AI 통과 (${rep}/3)`}</button>
+    <p class="sub" style="margin-top:10px">AI가 3번 맞다고 들어 주면 복습 코너에서 자동으로 졸업해요!</p>
+    ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
+    <div class="nav-row">
+      <button class="pill-btn" id="rvPrev">← 이전</button>
+      <button class="pill-btn primary" id="rvNext">다음 복습 →</button>
+    </div>
+  </div>`;
+  appEl.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>playWord("ipa_words",b.dataset.w,1.0));
+  document.getElementById("micBtn").onclick=()=>runMic(item);
+  document.getElementById("rvPrev").onclick=()=>{ stopAudio(); state.idx=(state.idx-1+list.length)%list.length; state.micFb=null; state.failCount=0; render(); };
+  document.getElementById("rvNext").onclick=()=>{ stopAudio(); state.idx=(state.idx+1)%list.length; state.micFb=null; state.failCount=0; render(); };
 }
 
 function renderLesson(){
@@ -549,7 +650,12 @@ function renderLesson(){
   const sr=document.getElementById("skipRevBtn"); if(sr)sr.onclick=()=>{ addRev(items[state.idx%items.length].id); stopAudio(); state.idx=(state.idx+1)%items.length; state.micFb=null; state.failCount=0; render(); };
 }
 
-function render(){ if(!state.lessonId) renderHome(); else renderLesson(); }
+function render(){
+  if(!state.lessonId) renderHome();
+  else if(state.lessonId==="CHART") renderChart();
+  else if(state.lessonId==="REVIEW") renderReviewCorner();
+  else renderLesson();
+}
 render();
 </script>
 </body>
