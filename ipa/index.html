@@ -314,7 +314,7 @@ function autoPlayCurrent(){
   setTimeout(()=>{
     if(state.view!=="player" || state.queue[state.qIdx]!==card) return;
     if(card.kind==="learn") play("phonemes", card.item.id, 1.0);
-    else if(card.kind==="quiz") play("ipa_words", card.word, 1.0);
+    else if(card.kind==="quiz") play("phonemes", card.item.id, 1.0);
     else if(card.kind==="mp") play("minimal_pairs", card.word, 1.0);
   }, 160);
 }
@@ -469,15 +469,15 @@ function render(){
     const it = card.item;
     appEl.innerHTML = `${topBar}
       <div class="stage">
-        <div class="kicker">소리 들어 봐요</div>
+        <div class="kicker">먼저 이 기호 소리만 들어 봐요</div>
         <button class="sym-btn" id="phBtn">${fmtSym(it.sym)}</button>
         <div class="ko-big">${it.ko}</div>
         <p class="hint-text">${it.tip}</p>
-        <button class="word-chip" id="wBtn">🔊 ${it.words[0][0]} (${it.words[0][1]})</button>
+        <button class="word-chip" id="phBtn2" style="margin-top:20px">🔊 기호 소리 다시 듣기</button>
       </div>
       <button class="cta" id="nextBtn">다음 →</button>`;
     document.getElementById("phBtn").onclick=()=>play("phonemes",it.id,1.0);
-    document.getElementById("wBtn").onclick=()=>play("ipa_words",it.words[0][0],1.0);
+    document.getElementById("phBtn2").onclick=()=>play("phonemes",it.id,1.0);
     document.getElementById("nextBtn").onclick=goNext;
   } else if(card.kind==="quiz"){
     const it = card.item;
@@ -498,7 +498,7 @@ function render(){
         ${state.picked?`<div class="msg ${state.picked===it.id?"ok":"bad"}">${state.picked===it.id?"정답! 🎉":`아쉬워요! 정답은 ${it.sym} (${it.ko})`}</div>`:""}
       </div>
       ${state.picked?`<button class="cta ${state.picked===it.id?"ok":"blue"}" id="nextBtn">다음 →</button>`:""}`;
-    document.getElementById("hearBtn").onclick=()=>play("ipa_words",card.word,1.0);
+    document.getElementById("hearBtn").onclick=()=>play("phonemes",it.id,1.0);
     appEl.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{
       state.picked=b.dataset.pk;
       if(state.picked!==it.id) addRev(it.id);
