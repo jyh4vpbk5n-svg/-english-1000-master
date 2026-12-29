@@ -77,6 +77,23 @@ button:active{transform:scale(.96)}
 .fill{height:100%;border-radius:999px;background:var(--blue);transition:width .25s ease}
 .step-num{font-size:12.5px;font-weight:800;color:var(--quiet);min-width:42px;text-align:right}
 
+/* Live Symbol Progress Strip (tap any learned symbol to recall its pure sound!) */
+.sym-strip{
+  display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin:-6px 0 12px;
+  scrollbar-width:none;justify-content:flex-start;
+}
+.sym-strip::-webkit-scrollbar{display:none}
+.ss-chip{
+  min-width:40px;height:34px;padding:0 9px;border-radius:11px;
+  background:var(--card);border:1.5px solid var(--line);color:var(--faint);
+  font-family:"Charis SIL","Noto Sans",system-ui,sans-serif;font-size:14.5px;font-weight:600;
+  white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;
+  user-select:none;-webkit-user-select:none;
+}
+.ss-chip.done{background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 45%,transparent);color:var(--ok)}
+.ss-chip.cur{background:var(--blue);border-color:var(--blue);color:#FFFFFF;transform:scale(1.06)}
+.ss-chip.rev{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 45%,transparent);color:var(--bad)}
+
 .stage{
   flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:12px 6px 18px;
@@ -465,9 +482,21 @@ function render(){
     <div class="step-num">${state.qIdx+1}/${state.queue.length}</div>
   </div>`;
 
+  // Build clickable symbol progress strip for L1-L4 & review
+  let symStrip = "";
+  if(state.lesson && state.lesson.cat && state.lesson.id!=="L5"){
+    const list = state.lesson.id==="REV" ? state.queue.map(q=>q.item) : catItems(state.lesson.cat);
+    const curId = card.item ? card.item.id : null;
+    symStrip = `<div class="sym-strip">${list.map(x=>{
+      const cls = x.id===curId ? "ss-chip cur" : (isPass(x.id) ? "ss-chip done" : (isRev(x.id) ? "ss-chip rev" : "ss-chip"));
+      return `<button class="${cls}" data-sph="${x.id}" title="${x.ko} (눌러서 소리 듣기)">${x.sym.replace("[","").replace("]","")}</button>`;
+    }).join("")}</div>`;
+  }
+  const headerHtml = topBar + symStrip;
+
   if(card.kind==="learn"){
     const it = card.item;
-    appEl.innerHTML = `${topBar}
+    appEl.innerHTML = `${headerHtml}
       <div class="stage">
         <div class="kicker">먼저 이 기호 소리만 들어 봐요</div>
         <button class="sym-btn" id="phBtn">${fmtSym(it.sym)}</button>
@@ -481,7 +510,7 @@ function render(){
     document.getElementById("nextBtn").onclick=goNext;
   } else if(card.kind==="quiz"){
     const it = card.item;
-    appEl.innerHTML = `${topBar}
+    appEl.innerHTML = `${headerHtml}
       <div class="stage">
         <div class="kicker">어떤 기호 소리일까요?</div>
         <button class="listen-circle" id="hearBtn">🔊</button>
@@ -532,7 +561,7 @@ function render(){
     const rep = getRep(it.id);
     const tw = it.words[rep % it.words.length];
     const done = isPass(it.id) || state.stepPassed;
-    appEl.innerHTML = `${topBar}
+    appEl.innerHTML = `${headerHtml}
       <div class="stage">
         <div class="kicker">${card.isRev?"복습 · ":""}따라 말해 봐요!</div>
         <div class="say-word">${tw[0]}</div>
@@ -550,6 +579,7 @@ function render(){
   }
 
   document.getElementById("xBtn").onclick=()=>{ stopAudio(); state.view="home"; render(); };
+  appEl.querySelectorAll("[data-sph]").forEach(b=>b.onclick=()=>play("phonemes",b.dataset.sph,1.0));
 }
 
 render();
