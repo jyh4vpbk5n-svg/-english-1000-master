@@ -212,46 +212,73 @@ button:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
 .tip-list li { margin-bottom: 5px; }
 .tip-list code { background: var(--fill); padding: 1px 5px; border-radius: 6px; font-size: 12.5px; color: var(--text); }
 
-/* Verb Cards */
-.verb-card {
-  background: var(--card); border-radius: 18px; padding: 14px 15px;
-  border: 1px solid var(--line); margin-bottom: 9px;
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-.verb-card.playing { border-color: var(--accent); background: var(--accent-bg); }
-.verb-card.done:not(.playing) { border-color: var(--ok); }
-.verb-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.verb-main { flex: 1; min-width: 0; text-align: left; }
 .grp-tag {
   display: inline-block; font-size: 11px; font-weight: 800;
-  padding: 2px 7px; border-radius: 999px; margin-bottom: 6px; letter-spacing: .02em;
+  padding: 2px 7px; border-radius: 999px; letter-spacing: .02em;
 }
 .grp-AAA { background: var(--aaa-bg); color: var(--aaa); }
 .grp-ABA { background: var(--aba-bg); color: var(--aba); }
 .grp-ABB { background: var(--abb-bg); color: var(--abb); }
 .grp-ABC { background: var(--abc-bg); color: var(--abc); }
 
-.verb-tri {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px; margin-bottom: 7px;
+/* Clean, airy Verb Drill UI */
+.verb-list {
+  background: var(--card); border-radius: 18px; border: 1px solid var(--line);
+  overflow: hidden;
 }
-.v-cell {
-  background: var(--fill); border-radius: 10px; padding: 7px 6px; text-align: center;
+.vrow {
+  display: flex; align-items: center; gap: 12px;
+  padding: 15px 16px; border-bottom: 1px solid var(--line);
+  transition: background-color 140ms ease;
 }
-.verb-card.playing .v-cell { background: var(--card); }
-.v-form { font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--text); }
-.v-ko { font-size: 12px; color: var(--quiet); margin-top: 3px; line-height: 1.2; }
+.vrow:last-child { border-bottom: 0; }
+.vrow.playing { background: var(--accent-bg); }
+.vrow.done:not(.playing) { background: color-mix(in srgb, var(--ok-bg) 35%, transparent); }
+.vrow-tap { flex: 1; min-width: 0; text-align: left; }
+.vrow-forms {
+  font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25;
+  color: var(--text);
+}
+.vrow-sep { color: var(--faint); font-weight: 400; margin: 0 5px; font-size: 14px; }
+.vrow-ko {
+  font-size: 13.5px; color: var(--quiet); margin-top: 4px; line-height: 1.3;
+}
+.vrow-note {
+  display: inline-block; font-size: 11.5px; font-weight: 700;
+  color: var(--accent); margin-left: 6px;
+}
+.vrow-check {
+  width: 38px; height: 38px; border-radius: 999px;
+  border: 1.5px solid var(--line); color: var(--faint);
+  font-size: 15px; font-weight: 800; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.vrow-check.on { background: var(--ok); border-color: var(--ok); color: #FFFFFF; }
 .masked .v-blur {
   display: inline-block; background: var(--line); color: transparent;
-  border-radius: 6px; min-width: 36px; user-select: none;
+  border-radius: 6px; padding: 0 6px; user-select: none;
 }
-.verb-pron { font-size: 12.5px; color: var(--quiet); }
-.verb-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
-.play-ico {
-  min-width: 44px; min-height: 44px; border-radius: 12px;
-  background: var(--key); color: var(--on-key);
-  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+
+/* Single big flashcard mode */
+.vcard-big {
+  background: var(--card); border-radius: 24px; border: 1px solid var(--line);
+  padding: 36px 20px 28px; text-align: center;
 }
+.vcard-big.playing { border-color: var(--accent); }
+.vcard-forms {
+  font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35;
+  margin: 10px 0 12px;
+}
+.vcard-ko { font-size: 18px; font-weight: 600; color: var(--quiet); margin-bottom: 10px; }
+.vcard-pron { font-size: 13.5px; color: var(--faint); margin-bottom: 22px; }
+.vcard-nav {
+  display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; margin-top: 14px;
+}
+.vtoolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 12px; flex-wrap: wrap;
+}
+.vtoolbar-left, .vtoolbar-right { display: flex; gap: 6px; align-items: center; }
 
 /* Quiz */
 .quiz-box {
@@ -422,6 +449,8 @@ const state = {
   ipaCat: sessionStorage.getItem("ipaCat") || "단모음",
   ipaRate: 1.0,
   verbGrp: sessionStorage.getItem("verbGrp") || "AAA",
+  verbView: sessionStorage.getItem("verbView") || "list", // list | card
+  verbCardIdx: 0,
   verbAudioMode: sessionStorage.getItem("verbAudioMode") || "en_ko", // en_ko | en
   verbMask: sessionStorage.getItem("verbMask") || "none", // none | meaning | forms
   verbRate: 1.0,
@@ -778,6 +807,9 @@ function renderVerbs() {
   const grps = ["AAA", "ABA", "ABB", "ABC", "전체"];
   const items = state.verbGrp === "전체" ? VERBS_DATA : VERBS_DATA.filter(v => v.grp === state.verbGrp);
   const playingAll = Boolean(state.autoPlayList);
+  const maskClass = state.verbMask !== "none" ? "masked" : "";
+  const hideForms = state.verbMask === "forms";
+  const hideKo = state.verbMask === "meaning";
 
   let html = `<div class="strip">`;
   grps.forEach(g => {
@@ -786,64 +818,69 @@ function renderVerbs() {
   });
   html += `</div>`;
 
-  html += `<div class="ctrl-row">
-    <button class="pill-btn ${playingAll ? "danger" : "primary"}" id="autoPlayBtn">${playingAll ? "■ 정지" : "▶ 연속 듣기"}</button>
-    <button class="pill-btn ${state.verbAudioMode === "en_ko" ? "active" : ""}" data-vaudio="en_ko">영어+뜻</button>
-    <button class="pill-btn ${state.verbAudioMode === "en" ? "active" : ""}" data-vaudio="en">영어만</button>
-    <button class="pill-btn ${state.verbRate === 0.8 ? "active" : ""}" id="vRateBtn">${state.verbRate === 0.8 ? "0.8× 느리게" : "1.0× 기본"}</button>
+  html += `<div class="vtoolbar">
+    <div class="vtoolbar-left">
+      <button class="pill-btn ${playingAll ? "danger" : "primary"}" id="autoPlayBtn">${playingAll ? "■ 정지" : "▶ 연속 듣기"}</button>
+      <button class="pill-btn ${state.verbMask !== "none" ? "active" : ""}" id="vMaskCycleBtn">${
+        state.verbMask === "none" ? "가리기" : (state.verbMask === "meaning" ? "뜻 가림" : "변화 가림")
+      }</button>
+      <button class="pill-btn" id="vAudioCycleBtn">${state.verbAudioMode === "en_ko" ? "영어+뜻" : "영어만"}</button>
+    </div>
+    <div class="vtoolbar-right">
+      <button class="pill-btn ${state.verbView === "card" ? "active" : ""}" id="vViewBtn">${state.verbView === "card" ? "목록 보기" : "카드 보기"}</button>
+    </div>
   </div>`;
 
-  html += `<div class="ctrl-row">
-    <button class="pill-btn ${state.verbMask === "none" ? "active" : ""}" data-vmask="none">전체 보기</button>
-    <button class="pill-btn ${state.verbMask === "meaning" ? "active" : ""}" data-vmask="meaning">뜻 가리기</button>
-    <button class="pill-btn ${state.verbMask === "forms" ? "active" : ""}" data-vmask="forms">과거·분사 가리기</button>
-  </div>`;
-
-  const maskClass = state.verbMask !== "none" ? "masked" : "";
-  items.forEach(v => {
+  if (state.verbView === "card" && items.length) {
+    if (state.verbCardIdx >= items.length) state.verbCardIdx = 0;
+    const v = items[state.verbCardIdx];
     const done = isVerbDone(v.id);
-    const hideForms = state.verbMask === "forms";
-    const hideKo = state.verbMask === "meaning";
-    html += `<article class="verb-card ${done ? "done" : ""} ${state.playingKey === "v_" + v.id ? "playing" : ""} ${maskClass}" data-pkey="v_${v.id}">
-      <div class="verb-top">
-        <button class="verb-main" data-vplay="${v.id}" aria-label="${v.v1} 듣기">
-          <span class="grp-tag grp-${v.grp}">${v.grp}</span>
-          <div class="verb-tri">
-            <div class="v-cell">
-              <div class="v-form">${v.v1}</div>
-              <div class="v-ko"><span class="${hideKo ? "v-blur" : ""}">${v.k1}</span></div>
-            </div>
-            <div class="v-cell">
-              <div class="v-form"><span class="${hideForms ? "v-blur" : ""}">${v.v2}</span></div>
-              <div class="v-ko"><span class="${hideKo ? "v-blur" : ""}">${v.k2}</span></div>
-            </div>
-            <div class="v-cell">
-              <div class="v-form"><span class="${hideForms ? "v-blur" : ""}">${v.v3}</span></div>
-              <div class="v-ko"><span class="${hideKo ? "v-blur" : ""}">${v.k3}</span></div>
-            </div>
-          </div>
-          <div class="verb-pron">${hideForms ? "탭해서 소리와 변화 확인" : v.pron}</div>
-        </button>
-        <div class="verb-actions">
-          <button class="play-ico" data-vplay="${v.id}" aria-label="재생">▶</button>
-          <button class="check-btn ${done ? "on" : ""}" data-vdone="${v.id}" aria-label="외움 체크">${done ? "✓" : "암기"}</button>
-        </div>
+    html += `<div class="vcard-big ${state.playingKey === "v_" + v.id ? "playing" : ""} ${maskClass}" data-pkey="v_${v.id}">
+      <div class="quiz-meta">${v.grp} · ${state.verbCardIdx + 1} / ${items.length}</div>
+      <div class="vcard-forms">
+        ${v.v1}<span class="vrow-sep">—</span><span class="${hideForms ? "v-blur" : ""}">${v.v2}</span><span class="vrow-sep">—</span><span class="${hideForms ? "v-blur" : ""}">${v.v3}</span>
       </div>
-    </article>`;
-  });
+      <div class="vcard-ko"><span class="${hideKo ? "v-blur" : ""}">${v.k1} · ${v.k2} · ${v.k3}</span></div>
+      <div class="vcard-pron">${v.id === "read" ? "리드 · 레드 · 레드 (발음 주의!)" : (hideForms ? "듣기를 눌러 소리를 확인하세요" : v.pron)}</div>
+      <button class="pill-btn ${done ? "active" : ""}" data-vdone="${v.id}">${done ? "✓ 외웠어요" : "외움 표시"}</button>
+      <div class="vcard-nav">
+        <button class="pill-btn" id="vcPrev" style="justify-content:center">← 이전</button>
+        <button class="pill-btn primary" data-vplay="${v.id}" style="justify-content:center">🔊 듣기</button>
+        <button class="pill-btn" id="vcNext" style="justify-content:center">다음 →</button>
+      </div>
+    </div>`;
+  } else {
+    html += `<div class="verb-list ${maskClass}">`;
+    items.forEach(v => {
+      const done = isVerbDone(v.id);
+      const pronNote = v.id === "read" ? `<span class="vrow-note">리드·레드·레드</span>` : "";
+      html += `<div class="vrow ${done ? "done" : ""} ${state.playingKey === "v_" + v.id ? "playing" : ""}" data-pkey="v_${v.id}">
+        <button class="vrow-tap" data-vplay="${v.id}" aria-label="${v.v1} 듣기">
+          <div class="vrow-forms">${v.v1}<span class="vrow-sep">·</span><span class="${hideForms ? "v-blur" : ""}">${v.v2}</span><span class="vrow-sep">·</span><span class="${hideForms ? "v-blur" : ""}">${v.v3}</span>${pronNote}</div>
+          <div class="vrow-ko"><span class="${hideKo ? "v-blur" : ""}">${v.k1} · ${v.k2} · ${v.k3}</span></div>
+        </button>
+        <button class="vrow-check ${done ? "on" : ""}" data-vdone="${v.id}" aria-label="외움 체크">${done ? "✓" : ""}</button>
+      </div>`;
+    });
+    html += `</div>`;
+  }
 
   appEl.innerHTML = html;
   appEl.querySelectorAll("[data-vgrp]").forEach(b => b.addEventListener("click", () => {
-    stopAudio(true); state.verbGrp = b.dataset.vgrp; sessionStorage.setItem("verbGrp", state.verbGrp); render();
+    stopAudio(true); state.verbGrp = b.dataset.vgrp; state.verbCardIdx = 0; sessionStorage.setItem("verbGrp", state.verbGrp); render();
   }));
-  appEl.querySelectorAll("[data-vaudio]").forEach(b => b.addEventListener("click", () => {
-    state.verbAudioMode = b.dataset.vaudio; sessionStorage.setItem("verbAudioMode", state.verbAudioMode); render();
-  }));
-  appEl.querySelectorAll("[data-vmask]").forEach(b => b.addEventListener("click", () => {
-    state.verbMask = b.dataset.vmask; sessionStorage.setItem("verbMask", state.verbMask); render();
-  }));
-  document.getElementById("vRateBtn").addEventListener("click", () => {
-    state.verbRate = state.verbRate === 1.0 ? 0.8 : 1.0; render();
+  document.getElementById("vMaskCycleBtn").addEventListener("click", () => {
+    const order = ["none", "meaning", "forms"];
+    state.verbMask = order[(order.indexOf(state.verbMask) + 1) % order.length];
+    sessionStorage.setItem("verbMask", state.verbMask); render();
+  });
+  document.getElementById("vAudioCycleBtn").addEventListener("click", () => {
+    state.verbAudioMode = state.verbAudioMode === "en_ko" ? "en" : "en_ko";
+    sessionStorage.setItem("verbAudioMode", state.verbAudioMode); render();
+  });
+  document.getElementById("vViewBtn").addEventListener("click", () => {
+    stopAudio(true); state.verbView = state.verbView === "card" ? "list" : "card";
+    sessionStorage.setItem("verbView", state.verbView); render();
   });
   document.getElementById("autoPlayBtn").addEventListener("click", () => startAutoPlay(items));
   appEl.querySelectorAll("[data-vplay]").forEach(b => b.addEventListener("click", () => {
@@ -851,6 +888,15 @@ function renderVerbs() {
     if (v) playVerb(v);
   }));
   appEl.querySelectorAll("[data-vdone]").forEach(b => b.addEventListener("click", () => toggleVerbDone(b.dataset.vdone)));
+  const prevBtn = document.getElementById("vcPrev");
+  const nextBtn = document.getElementById("vcNext");
+  if (prevBtn) prevBtn.addEventListener("click", () => {
+    stopAudio(true); state.verbCardIdx = (state.verbCardIdx - 1 + items.length) % items.length; render();
+  });
+  if (nextBtn) nextBtn.addEventListener("click", () => {
+    stopAudio(true); state.verbCardIdx = (state.verbCardIdx + 1) % items.length; render();
+    setTimeout(() => playVerb(items[state.verbCardIdx]), 120);
+  });
 }
 
 function playMpWord(word, rate = 1.0, onDone = null) {
