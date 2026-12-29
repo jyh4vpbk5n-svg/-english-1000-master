@@ -849,9 +849,11 @@
 <script src="reading.js?v=20261206c"></script>
 <script src="audio_sprites.js?v=20261229a"></script>
 <script src="usage-stats.js?v=20261218b"></script>
+<script src="study-logger.js?v=20261230a"></script>
 <script>
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
+const SL = window.StudyLogger || null;   /* 학습 로그(study-logger.js) — 없으면 null 로 조용히 넘어간다 */
 const LEVELS = [
   {n:"새싹", i:"🌱", min:0,   items:["기본 티셔츠"],             gift:"기본 티셔츠"},
   {n:"도전자", i:"📘", min:25, items:["헤드셋"],                  gift:"헤드셋"},
@@ -3328,6 +3330,7 @@ function listenDone(ok, said, kind){
     }
     if (said) toast(`"${said}"로 들렸어요. 아래 교정 팁을 보고 다시 읽어 볼까요?`);
   }
+  if (SL) SL.record(state.convItem ? "pron_phrase" : (isSent ? "pron_sent" : "pron_word"), !!ok, it ? { id: it.id, w: it.word || it.phrase || "" } : null);
   autoMissCheck(M, kind, it);
   saveMission();
   renderWords();
@@ -3611,6 +3614,7 @@ function fallbackRead(kind){
     if (isSent) M.sentMiss = false; else M.wordMiss = false;
     if (it2) mustRemove(it2.id);
   }
+  if (SL) { const _fbIt = activeTarget(); SL.record(state.convItem ? "pron_phrase" : (isSent ? "pron_sent" : "pron_word"), true, _fbIt ? { id: _fbIt.id, w: _fbIt.word || _fbIt.phrase || "" } : null); }
   autoMissCheck(M, kind, activeTarget());
   saveMission();
   renderWords();
@@ -4194,9 +4198,11 @@ function checkAssembly(kind){
     sfx(true); charReact(kind==="w" ? "좋아요!" : "문장 완성!", true);
     if (M.wordDone && M.sentDone) playSfx("fanfare");
     coinSolve("pit_" + kind + "_" + it.id);
+    if (SL) SL.record(state.convItem ? "asm_phrase" : (kind === "w" ? "asm_word" : "asm_sent"), true, { id: it.id, w: it.word || it.phrase || "" });
     return "ok";
   }
   sfx(false); charReact("다시!", false);
+  if (SL) SL.record(state.convItem ? "asm_phrase" : (kind === "w" ? "asm_word" : "asm_sent"), false, { id: it.id, w: it.word || it.phrase || "" });
   mustAdd(it.id);
   logWrong(it.id);
   if (kind==="w"){ M.wBad = true; setTimeout(()=>{ M.wAnswer=[]; M.wCur=0; M.wBad=false; renderWords(); }, 520); }
@@ -4365,6 +4371,7 @@ function nextWord(){
   renderWords();
 }
 function markWord(id){
+  if (SL) { const _mw = activeTarget(); SL.mastered(id, (_mw && (_mw.word || _mw.phrase)) || ""); }
   const before = masteredIds(state.level).size;
   const beforeLi = charInfo(state.level).li;
   /* 이 단어가 속한 세트를 '완료 판정 전에' 붙잡아 둔다.
@@ -4391,7 +4398,7 @@ function markWord(id){
   const sdone = Object.keys(sdoneMap).length;
   const setJustDone = stotal > 0 && sdone >= stotal;
   nextWord();
-  if (setJustDone){ markDayGoalMet(sdone); setTimeout(function(){ setComplete(sdone); }, 260); }
+  if (setJustDone){ markDayGoalMet(sdone); if (SL) SL.flush("set_complete"); setTimeout(function(){ setComplete(sdone); }, 260); }
   autoCheckpoint();
 }
 /* 하루 세트를 다 외웠을 때의 축하 */
@@ -4565,6 +4572,7 @@ function answerTest(choice){
   if (kbEl) kbEl.classList.add("off");
   if (ok){ T.correct++; playSfx("ok"); markSetWordDone(q.id); logStudied(q.id); charReact("정답!", true); coinSolve("t_" + q.id); }
   else { T.wrong.push(q); mustAdd(q.id); logWrong(q.id); playSfx("no"); charReact("아쉬워요", false); }
+  if (SL) SL.record("quiz_" + (q.kind === "spell" ? "spell" : (q.kind === "blank" ? "blank" : "meaning")), ok, { id: q.id, w: q.word });
   if (q.kind === "meaning" || (q.kind === "blank" && q.opts)){
     document.querySelectorAll(".opt").forEach((b,i)=>{
       if (i === q.ans) b.classList.add("ok");
@@ -4580,6 +4588,7 @@ function renderTestResult(){
   const T = state.test, lvl = state.level;
   const total = T.items.length;
   const score = Math.round(T.correct/total*100);
+  if (SL) SL.flush("test_done");
   ls.setJSON(`test_${lvl}_${today()}`, {score, correct:T.correct, total, at: today()});
   T.wrong.forEach(q => setRv(q.id, 0, addDays(1)));
   T.items.forEach((q) => {
@@ -4680,6 +4689,7 @@ function answerGrammar(choice){
   if (!ok) rev[q.tag] = (rev[q.tag]||0)+2;
   else if (rev[q.tag]) rev[q.tag] = Math.max(0, rev[q.tag]-1);
   ls.setJSON("greview_"+lvl, rev);
+  if (SL) SL.record("grammar", ok, { id: "g_" + S.lesson.id + "_" + S.i, w: String(q.q || "").slice(0, 60) });
   document.querySelectorAll(".opt").forEach((b,i)=>{
     if (i===q.ans) b.classList.add("ok");
     else if (i===choice) b.classList.add("no");
@@ -4698,6 +4708,7 @@ function renderGrammarResult(){
   /* 결과 화면이 다시 그려져도 오늘 완료 기록과 다음 강 번호가 두 번 올라가지 않게 한 번만 저장 */
   if (!S.recorded){
     S.recorded = true;
+    if (SL) SL.flush("grammar_done");
     const gIdx = +(ls.get("gcur_"+lvl)||0);
     ls.setJSON(`gdone_${lvl}_${today()}`, {score, correct:S.correct, total:S.qs.length, no: gIdx+1, title: S.lesson.title});
     ls.set("gcur_"+lvl, String(Math.min(G[lvl].length-1, gIdx+1)));
@@ -4822,6 +4833,7 @@ function answerReading(choice){
   const rw = ls.getJSON("rwrong_"+lvl, {});
   if(!ok) rw[q.type] = (rw[q.type]||0)+1;
   ls.setJSON("rwrong_"+lvl, rw);
+  if (SL) SL.record("reading_" + q.type, ok, { id: p.id + "_" + S.i, w: (p.title || p.id) + " Q" + (S.i + 1) });
   document.querySelectorAll(".opt").forEach((b,i)=>{
     if(i===q.ans) b.classList.add("ok");
     else if(i===choice) b.classList.add("no");
@@ -4838,6 +4850,7 @@ function renderReadingResult(p){
   const S = state.reading, lvl = state.level;
   const score = Math.round(S.correct/4*100);
   ls.setJSON(`rd_${p.id}`, {score, at: today()});
+  if (SL) SL.flush("reading_done");
   /* 오늘 지문을 모두 마치면 하루 1회 완료로 기록 → 홈에 완료 표시 */
   const blk = blockIndex(lvl);
   const todayScores = RD[lvl][blk].passages.map(x=>{ const d = ls.getJSON(`rd_${x.id}`, null); return d && d.at === today() ? d.score : null; });
@@ -5642,6 +5655,7 @@ function renderConv(){
 function markConv(id){
   const it = convItemAt(convLv(), state.pos);
   if (!it) return;
+  if (SL) SL.mastered(id, it.phrase || it.word || "");
   ls.set("w_" + id, "done");
   logStudied(id);
   const s = ls.getJSON("convset_" + convLv() + "_" + today(), {});
@@ -5656,6 +5670,7 @@ function markConv(id){
   const total = convPool(convLv()).length;
   const done = convPlanDoneCount(convLv());
   nextConv();
+  if (SL && done >= total) SL.flush("set_complete");
   if (done >= total) setTimeout(function(){ convComplete(done); }, 240);
 }
 function nextConv(){
@@ -5690,6 +5705,7 @@ function autoCheckpoint(){
     toast((cpDoneBucket() * 150 + 150) + "단어 도달! 종합 확인 테스트를 시작해요");
     state.cp = null;
     state.view = "checkpoint";
+    if (SL) SL.setView("checkpoint", { level: state.level, convLv: convLv() });
     render();
   }, 700);
 }
@@ -5761,6 +5777,7 @@ function answerScene(k){
   const sc = sceneById(S.id); const q = sc.qs[S.i];
   const ok = k === q.a;
   S.ans = k;
+  if (SL) SL.record("scene", ok, { id: sc.id + "_" + S.i, w: (sc.title || sc.id) + " Q" + (S.i + 1) });
   if (ok){ S.correct++; playSfx("ok"); addXp(2); coinSolve("sc_" + sc.id + "_" + S.i); }
   else { playSfx("no"); if (q.why) toast("해설: " + q.why); }
   document.querySelectorAll(".opt").forEach(function(b, i){
@@ -5776,6 +5793,7 @@ function nextSceneQ(){
   if (S.i + 1 >= sc.qs.length){
     const score = Math.round(S.correct / sc.qs.length * 100);
     ls.setJSON("scene_" + sc.id, {score: score, at: today()});
+    if (SL) SL.flush("scene_done");
     if (score >= 67) addXp(10);
     state.scene = null;
     go("scenes");
@@ -5832,6 +5850,7 @@ function renderReview(){
   const R = state.rev; if (!R) return renderMust();
   if (R.i >= R.items.length){
     const done = R.correct;
+    if (SL) SL.flush("review_done");
     document.getElementById("view").innerHTML = backBtn() + `
       <div class="panel pdone">
         <div style="font-size:44px">🔁</div>
@@ -5870,6 +5889,7 @@ function answerReview(k){
   const it = R.items[R.i];
   const ok = k === R.ans;
   R.answered = true;
+  if (SL) SL.record("review", ok, { id: it.id, w: it.word });
   if (ok){
     R.correct++; playSfx("ok"); mustRemove(it.id); addXp(1);
   } else { playSfx("no"); logWrong(it.id); toast("정답: " + it.meaning); }
@@ -5930,6 +5950,7 @@ function answerCheckpoint(k){
   const q = T.items[T.i];
   const ok = k === q.ans;
   T.answered = true;
+  if (SL) SL.record("checkpoint", ok, { id: q.id, w: q.word });
   if (ok){ T.correct++; playSfx("ok"); addXp(1); }
   else { T.wrong.push(q); mustAdd(q.id); logWrong(q.id); playSfx("no"); }
   document.querySelectorAll(".opt").forEach(function(b, i){
@@ -5944,6 +5965,7 @@ function renderCheckpointResult(){
   const T = state.cp;
   const score = Math.round(T.correct / T.items.length * 100);
   const passed = score >= 80;
+  if (SL) SL.flush("checkpoint_done");
   if (passed) ls.set("cp_done", String(Math.max(cpDoneBucket(), cpBucket())));
   if (passed) addXp(30);
   document.getElementById("view").innerHTML = backBtn() + `
@@ -6304,6 +6326,7 @@ function homeHtml(){
 /* ================= 라우터 ================= */
 function go(view){
   state.view = view;
+  if (SL) SL.setView(view, { level: state.level, convLv: convLv(), sceneId: (state.scene && state.scene.id) || "" });
   state.pos = view === "words" ? resumeWordPos(state.level) : 0;
   state.showMean = true;
   state.test = null; state.grammar = null; state.reading = null;
