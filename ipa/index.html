@@ -293,21 +293,25 @@ function buildQueue(lesson){
   const items = catItems(lesson.cat);
   const allowed = IPA_DATA.filter(x=>x.cat===lesson.cat || lesson.prev.includes(x.cat));
 
-  // Real spaced-recall flow (NO open-book "learn [a] then immediately quiz [a]"!):
-  // 1) Learn ALL symbols in this lesson first (with clickable strip for comparison)
-  items.forEach(item=> q.push({ kind:"learn", item }));
+  // Chunk into bite-sized groups of 3 symbols (NO open-book, NO overload, NO unlearned distractors!):
+  // Each chunk: Learn 3 -> Shuffled blind quiz across JUST those 3 (no highlight!) -> AI Speak 3 words each!
+  for(let i = 0; i < items.length; i += 3){
+    const chunk = items.slice(i, i + 3);
+    // 1) Learn the 3 symbols in this chunk
+    chunk.forEach(item => q.push({ kind:"learn", item }));
 
-  // 2) THEN shuffled blind listening quiz across ALL symbols in this lesson (answer NOT highlighted!)
-  const quizOrder = [...items].sort(()=>Math.random()-0.5);
-  quizOrder.forEach(item=>{
-    let others = items.filter(x=>x.id!==item.id);
-    if(others.length<2) others = allowed.filter(x=>x.id!==item.id);
-    const opts = [item, ...others.sort(()=>Math.random()-0.5).slice(0,2)].sort(()=>Math.random()-0.5);
-    q.push({ kind:"quiz", item, opts, word:item.words[0][0] });
-  });
+    // 2) Shuffled blind quiz using ONLY symbols learned up to this chunk (chunk first, +1 learned if chunk < 3)
+    const learnedSoFar = [...IPA_DATA.filter(x=>lesson.prev.includes(x.cat)), ...items.slice(0, i + chunk.length)];
+    const quizOptsBase = chunk.length >= 3 ? chunk : [...chunk, ...learnedSoFar.filter(x=>!chunk.some(c=>c.id===x.id)).slice(0, 3 - chunk.length)];
+    const quizOrder = [...chunk].sort(()=>Math.random()-0.5);
+    quizOrder.forEach(item=>{
+      const opts = [...quizOptsBase].sort(()=>Math.random()-0.5);
+      q.push({ kind:"quiz", item, opts, word:item.words[0][0] });
+    });
 
-  // 3) THEN AI speaking check with real words (after ear recognition is trained!)
-  items.forEach(item=> q.push({ kind:"speak", item, isRev:false }));
+    // 3) AI speaking check with 3 distinct words per symbol!
+    chunk.forEach(item => q.push({ kind:"speak", item, isRev:false }));
+  }
   return q;
 }
 
