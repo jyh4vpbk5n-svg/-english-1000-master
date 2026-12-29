@@ -1,249 +1,238 @@
 <!doctype html>
-<html lang="ko" data-wide>
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>발음기호 단계별 마스터</title>
+<title>발음기호</title>
 <style>
-:root {
-  --ground:#F5F6F8; --card:#FFFFFF; --fill:#EFF1F4; --line:#E5E7EB;
-  --text:#111214; --quiet:#5F646D; --faint:#8D949E;
-  --key:#111214; --on-key:#FFFFFF;
-  --accent:#2563EB; --accent-bg:#EFF6FF;
-  --ok:#15803D; --ok-bg:#DCFCE7;
-  --bad:#B91C1C; --bad-bg:#FEE2E2;
-  --amber:#B45309; --amber-bg:#FEF3C7;
+:root{
+  --bg:#F7F8FA; --card:#FFFFFF; --fill:#F0F2F5; --line:#E5E7EB;
+  --text:#111214; --quiet:#6B7280; --faint:#9CA3AF;
+  --blue:#2563EB; --blue-bg:#EFF6FF;
+  --ok:#16A34A; --ok-bg:#DCFCE7;
+  --bad:#DC2626; --bad-bg:#FEE2E2;
+  --amber:#D97706; --amber-bg:#FEF3C7;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground:#0F1115; --card:#191C22; --fill:rgb(255 255 255/.08); --line:rgb(255 255 255/.10);
-    --text:#F4F5F7; --quiet:#B0B6C0; --faint:#7E8490;
-    --key:#F4F5F7; --on-key:#111214;
-    --accent:#60A5FA; --accent-bg:rgb(96 165 250/.16);
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0E1014; --card:#171A21; --fill:rgb(255 255 255/.08); --line:rgb(255 255 255/.10);
+    --text:#F3F4F6; --quiet:#9CA3AF; --faint:#6B7280;
+    --blue:#60A5FA; --blue-bg:rgb(96 165 250/.16);
     --ok:#4ADE80; --ok-bg:rgb(74 222 128/.16);
     --bad:#F87171; --bad-bg:rgb(248 113 113/.16);
     --amber:#FCD34D; --amber-bg:rgb(252 211 77/.15);
   }
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--ground);color:var(--text);font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;appearance:none;transition:transform .1s ease}
-button:active{transform:scale(.97)}
-.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.title{margin:0;font-size:21px;font-weight:800;letter-spacing:-0.02em}
-.sub{margin:3px 0 0;font-size:13px;color:var(--quiet)}
-.badge{display:inline-block;font-size:11px;font-weight:700;background:var(--ok-bg);color:var(--ok);padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
-.back-btn{min-height:40px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700;white-space:nowrap}
-
-.lesson-list{display:flex;flex-direction:column;gap:10px}
-.lesson-card{
-  background:var(--card);border:1px solid var(--line);border-radius:20px;
-  padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;
+html,body{
+  margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  word-break:keep-all;-webkit-tap-highlight-color:transparent;
 }
-.lesson-card.done{border-color:var(--ok)}
-.lnum{font-size:12px;font-weight:800;color:var(--accent);margin-bottom:4px}
-.ltitle{font-size:18px;font-weight:800;letter-spacing:-0.02em;margin-bottom:4px}
-.ldesc{font-size:13px;color:var(--quiet);line-height:1.4}
-.lprog{min-width:56px;text-align:right;font-size:14px;font-weight:800;color:var(--quiet)}
-.lprog.done{color:var(--ok)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;appearance:none;transition:transform .1s ease,background-color .15s ease}
+button:active{transform:scale(.96)}
 
-.stepper{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
-.stepper::-webkit-scrollbar{display:none}
-.step-pill{
-  min-height:36px;padding:0 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);
-  font-size:12.5px;font-weight:700;color:var(--quiet);white-space:nowrap;flex-shrink:0;
+.shell{
+  max-width:480px;min-height:100dvh;margin:0 auto;
+  padding:calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;
 }
-.step-pill.active{background:var(--key);color:var(--on-key);border-color:transparent}
-.step-pill.review{background:var(--amber-bg);color:var(--amber);border-color:transparent}
 
-.stage-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 18px;text-align:center}
-.stage-meta{font-size:12.5px;color:var(--quiet);margin-bottom:8px}
-.sym-hero{
+/* Home */
+.home-head{text-align:center;padding:12px 0 20px}
+.home-title{margin:0;font-size:26px;font-weight:800;letter-spacing:-0.03em}
+.home-sub{margin:6px 0 0;font-size:14px;color:var(--quiet)}
+
+.lesson-stack{display:flex;flex-direction:column;gap:12px}
+.lcard{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;
+  padding:20px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;
+}
+.lcard.done{border-color:var(--ok)}
+.lcard-left{display:flex;align-items:center;gap:14px}
+.lbadge{
+  width:46px;height:46px;border-radius:16px;background:var(--blue-bg);color:var(--blue);
+  font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.lcard.done .lbadge{background:var(--ok-bg);color:var(--ok)}
+.ltitle{font-size:17px;font-weight:800;letter-spacing:-0.02em}
+.lsub{font-size:13px;color:var(--quiet);margin-top:2px}
+.lprog{font-size:14px;font-weight:800;color:var(--faint);white-space:nowrap}
+.lcard.done .lprog{color:var(--ok)}
+
+.home-foot{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.mini-link{
+  padding:11px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+  font-size:13.5px;font-weight:700;color:var(--quiet);display:inline-flex;align-items:center;gap:6px;
+}
+.mini-link.alert{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+
+/* Linear Player */
+.bar-top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.x-btn{
+  width:40px;height:40px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+  font-size:18px;color:var(--quiet);display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.track{flex:1;height:10px;border-radius:999px;background:var(--fill);overflow:hidden}
+.fill{height:100%;border-radius:999px;background:var(--blue);transition:width .25s ease}
+.step-num{font-size:12.5px;font-weight:800;color:var(--quiet);min-width:42px;text-align:right}
+
+.stage{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:12px 6px 18px;
+}
+.kicker{font-size:14px;font-weight:700;color:var(--blue);margin-bottom:14px}
+.sym-btn{
   font-family:"Charis SIL","Noto Sans","Helvetica Neue",system-ui,sans-serif;
-  font-size:56px;font-weight:600;letter-spacing:0.06em;line-height:1.15;
-  margin:8px auto 4px;padding:10px 26px;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;
-  background:var(--fill);
+  font-size:66px;font-weight:600;letter-spacing:0.06em;line-height:1.1;
+  padding:16px 32px;border-radius:26px;background:var(--card);border:2px solid var(--line);
+  display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
-.sym-hero:active{background:var(--accent-bg);transform:scale(.96)}
-.sym-tap-hint{font-size:12px;color:var(--accent);font-weight:700;margin-bottom:10px;user-select:none;-webkit-user-select:none}
+.sym-btn:active{background:var(--blue-bg);border-color:var(--blue)}
 .br{font-weight:300;color:var(--faint);display:inline-block}
 .br.l{margin-right:0.20em}
 .br.r{margin-left:0.20em}
-.say-target{
-  display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:16px;
-  background:var(--accent-bg);border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);
-  color:var(--accent);font-size:15px;font-weight:700;margin:8px 0 12px;
+.ko-big{font-size:24px;font-weight:800;letter-spacing:-0.02em;margin:10px 0 6px}
+.hint-text{font-size:15px;color:var(--quiet);line-height:1.5;max-width:340px;margin:0 auto}
+
+.listen-circle{
+  width:92px;height:92px;border-radius:999px;background:var(--blue);color:#FFFFFF;
+  font-size:36px;display:flex;align-items:center;justify-content:center;margin:14px auto 22px;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--blue) 28%,transparent);
 }
-.say-target b{font-size:22px;font-weight:800;letter-spacing:0.01em}
-.ko-hero{font-size:20px;font-weight:700;color:var(--text);margin-bottom:10px}
-.tip-hero{font-size:14px;color:var(--quiet);line-height:1.55;max-width:460px;margin:0 auto 16px}
-.words-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
-.pill-btn{
-  min-height:44px;padding:0 15px;border-radius:14px;background:var(--fill);
-  font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
+.word-chip{
+  margin-top:18px;padding:12px 22px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+  font-size:17px;font-weight:800;display:inline-flex;align-items:center;gap:8px;
 }
-.pill-btn.primary{background:var(--key);color:var(--on-key)}
-.pill-btn.soft{background:var(--accent-bg);color:var(--accent)}
-.pill-btn.accent{background:var(--accent);color:#FFFFFF}
-.pill-btn.ok{background:var(--ok-bg);color:var(--ok)}
-.pill-btn.bad{background:var(--bad-bg);color:var(--bad)}
-.pill-btn.repeating{background:var(--accent);color:#FFFFFF;animation:pulse 1.2s ease-out infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,.45)}70%{box-shadow:0 0 0 11px transparent}100%{box-shadow:0 0 0 0 transparent}}
 
-.mic-btn{
-  min-height:50px;padding:0 22px;border-radius:999px;background:var(--accent);color:#FFFFFF;
-  font-size:15px;font-weight:800;display:inline-flex;align-items:center;gap:7px;
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin-top:8px}
+.choices.two{grid-template-columns:1fr 1fr}
+.cbtn{
+  background:var(--card);border:2px solid var(--line);border-radius:20px;
+  min-height:94px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
 }
-.mic-btn.recording{background:var(--bad);animation:pulse 1s ease-out infinite}
-.dots{display:flex;gap:8px;justify-content:center;margin:14px 0 10px}
-.dot{width:34px;height:34px;border-radius:999px;background:var(--fill);font-size:13.5px;font-weight:800;color:var(--quiet);display:inline-flex;align-items:center;justify-content:center}
-.dot.on{background:var(--ok);color:#FFFFFF}
+.csym{font-family:"Charis SIL","Noto Sans",system-ui,sans-serif;font-size:28px;font-weight:600;letter-spacing:0.04em}
+.csub{font-size:12px;color:var(--quiet);font-weight:600}
+.cbtn.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.cbtn.ok .csub{color:var(--ok)}
+.cbtn.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.cbtn.bad .csub{color:var(--bad)}
 
-.fb{margin-top:14px;padding:12px 14px;border-radius:14px;font-size:13.5px;line-height:1.5;text-align:left}
-.fb.ok{background:var(--ok-bg);color:var(--ok)}
-.fb.bad{background:var(--bad-bg);color:var(--bad)}
-.fb.wait{background:var(--fill);color:var(--quiet);text-align:center}
-.fb.warn{background:var(--amber-bg);color:var(--text)}
-.fb.warn b{color:var(--amber)}
+.say-word{font-size:44px;font-weight:800;letter-spacing:-0.02em;margin:6px 0 4px}
+.say-ko{font-size:16px;color:var(--quiet);margin-bottom:14px}
+.dots{display:flex;gap:12px;justify-content:center;margin:12px 0 22px}
+.dot{width:18px;height:18px;border-radius:999px;background:var(--line);transition:all .2s ease}
+.dot.on{background:var(--ok);transform:scale(1.15)}
 
-.choice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 8px}
-.choice-grid.two{grid-template-columns:repeat(2,1fr)}
-.choice-btn{
-  min-height:82px;padding:12px 8px;border-radius:18px;background:var(--fill);
-  border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+.mic-round{
+  width:88px;height:88px;border-radius:999px;background:var(--blue);color:#FFFFFF;
+  font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--blue) 30%,transparent);
 }
-.choice-sym{font-family:"Charis SIL","Noto Sans","Helvetica Neue",system-ui,sans-serif;font-size:27px;font-weight:600;letter-spacing:0.04em}
-.choice-sub{font-size:12px;color:var(--quiet);font-weight:600}
-.choice-btn.correct{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
-.choice-btn.correct .choice-sub{color:var(--ok)}
-.choice-btn.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
-.choice-btn.wrong .choice-sub{color:var(--bad)}
+.mic-round.rec{background:var(--bad);animation:pulse 1s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}70%{box-shadow:0 0 0 18px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.mic-lbl{font-size:14.5px;font-weight:700;color:var(--quiet)}
 
-.slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}
-.slot{min-width:60px;height:56px;padding:0 12px;border-radius:15px;border:2px dashed var(--line);background:var(--ground);font-family:"Charis SIL","Noto Sans",system-ui,sans-serif;font-size:21px;font-weight:600;letter-spacing:0.04em;color:var(--faint);display:inline-flex;align-items:center;justify-content:center}
-.slot.filled{border-style:solid;border-color:var(--key);background:var(--card);color:var(--text)}
-.slot.hinted{border-style:dashed;border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
-.slot.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
-.slot.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
-.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 16px}
-.blk{min-width:60px;height:50px;padding:0 14px;border-radius:14px;background:var(--fill);font-family:"Charis SIL","Noto Sans",system-ui,sans-serif;font-size:20px;font-weight:600;letter-spacing:0.04em}
-
-.nav-row{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
-.nav-row button{flex:1;justify-content:center}
-
-/* Overview Table & Review Corner */
-.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.home-action{
-  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;
-  text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;
+.msg{
+  margin-top:16px;padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.45;
+  width:100%;max-width:380px;
 }
-.home-action.rev{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
-.ha-title{font-size:14px;font-weight:800}
-.ha-sub{font-size:11.5px;color:var(--quiet);margin-top:2px}
-.ha-cnt{font-size:13px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--bad-bg);color:var(--bad)}
-.ha-cnt.zero{background:var(--fill);color:var(--quiet)}
+.msg.ok{background:var(--ok-bg);color:var(--ok);font-weight:700}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}
+.msg.wait{background:var(--fill);color:var(--quiet)}
+.msg.amber{background:var(--amber-bg);color:var(--text)}
 
-.chart-sec{margin-bottom:16px}
-.chart-head{font-size:13.5px;font-weight:800;color:var(--quiet);margin:0 0 8px 4px}
+/* Sticky single primary CTA */
+.cta{
+  width:100%;min-height:56px;border-radius:18px;background:var(--text);color:var(--card);
+  font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:auto;
+}
+.cta.blue{background:var(--blue);color:#FFFFFF}
+.cta.ok{background:var(--ok);color:#FFFFFF}
+.cta.ghost{background:var(--fill);color:var(--text)}
+
+/* Chart */
+.chart-sec{margin-bottom:18px}
+.chart-head{font-size:13px;font-weight:800;color:var(--quiet);margin:0 0 8px 2px}
 .chart-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-@media(min-width:560px){.chart-grid{grid-template-columns:repeat(6,1fr)}}
 .cell{
-  background:var(--card);border:1.5px solid var(--line);border-radius:14px;
-  padding:11px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  user-select:none;-webkit-user-select:none;
 }
 .cell.pass{border-color:var(--ok);background:color-mix(in srgb,var(--ok-bg) 45%,var(--card))}
 .cell.rev{border-color:var(--bad);background:color-mix(in srgb,var(--bad-bg) 45%,var(--card))}
-.cell-sym{font-family:"Charis SIL","Noto Sans","Helvetica Neue",system-ui,sans-serif;font-size:20px;font-weight:600;letter-spacing:0.04em;line-height:1.2}
-.cell-ko{font-size:10.5px;color:var(--quiet);line-height:1.2}
-.cell-w{font-size:10px;color:var(--faint);font-weight:600}
+.cell-sym{font-family:"Charis SIL","Noto Sans",system-ui,sans-serif;font-size:21px;font-weight:600;letter-spacing:0.04em}
+.cell-ko{font-size:10.5px;color:var(--quiet)}
+
+.trophy{font-size:64px;margin-bottom:10px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1 class="title">발음기호 단계별 코스<span class="badge">AI 판정</span></h1>
-      <p class="sub">어휘끝 중학마스터편 기준 · 안 배운 기호는 안 나와요</p>
-    </div>
-    <button class="back-btn" id="homeBtn" style="display:none">← 레슨 목록</button>
-  </header>
-  <main id="app"></main>
-</div>
+<div class="shell" id="app"></div>
 
 <script>
 const SPRITES = {"ipa_words": {"sit": [0.02, 1.217], "big": [1.267, 2.355], "men": [2.405, 3.55], "bed": [3.6, 4.621], "not": [4.671, 5.813], "body": [5.863, 7.0], "America": [7.05, 8.404], "aloud": [8.454, 9.7], "cat": [9.75, 10.882], "animal": [10.932, 12.085], "but": [12.135, 13.16], "love": [13.21, 14.388], "book": [14.438, 15.493], "look": [15.543, 16.709], "boy": [16.759, 17.882], "voice": [17.932, 19.18], "father": [19.23, 20.452], "large": [20.502, 21.777], "girl": [21.827, 22.94], "hurry": [22.99, 24.103], "need": [24.153, 25.341], "cheap": [25.391, 26.557], "moon": [26.607, 27.74], "food": [27.79, 28.93], "across": [28.98, 30.326], "draw": [30.376, 31.457], "my": [31.507, 32.726], "price": [32.776, 33.965], "day": [34.015, 35.171], "face": [35.221, 36.512], "choice": [36.562, 37.768], "how": [37.818, 38.902], "mouth": [38.952, 40.146], "go": [40.196, 41.283], "boat": [41.333, 42.407], "here": [42.457, 43.558], "tour": [43.608, 44.719], "wear": [44.769, 45.912], "hair": [45.962, 47.085], "pig": [47.135, 48.257], "piano": [48.307, 49.604], "kilo": [49.654, 50.87], "school": [50.92, 52.239], "time": [52.289, 53.434], "today": [53.484, 54.701], "five": [54.751, 56.01], "future": [56.06, 57.298], "six": [57.348, 58.675], "see": [58.725, 59.924], "think": [59.974, 61.059], "thing": [61.109, 62.197], "short": [62.247, 63.481], "ship": [63.531, 64.765], "child": [64.815, 65.986], "church": [66.036, 67.31], "hello": [67.36, 68.546], "hobby": [68.596, 69.755], "give": [69.805, 70.922], "do": [70.972, 72.049], "dog": [72.099, 73.243], "very": [73.293, 74.491], "visit": [74.541, 75.768], "zoo": [75.818, 76.988], "zebra": [77.038, 78.275], "the": [78.325, 79.333], "this": [79.383, 80.548], "casual": [80.598, 81.851], "pleasure": [81.901, 83.059], "jam": [83.109, 84.294], "joy": [84.344, 85.532], "milk": [85.582, 86.763], "make": [86.813, 87.955], "no": [88.005, 89.126], "knock": [89.176, 90.341], "sing": [90.391, 91.606], "bring": [91.656, 92.727], "read": [92.777, 93.934], "red": [93.984, 95.077], "live": [95.127, 96.359], "lady": [96.409, 97.612], "window": [97.662, 98.951], "work": [99.001, 100.125], "yes": [100.175, 101.367], "yellow": [101.417, 102.634]}, "minimal_pairs": {"sit": [0.02, 1.217], "seat": [1.267, 2.474], "ship": [2.524, 3.759], "sheep": [3.809, 5.055], "fit": [5.105, 6.299], "feet": [6.349, 7.498], "bed": [7.548, 8.569], "bad": [8.619, 9.7], "men": [9.75, 10.895], "man": [10.945, 12.162], "pen": [12.212, 13.316], "pan": [13.366, 14.53], "cat": [14.58, 15.712], "cut": [15.762, 16.808], "hat": [16.858, 17.987], "hut": [18.037, 19.146], "full": [19.196, 20.395], "fool": [20.445, 21.639], "pull": [21.689, 22.789], "pool": [22.839, 23.982], "shot": [24.032, 25.257], "short": [25.307, 26.542], "lock": [26.592, 27.817], "luck": [27.867, 29.062], "light": [29.112, 30.288], "right": [30.338, 31.499], "long": [31.549, 32.724], "wrong": [32.774, 33.922], "glass": [33.972, 35.175], "grass": [35.225, 36.472], "fan": [36.522, 37.772], "fast": [37.822, 39.132], "past": [39.182, 40.434], "van": [40.484, 41.695], "best": [41.745, 42.92], "vest": [42.97, 44.215], "boat": [44.265, 45.339], "vote": [45.389, 46.542], "think": [46.592, 47.676], "sink": [47.726, 48.958], "mouth": [49.008, 50.202], "mouse": [50.252, 51.49], "they": [51.54, 52.693], "day": [52.743, 53.899], "see": [53.949, 55.148], "she": [55.198, 56.392]}, "phonemes": {"i": [0.0, 0.872], "e": [0.872, 1.822], "aa": [1.822, 2.709], "schwa": [2.709, 3.61], "ae": [3.61, 4.56], "uh": [4.56, 5.495], "u": [5.495, 6.402], "o_short": [6.402, 7.273], "aa_long": [7.273, 8.359], "er_long": [8.359, 9.438], "i_long": [9.438, 10.563], "u_long": [10.563, 11.769], "o_long": [11.769, 12.855], "ai": [12.855, 13.955], "ei": [13.955, 15.055], "oi": [15.055, 16.155], "au": [16.155, 17.255], "ou": [17.255, 18.355], "ie": [18.355, 19.455], "ue": [19.455, 20.555], "ee": [20.555, 21.655], "p": [21.655, 23.155], "k": [23.155, 24.655], "t": [24.655, 26.155], "f": [26.155, 27.17], "s": [27.17, 28.67], "theta": [28.67, 30.17], "sh": [30.17, 31.67], "ch": [31.67, 33.17], "h": [33.17, 34.67], "b": [34.67, 36.17], "g": [36.17, 37.394], "d": [37.394, 38.894], "v": [38.894, 39.89], "z": [39.89, 41.39], "eth": [41.39, 42.89], "zh": [42.89, 44.39], "dg": [44.39, 45.89], "m": [45.89, 47.39], "n": [47.39, 48.89], "ng": [48.89, 50.39], "r": [50.39, 51.89], "l": [51.89, 53.39], "w": [53.39, 54.89], "j": [54.89, 56.39]}};
 const IPA_DATA = [{"id": "i", "cat": "단모음", "sym": "[i]", "ko": "짧은 '이'", "tip": "입을 가볍게 벌리고 힘을 빼서 짧게 '이' 소리. 우리말 '이'와 '에' 사이 느낌이에요.", "coach": "입을 양옆으로 너무 찢지 마세요! 턱과 입술 힘을 툭 빼고 '이'와 '에' 사이로 아주 짧게 끊어 보세요.", "words": [["sit", "앉다"], ["big", "큰"]]}, {"id": "e", "cat": "단모음", "sym": "[e]", "ko": "'에'", "tip": "입을 살짝 벌리고 턱을 가볍게 내려 또렷하게 '에' 소리를 내요.", "coach": "입을 위아래로 살짝 더 벌리고 '애'처럼 길지 않게 짧고 또렷하게 '에' 해 보세요.", "words": [["men", "남자들"], ["bed", "침대"]]}, {"id": "aa", "cat": "단모음", "sym": "[ɑ]", "ko": "'아' (입 크게)", "tip": "입을 세로로 시원하게 벌리고 목 안쪽에서 깊게 '아' 하고 짧게 내요.", "coach": "입을 세로로 훨씬 크게 벌리세요! 손가락 두 개가 들어갈 정도로 열고 목 안쪽에서 깊게 '아' 하세요.", "words": [["not", "아닌"], ["body", "몸"]]}, {"id": "schwa", "cat": "단모음", "sym": "[ə]", "ko": "힘 뺀 '어'", "tip": "강세가 없는 자리에서 입과 혀에 힘을 완전히 빼고 아주 약하고 짧게 '어' 해요.", "coach": "정성 들여 발음하지 마세요! 힘 빼고 숨 쉬듯 아주 작고 짧게 '어'만 스쳐 지나가게 해 보세요.", "words": [["America", "미국"], ["aloud", "소리 내어"]]}, {"id": "ae", "cat": "단모음", "sym": "[æ]", "ko": "벌린 '애'", "tip": "입을 양옆과 아래로 크게 벌려 '애'와 '아' 중간처럼 힘 있게 내요.", "coach": "입을 양옆+아래로 과장될 만큼 크게 벌리세요! 턱을 쭉 내린 채 '애'와 '아' 중간 소리를 내세요.", "words": [["cat", "고양이"], ["animal", "동물"]]}, {"id": "uh", "cat": "단모음", "sym": "[ʌ]", "ko": "짧은 '어'", "tip": "턱을 자연스럽게 내리고 입 가운데에서 '어' 하고 가볍고 짧게 끊어 내요.", "coach": "입을 크게 벌리지 말고 가운데에서 배에 살짝 힘 주며 짧게 '어!' 끊어 보세요.", "words": [["but", "그러나"], ["love", "사랑하다"]]}, {"id": "u", "cat": "단모음", "sym": "[u]", "ko": "짧은 '우'", "tip": "입술을 너무 둥글게 오므리지 말고 힘을 빼서 짧게 '우'와 '어' 사이로 내요.", "coach": "입술을 동그랗게 내밀지 마세요! 힘을 빼고 짧게 '우'와 '어' 중간 소리로 내 보세요.", "words": [["book", "책"], ["look", "보다"]]}, {"id": "o_short", "cat": "단모음", "sym": "[ɔ]", "ko": "'오' (열린 소리)", "tip": "교재 표기 [ɔ]는 입을 '아'처럼 열면서 입술을 살짝 오므려 내는 '오' 소리예요.", "coach": "입을 '아'처럼 열되 입술 끝만 살짝 모아 열린 '오' 소리를 내 보세요.", "words": [["boy", "소년"], ["voice", "목소리"]]}, {"id": "aa_long", "cat": "장모음", "sym": "[ɑː]", "ko": "긴 '아아'", "tip": "입을 크게 벌린 채 '아'를 두 번 말하듯 깊고 길게 이어서 내요.", "coach": "입을 크게 벌린 채 끊지 말고 속으로 '아-아' 두 박자 길게 이어 보세요.", "words": [["father", "아버지"], ["large", "큰"]]}, {"id": "er_long", "cat": "장모음", "sym": "[əː]", "ko": "긴 '어어' (혀 말기)", "tip": "입을 살짝 벌리고 혀끝을 입천장 쪽으로 들면서 길게 '어~' 해요.", "coach": "혀끝을 입천장 쪽으로 살짝 들어 올린 채 절대 천장에 닿지 않게 하고 길게 '어~' 유지해 보세요.", "words": [["girl", "소녀"], ["hurry", "서두르다"]]}, {"id": "i_long", "cat": "장모음", "sym": "[iː]", "ko": "긴 '이이'", "tip": "입꼬리를 옆으로 당기고 혀를 앞쪽 높이 올려 길고 또렷하게 '이~' 해요.", "coach": "입꼬리를 귀 쪽으로 더 당기고 속으로 '이-이' 두 박자 길고 또렷하게 끌어 주세요.", "words": [["need", "필요하다"], ["cheap", "싼"]]}, {"id": "u_long", "cat": "장모음", "sym": "[uː]", "ko": "긴 '우우'", "tip": "입술을 동그랗게 앞으로 쭉 내밀어 길게 '우~' 소리를 내요.", "coach": "입술을 앞으로 쭉 오므려 내민 채 속으로 '우-우' 두 박자 길게 유지하세요.", "words": [["moon", "달"], ["food", "음식"]]}, {"id": "o_long", "cat": "장모음", "sym": "[ɔː]", "ko": "긴 '오오'", "tip": "입을 위아래로 살짝 벌리고 입술을 둥글게 모아 길게 '오~' 해요.", "coach": "입술을 동그랗게 모으고 턱은 살짝 내린 채 속으로 '오-오' 두 박자 길게 내세요.", "words": [["across", "건너서"], ["draw", "그리다"]]}, {"id": "ai", "cat": "이중모음", "sym": "[ai]", "ko": "'아이'", "tip": "앞의 [a]를 강하고 길게 내고, 자연스럽게 [i]로 미끄러지듯 마무리해요.", "coach": "앞 '아'를 훨씬 크게, 뒤 '이'는 스치듯이 가볍게 미끄러져 보세요.", "words": [["my", "나의"], ["price", "가격"]]}, {"id": "ei", "cat": "이중모음", "sym": "[ei]", "ko": "'에이'", "tip": "'에'를 먼저 또렷하게 내고 끝을 살짝 올려 '이'로 이어 줘요.", "coach": "한국식 '에'로 끝내지 마세요! 끝을 살짝 올려 '이'로 마무리해야 원어민처럼 들려요.", "words": [["day", "날"], ["face", "얼굴"]]}, {"id": "oi", "cat": "이중모음", "sym": "[ɔi]", "ko": "'오이'", "tip": "둥근 '오'에서 시작해 입꼬리를 당기며 '이'로 매끄럽게 옮겨 가요.", "coach": "처음 '오'를 둥글게 내고 빠르게 입꼬리를 당기며 '이'로 이어 보세요.", "words": [["boy", "소년"], ["choice", "선택"]]}, {"id": "au", "cat": "이중모음", "sym": "[au]", "ko": "'아우'", "tip": "입을 크게 벌려 '아'를 낸 뒤 입술을 오므리며 '우'로 닫아 줘요.", "coach": "입을 크게 벌려 '아'로 시작했다가 바로 입술을 동그랗게 오므리며 '우'로 닫으세요.", "words": [["how", "어떻게"], ["mouth", "입"]]}, {"id": "ou", "cat": "이중모음", "sym": "[ou]", "ko": "'오우'", "tip": "'오'에서 시작해 입술을 조금 더 오므리며 '우'로 부드럽게 끝내요.", "coach": "'오' 하나로 끝내지 말고 끝에서 입술을 더 동그랗게 오므리며 '우'를 살짝 붙여 주세요.", "words": [["go", "가다"], ["boat", "배"]]}, {"id": "ie", "cat": "이중모음", "sym": "[iə]", "ko": "'이어'", "tip": "앞의 '이'를 짧고 분명하게 내고 힘 뺀 '어'로 자연스럽게 이어 줘요.", "coach": "앞 '이'를 짧고 분명하게, 뒤 '어'는 힘 빼서 가볍게 흘려 보내세요.", "words": [["here", "여기"]]}, {"id": "ue", "cat": "이중모음", "sym": "[uə]", "ko": "'우어'", "tip": "'우'에서 힘을 빼며 '어'로 풀어서 발음해요.", "coach": "입술을 오므려 '우'로 시작한 뒤 입 힘을 풀며 '어'로 자연스럽게 내려오세요.", "words": [["tour", "여행"]]}, {"id": "ee", "cat": "이중모음", "sym": "[eə]", "ko": "'에어'", "tip": "입을 살짝 벌려 '에'를 낸 뒤 턱 힘을 빼며 '어'로 이어 줘요.", "coach": "입을 살짝 벌려 '에'로 시작한 뒤 턱 힘을 빼며 '어'로 부드럽게 이어 주세요.", "words": [["wear", "입다"], ["hair", "머리카락"]]}, {"id": "p", "cat": "자음", "sym": "[p]", "ko": "'프' (무성)", "tip": "두 입술을 붙였다가 바람을 톡 터뜨려요. 성대는 울리지 않아요.", "coach": "입술을 꼭 붙였다가 숨을 톡 터뜨리세요. 목에 손 대 봤을 때 울림이 없어야 해요!", "words": [["pig", "돼지"], ["piano", "피아노"]]}, {"id": "k", "cat": "자음", "sym": "[k]", "ko": "'크' (무성)", "tip": "혀 뒷부분을 여린입천장에 붙였다가 '크' 하고 터뜨려요.", "coach": "혀 뒤쪽을 들어 올렸다가 바람만 톡 터뜨리세요. 목이 울리지 않게 조심하세요.", "words": [["kilo", "킬로"], ["school", "학교"]]}, {"id": "t", "cat": "자음", "sym": "[t]", "ko": "'트' (무성)", "tip": "혀끝을 윗니 뒤 잇몸에 댔다가 가볍게 떼며 바람을 내요.", "coach": "혀끝을 윗니 바로 뒤 오돌토돌한 잇몸에 댔다가 가볍게 떼며 바람을 내세요.", "words": [["time", "시간"], ["today", "오늘"]]}, {"id": "f", "cat": "자음", "sym": "[f]", "ko": "'프' (윗니+아랫입술)", "tip": "윗니를 아랫입술에 살짝 대고 바람만 '프~' 내보내요.", "coach": "윗니를 아랫입술 안쪽에 살짝 대고 바람만 '프~' 새어 나가게 하세요. 두 입술을 붙이면 [p]가 돼요!", "words": [["five", "다섯"], ["future", "미래"]]}, {"id": "s", "cat": "자음", "sym": "[s]", "ko": "'스' (무성)", "tip": "혀끝을 윗니 가까이에 두고 틈으로 맑은 바람 '스~' 소리를 내요.", "coach": "혀끝이 윗니에 닿지 않게 아주 작은 틈만 남기고 맑은 바람 '스~'를 빼세요.", "words": [["six", "여섯"], ["see", "보다"]]}, {"id": "theta", "cat": "자음", "sym": "[θ]", "ko": "혀 문 '쓰' (무성)", "tip": "혀끝을 윗니와 아랫니 사이에 살짝 내밀고 바람만 내보내요.", "coach": "거울 보고 혀끝을 윗니와 아랫니 사이에 살짝 내밀어 보세요! 그 상태로 성대 울림 없이 바람만 '쓰~'!", "words": [["think", "생각하다"], ["thing", "물건"]]}, {"id": "sh", "cat": "자음", "sym": "[ʃ]", "ko": "'쉬' (무성)", "tip": "입술을 살짝 오므리고 '쉬~' 조용히 시키듯 부드러운 바람을 내요.", "coach": "입술을 앞으로 살짝 내밀고 조용히 시키는 '쉬~' 소리를 부드럽게 내 보세요.", "words": [["short", "짧은"], ["ship", "배"]]}, {"id": "ch", "cat": "자음", "sym": "[tʃ]", "ko": "'치' (무성)", "tip": "[t]처럼 막았다가 [ʃ] 바람으로 힘 있게 '취/치' 터뜨려요.", "coach": "혀끝을 잇몸에 붙였다가 [ʃ] 바람으로 힘 있게 '치/취' 터뜨려 보세요.", "words": [["child", "아이"], ["church", "교회"]]}, {"id": "h", "cat": "자음", "sym": "[h]", "ko": "'흐' (무성)", "tip": "목 안쪽에서 뜨거운 숨을 '하~' 하고 가볍게 내보내요.", "coach": "손바닥을 입 앞에 대고 따뜻한 김이 닿게 '하~' 숨을 내쉬어 보세요.", "words": [["hello", "안녕"], ["here", "여기"]]}, {"id": "b", "cat": "자음", "sym": "[b]", "ko": "'브' (유성)", "tip": "[p]와 같은 입 모양이지만 성대를 울려 '브' 소리를 내요.", "coach": "입 모양은 [p]랑 같지만 목에 손 대 봤을 때 성대가 징징 울려야 해요!", "words": [["bed", "침대"], ["hobby", "취미"]]}, {"id": "g", "cat": "자음", "sym": "[g]", "ko": "'그' (유성)", "tip": "[k]와 같은 위치에서 성대를 울려 부드럽게 '그' 해요.", "coach": "입 모양은 [k]랑 같고 목에 손 대 봤을 때 울림이 느껴지게 부드럽게 내세요.", "words": [["go", "가다"], ["give", "주다"]]}, {"id": "d", "cat": "자음", "sym": "[d]", "ko": "'드' (유성)", "tip": "혀끝을 윗니 뒤 잇몸에 댔다가 성대를 울리며 '드' 하고 떼어요.", "coach": "혀끝을 윗니 뒤 잇몸에 붙였다가 성대를 울리며 '드' 하고 떼세요.", "words": [["do", "하다"], ["dog", "개"]]}, {"id": "v", "cat": "자음", "sym": "[v]", "ko": "'브' (윗니+아랫입술)", "tip": "윗니를 아랫입술에 대고 성대를 징징 울려 '브~' 해요.", "coach": "윗니를 아랫입술에 살짝 대고 목을 징징 울려 보세요! 아랫입술이 간지러우면 성공이에요.", "words": [["very", "매우"], ["visit", "방문하다"]]}, {"id": "z", "cat": "자음", "sym": "[z]", "ko": "'즈' (유성)", "tip": "[s]와 같은 입 모양에서 성대를 울려 '즈~' 해요.", "coach": "[s] 입 모양 그대로 두고 벌이 날아다니듯 목(성대)을 징징 울려 보세요.", "words": [["zoo", "동물원"], ["zebra", "얼룩말"]]}, {"id": "eth", "cat": "자음", "sym": "[ð]", "ko": "혀 문 '드' (유성)", "tip": "혀끝을 위아래 이 사이에 살짝 대고 성대를 울리며 '드~' 해요.", "coach": "혀끝을 위아래 이 사이에 살짝 대고 이번엔 목(성대)을 징징 울리며 '드~' 해 보세요!", "words": [["the", "그"], ["this", "이것"]]}, {"id": "zh", "cat": "자음", "sym": "[ʒ]", "ko": "'쥐/즈' (유성)", "tip": "[ʃ] 입 모양에서 성대를 울려 부드럽게 '쥐/쥬~' 소리를 내요.", "coach": "[ʃ] 입 모양 그대로 두고 성대만 울려 보세요. '쥐'보다 부드러운 울림이에요.", "words": [["casual", "평상복의"], ["pleasure", "기쁨"]]}, {"id": "dg", "cat": "자음", "sym": "[dʒ]", "ko": "'지/쥐' (유성)", "tip": "[tʃ]와 같은 자리에서 성대를 울리며 힘 있게 '쥐/지' 해요.", "coach": "[ch]와 같은 위치에서 성대를 울려 힘 있게 '쥐/지' 해 보세요.", "words": [["jam", "잼"], ["joy", "기쁨"]]}, {"id": "m", "cat": "자음", "sym": "[m]", "ko": "'음/므' (콧소리)", "tip": "두 입술을 꼭 다물고 코로 울림을 내보내요.", "coach": "두 입술을 꼭 다문 채 코로 '음~' 울려 보세요. 코를 막으면 소리가 안 나야 맞아요.", "words": [["milk", "우유"], ["make", "만들다"]]}, {"id": "n", "cat": "자음", "sym": "[n]", "ko": "'은/느' (콧소리)", "tip": "혀끝을 윗니 뒤 잇몸에 붙인 채 코로 소리를 내보내요.", "coach": "입술은 열고 혀끝을 윗니 뒤 잇몸에 딱 붙인 채 코로 '은~' 울려 보세요.", "words": [["no", "아니오"], ["knock", "두드리다"]]}, {"id": "ng", "cat": "자음", "sym": "[ŋ]", "ko": "'응' 받침 (콧소리)", "tip": "혀 뒷부분을 들어 목구멍 쪽을 막고 코로 '응~' 울려요.", "coach": "혀끝을 아랫니 쪽에 두고 혀 뒤쪽으로 목구멍을 막으며 코로 '응~' 울리세요.", "words": [["sing", "노래하다"], ["bring", "가져오다"]]}, {"id": "r", "cat": "자음", "sym": "[r]", "ko": "혀 만 '르'", "tip": "혀끝을 입천장에 닿지 않게 안쪽으로 말며 '우르~' 하듯 내요.", "coach": "혀끝이 입천장 어디에도 닿지 않게 안쪽으로 둥글게 말면서 '우르~' 해 보세요!", "words": [["read", "읽다"], ["red", "빨간"]]}, {"id": "l", "cat": "자음", "sym": "[l]", "ko": "'을/르' (혀 붙이기)", "tip": "혀끝을 윗니 뒤 잇몸에 꼭 붙이고 양옆으로 소리를 흘려요.", "coach": "혀끝을 윗니 바로 뒤 잇몸에 꼭 붙이고 양옆으로 소리를 흘리세요. [r]과 반대예요!", "words": [["live", "살다"], ["lady", "숙녀"]]}, {"id": "w", "cat": "자음", "sym": "[w]", "ko": "'우+모음'", "tip": "입술을 둥글게 오므렸다가 다음 모음으로 빠르게 펴며 소리 내요.", "coach": "입술을 휘파람 불듯 작게 오므렸다가 다음 모음으로 빠르게 열어 보세요.", "words": [["window", "창문"], ["work", "일하다"]]}, {"id": "j", "cat": "자음", "sym": "[j]", "ko": "'이+모음'", "tip": "영어 [j]는 우리말 'ㅈ'이 아니라 '야·여·요·유' 앞의 '이' 반모음이에요.", "coach": "한국어 'ㅈ'이 아니에요! '이'를 아주 짧게 낸 뒤 바로 다음 모음(예/야/유)으로 미끄러지세요.", "words": [["yes", "네"], ["yellow", "노란"]]}];
 const MINIMAL_PAIRS = [{"id": "mp01", "cat": "모음", "s1": "[i]", "s2": "[iː]", "w1": "sit", "k1": "앉다", "w2": "seat", "k2": "좌석"}, {"id": "mp02", "cat": "모음", "s1": "[i]", "s2": "[iː]", "w1": "ship", "k1": "배", "w2": "sheep", "k2": "양"}, {"id": "mp03", "cat": "모음", "s1": "[i]", "s2": "[iː]", "w1": "fit", "k1": "맞다", "w2": "feet", "k2": "발들"}, {"id": "mp04", "cat": "모음", "s1": "[e]", "s2": "[æ]", "w1": "bed", "k1": "침대", "w2": "bad", "k2": "나쁜"}, {"id": "mp05", "cat": "모음", "s1": "[e]", "s2": "[æ]", "w1": "men", "k1": "남자들", "w2": "man", "k2": "남자"}, {"id": "mp06", "cat": "모음", "s1": "[e]", "s2": "[æ]", "w1": "pen", "k1": "펜", "w2": "pan", "k2": "프라이팬"}, {"id": "mp07", "cat": "모음", "s1": "[æ]", "s2": "[ʌ]", "w1": "cat", "k1": "고양이", "w2": "cut", "k2": "자르다"}, {"id": "mp08", "cat": "모음", "s1": "[æ]", "s2": "[ʌ]", "w1": "hat", "k1": "모자", "w2": "hut", "k2": "오두막"}, {"id": "mp09", "cat": "모음", "s1": "[u]", "s2": "[uː]", "w1": "full", "k1": "가득 찬", "w2": "fool", "k2": "바보"}, {"id": "mp10", "cat": "모음", "s1": "[u]", "s2": "[uː]", "w1": "pull", "k1": "당기다", "w2": "pool", "k2": "수영장"}, {"id": "mp11", "cat": "모음", "s1": "[ɑ]", "s2": "[ɔː]", "w1": "shot", "k1": "총소리/슛", "w2": "short", "k2": "짧은"}, {"id": "mp12", "cat": "모음", "s1": "[ɑ]", "s2": "[ʌ]", "w1": "lock", "k1": "자물쇠", "w2": "luck", "k2": "행운"}, {"id": "mp13", "cat": "자음", "s1": "[l]", "s2": "[r]", "w1": "light", "k1": "빛", "w2": "right", "k2": "오른쪽"}, {"id": "mp14", "cat": "자음", "s1": "[l]", "s2": "[r]", "w1": "long", "k1": "긴", "w2": "wrong", "k2": "틀린"}, {"id": "mp15", "cat": "자음", "s1": "[l]", "s2": "[r]", "w1": "glass", "k1": "유리컵", "w2": "grass", "k2": "풀"}, {"id": "mp16", "cat": "자음", "s1": "[f]", "s2": "[p]", "w1": "fan", "k1": "선풍기", "w2": "pan", "k2": "프라이팬"}, {"id": "mp17", "cat": "자음", "s1": "[f]", "s2": "[p]", "w1": "fast", "k1": "빠른", "w2": "past", "k2": "과거"}, {"id": "mp18", "cat": "자음", "s1": "[f]", "s2": "[v]", "w1": "fan", "k1": "선풍기", "w2": "van", "k2": "승합차"}, {"id": "mp19", "cat": "자음", "s1": "[b]", "s2": "[v]", "w1": "best", "k1": "최고의", "w2": "vest", "k2": "조끼"}, {"id": "mp20", "cat": "자음", "s1": "[b]", "s2": "[v]", "w1": "boat", "k1": "배", "w2": "vote", "k2": "투표하다"}, {"id": "mp21", "cat": "자음", "s1": "[θ]", "s2": "[s]", "w1": "think", "k1": "생각하다", "w2": "sink", "k2": "가라앉다"}, {"id": "mp22", "cat": "자음", "s1": "[θ]", "s2": "[s]", "w1": "mouth", "k1": "입", "w2": "mouse", "k2": "생쥐"}, {"id": "mp23", "cat": "자음", "s1": "[ð]", "s2": "[d]", "w1": "they", "k1": "그들", "w2": "day", "k2": "날"}, {"id": "mp24", "cat": "자음", "s1": "[s]", "s2": "[ʃ]", "w1": "see", "k1": "보다", "w2": "she", "k2": "그녀"}];
-const BUILD_DRILLS = [{"w": "sit", "sp": "minimal_pairs", "ko": "앉다", "cat": "모음 대결", "tokens": ["[s]", "[i]", "[t]"], "dist": ["[iː]", "[e]", "[d]"], "hint": "짧은 소리! 입 힘을 빼고 아주 짧게 '싯' 끊어요."}, {"w": "seat", "sp": "minimal_pairs", "ko": "좌석", "cat": "모음 대결", "tokens": ["[s]", "[iː]", "[t]"], "dist": ["[i]", "[e]", "[ʃ]"], "hint": "긴 소리! 입꼬리를 옆으로 당겨 '시~트' 두 박자 끌어요."}, {"w": "ship", "sp": "minimal_pairs", "ko": "배", "cat": "모음 대결", "tokens": ["[ʃ]", "[i]", "[p]"], "dist": ["[iː]", "[s]", "[b]"], "hint": "조용히 '쉬~' + 짧고 가벼운 '이'!"}, {"w": "sheep", "sp": "minimal_pairs", "ko": "양", "cat": "모음 대결", "tokens": ["[ʃ]", "[iː]", "[p]"], "dist": ["[i]", "[s]", "[f]"], "hint": "'쉬~' + 입꼬리 당긴 긴 '이~'!"}, {"w": "bed", "sp": "minimal_pairs", "ko": "침대", "cat": "모음 대결", "tokens": ["[b]", "[e]", "[d]"], "dist": ["[æ]", "[p]", "[t]"], "hint": "입을 적당히만 열고 깔끔하게 '베드'!"}, {"w": "bad", "sp": "minimal_pairs", "ko": "나쁜", "cat": "모음 대결", "tokens": ["[b]", "[æ]", "[d]"], "dist": ["[e]", "[ʌ]", "[p]"], "hint": "턱을 쭉 내리고 입을 크게 벌린 '배애드'!"}, {"w": "men", "sp": "minimal_pairs", "ko": "남자들", "cat": "모음 대결", "tokens": ["[m]", "[e]", "[n]"], "dist": ["[æ]", "[ŋ]", "[ʌ]"], "hint": "여럿(men)은 입을 덜 벌리는 짧은 '에'!"}, {"w": "man", "sp": "minimal_pairs", "ko": "남자", "cat": "모음 대결", "tokens": ["[m]", "[æ]", "[n]"], "dist": ["[e]", "[ɑ]", "[ŋ]"], "hint": "한 명(man)은 턱을 크게 내리는 '애'!"}, {"w": "cat", "sp": "minimal_pairs", "ko": "고양이", "cat": "모음 대결", "tokens": ["[k]", "[æ]", "[t]"], "dist": ["[ʌ]", "[e]", "[g]"], "hint": "입을 양옆+아래로 활짝 벌리는 '캣'!"}, {"w": "cut", "sp": "minimal_pairs", "ko": "자르다", "cat": "모음 대결", "tokens": ["[k]", "[ʌ]", "[t]"], "dist": ["[æ]", "[ɑ]", "[d]"], "hint": "입을 작게 열고 가운데서 짧게 끊는 '컷'!"}, {"w": "full", "sp": "minimal_pairs", "ko": "가득 찬", "cat": "모음 대결", "tokens": ["[f]", "[u]", "[l]"], "dist": ["[uː]", "[p]", "[r]"], "hint": "윗니+아랫입술 [f] + 힘 뺀 짧은 '우'!"}, {"w": "fool", "sp": "minimal_pairs", "ko": "바보", "cat": "모음 대결", "tokens": ["[f]", "[uː]", "[l]"], "dist": ["[u]", "[p]", "[r]"], "hint": "입술을 앞으로 쭉 내밀어 긴 '우~'!"}, {"w": "lock", "sp": "minimal_pairs", "ko": "자물쇠", "cat": "모음 대결", "tokens": ["[l]", "[ɑ]", "[k]"], "dist": ["[ʌ]", "[r]", "[g]"], "hint": "혀끝을 윗니 뒤에 붙이는 [l] + 크게 연 '아'!"}, {"w": "luck", "sp": "minimal_pairs", "ko": "행운", "cat": "모음 대결", "tokens": ["[l]", "[ʌ]", "[k]"], "dist": ["[ɑ]", "[r]", "[g]"], "hint": "짧고 가볍게 끊어 내는 가운데 소리 '어'!"}, {"w": "big", "sp": "ipa_words", "ko": "큰", "cat": "입문", "tokens": ["[b]", "[i]", "[g]"], "dist": ["[p]", "[iː]", "[k]"], "hint": "목이 울리는 유성음 [b], [g] + 짧은 '이'."}, {"w": "dog", "sp": "ipa_words", "ko": "개", "cat": "입문", "tokens": ["[d]", "[ɑ]", "[g]"], "dist": ["[t]", "[ɔː]", "[k]"], "hint": "입을 세로로 시원하게 벌리는 '아' 소리!"}, {"w": "book", "sp": "ipa_words", "ko": "책", "cat": "입문", "tokens": ["[b]", "[u]", "[k]"], "dist": ["[uː]", "[g]", "[p]"], "hint": "길게 '부욱' 아니고 짧게 힘 뺀 '북'!"}, {"w": "moon", "sp": "ipa_words", "ko": "달", "cat": "입문", "tokens": ["[m]", "[uː]", "[n]"], "dist": ["[u]", "[ŋ]", "[ɑ]"], "hint": "입술을 동그랗게 내밀어 길게 '무~운'!"}, {"w": "need", "sp": "ipa_words", "ko": "필요하다", "cat": "입문", "tokens": ["[n]", "[iː]", "[d]"], "dist": ["[i]", "[t]", "[m]"], "hint": "입꼬리 당겨서 길게 '니~드'!"}, {"w": "food", "sp": "ipa_words", "ko": "음식", "cat": "입문", "tokens": ["[f]", "[uː]", "[d]"], "dist": ["[u]", "[p]", "[t]"], "hint": "윗니+아랫입술 [f] + 긴 '우~'!"}, {"w": "not", "sp": "ipa_words", "ko": "아닌", "cat": "입문", "tokens": ["[n]", "[ɑ]", "[t]"], "dist": ["[ɔː]", "[ʌ]", "[d]"], "hint": "입을 세로로 크게 열고 '낫'!"}, {"w": "think", "sp": "minimal_pairs", "ko": "생각하다", "cat": "자음·이중모음", "tokens": ["[θ]", "[i]", "[ŋ]", "[k]"], "dist": ["[s]", "[ð]", "[n]"], "hint": "혀끝을 살짝 문 바람소리 [θ] + 콧소리 받침 [ŋ]!"}, {"w": "sing", "sp": "ipa_words", "ko": "노래하다", "cat": "자음·이중모음", "tokens": ["[s]", "[i]", "[ŋ]"], "dist": ["[n]", "[iː]", "[ʃ]"], "hint": "끝 소리가 [n]이 아니라 목구멍 콧소리 [ŋ]!"}, {"w": "short", "sp": "minimal_pairs", "ko": "짧은", "cat": "자음·이중모음", "tokens": ["[ʃ]", "[ɔː]", "[t]"], "dist": ["[s]", "[ɑ]", "[d]"], "hint": "'쉬~' 바람 + 둥글고 긴 '오~'!"}, {"w": "my", "sp": "ipa_words", "ko": "나의", "cat": "자음·이중모음", "tokens": ["[m]", "[ai]"], "dist": ["[ei]", "[au]", "[n]"], "hint": "'아'에서 '이'로 미끄러지는 이중모음!"}, {"w": "day", "sp": "ipa_words", "ko": "날", "cat": "자음·이중모음", "tokens": ["[d]", "[ei]"], "dist": ["[ai]", "[e]", "[ð]"], "hint": "'에'로 끝내지 말고 '이'로 살짝 올리기!"}, {"w": "boy", "sp": "ipa_words", "ko": "소년", "cat": "자음·이중모음", "tokens": ["[b]", "[ɔi]"], "dist": ["[ou]", "[ai]", "[p]"], "hint": "둥근 '오'에서 '이'로 미끄러져요!"}, {"w": "how", "sp": "ipa_words", "ko": "어떻게", "cat": "자음·이중모음", "tokens": ["[h]", "[au]"], "dist": ["[ou]", "[ai]", "[uː]"], "hint": "크게 '아' → 입술 오므리며 '우'!"}, {"w": "boat", "sp": "minimal_pairs", "ko": "배", "cat": "자음·이중모음", "tokens": ["[b]", "[ou]", "[t]"], "dist": ["[v]", "[ɔː]", "[p]"], "hint": "두 입술로 울리는 [b] + 끝을 오므리는 [ou]!"}, {"w": "vote", "sp": "minimal_pairs", "ko": "투표하다", "cat": "자음·이중모음", "tokens": ["[v]", "[ou]", "[t]"], "dist": ["[b]", "[f]", "[ɔː]"], "hint": "윗니+아랫입술 울림 [v] + 이중모음 [ou]!"}, {"w": "light", "sp": "minimal_pairs", "ko": "빛", "cat": "자음·이중모음", "tokens": ["[l]", "[ai]", "[t]"], "dist": ["[r]", "[ei]", "[d]"], "hint": "혀끝을 잇몸에 붙이는 [l] + [ai]!"}, {"w": "right", "sp": "minimal_pairs", "ko": "오른쪽", "cat": "자음·이중모음", "tokens": ["[r]", "[ai]", "[t]"], "dist": ["[l]", "[ei]", "[d]"], "hint": "혀끝을 닿지 않게 말아 올리는 [r] + [ai]!"}];
 const STT_API = "https://supervoca-api.jnsarah.workers.dev/stt";
 
 const LESSONS = [
-  { id:"L1", num:"LESSON 1", title:"단모음 8개", desc:"[i] [e] [ɑ] [ə] [æ] [ʌ] [u] [ɔ] — 배우기 · 2~3택 듣기 · AI 3회", cat:"단모음", prevCats:[] },
-  { id:"L2", num:"LESSON 2", title:"장모음 5개", desc:"L1 복습 → [ɑː] [əː] [iː] [uː] [ɔː] 배우기 · 단/장 비교 · AI 3회", cat:"장모음", prevCats:["단모음"] },
-  { id:"L3", num:"LESSON 3", title:"이중모음 8개", desc:"L1·2 복습 → [ai] [ei] [ɔi] [au] [ou] [iə] [uə] [eə]", cat:"이중모음", prevCats:["단모음","장모음"] },
-  { id:"L4", num:"LESSON 4", title:"자음 24개", desc:"이전 복습 → 핵심 자음 배우기 · 듣기 테스트 · AI 3회", cat:"자음", prevCats:["단모음","장모음","이중모음"] },
-  { id:"L5", num:"LESSON 5", title:"최종 응용 · 미니멀페어 & 조립", desc:"배운 전체 기호로 sit/seat 귀 테스트(🔁 반복) + 블록 조립", cat:"응용", prevCats:["단모음","장모음","이중모음","자음"] },
+  { id:"L1", num:"1", title:"단모음 8개", sub:"짧고 또렷한 소리", cat:"단모음", prev:[] },
+  { id:"L2", num:"2", title:"장모음 5개", sub:"길게 끄는 소리", cat:"장모음", prev:["단모음"] },
+  { id:"L3", num:"3", title:"이중모음 8개", sub:"이어지는 소리", cat:"이중모음", prev:["단모음","장모음"] },
+  { id:"L4", num:"4", title:"자음 24개", sub:"입술·혀·바람 소리", cat:"자음", prev:["단모음","장모음","이중모음"] },
+  { id:"L5", num:"★", title:"귀 트기 챌린지", sub:"sit / seat 비교 듣기", cat:"응용", prev:[] },
 ];
 
 const appEl = document.getElementById("app");
-const homeBtn = document.getElementById("homeBtn");
-
-// Format IPA symbol with airy, lighter brackets so [i] never looks crushed!
 function fmtSym(s){
   const m = String(s||"").match(/^\[(.*)\]$/);
-  if(!m) return s;
-  return `<span class="br l">[</span>${m[1]}<span class="br r">]</span>`;
+  return m ? `<span class="br l">[</span>${m[1]}<span class="br r">]</span>` : s;
 }
-function targetWordForRep(item, rep){
-  const ws = item.words;
-  return ws[rep % ws.length]; // [word, ko]
+function catItems(c){ return IPA_DATA.filter(x=>x.cat===c); }
+function getRep(id){ return Number(localStorage.getItem("sv_rep_"+id)||0); }
+function setRep(id,n){
+  localStorage.setItem("sv_rep_"+id,String(n));
+  if(n>=3){ localStorage.setItem("sv_pass_"+id,"1"); localStorage.removeItem("sv_rev_"+id); }
 }
+function isPass(id){ return localStorage.getItem("sv_pass_"+id)==="1"; }
+function isRev(id){ return localStorage.getItem("sv_rev_"+id)==="1"; }
+function addRev(id){ localStorage.setItem("sv_rev_"+id,"1"); }
 
-// Persistence
-function getRep(id){ return Number(localStorage.getItem("ipa_l_rep_"+id)||0); }
-function setRep(id, n){ localStorage.setItem("ipa_l_rep_"+id, String(n)); if(n>=3){ localStorage.setItem("ipa_l_pass_"+id,"1"); localStorage.removeItem("ipa_l_rev_"+id); } }
-function isPassed(id){ return localStorage.getItem("ipa_l_pass_"+id)==="1"; }
-function isRev(id){ return localStorage.getItem("ipa_l_rev_"+id)==="1"; }
-function addRev(id){ localStorage.setItem("ipa_l_rev_"+id,"1"); }
-function catItems(cat){ return IPA_DATA.filter(x=>x.cat===cat); }
-function lessonPassedCount(l){
-  if(l.id==="L5") return Number(localStorage.getItem("ipa_l5_done")||0);
-  return catItems(l.cat).filter(x=>isPassed(x.id)).length;
-}
-function lessonTotal(l){ return l.id==="L5" ? 1 : catItems(l.cat).length; }
-
-// Audio Engine (_v2.mp3)
-const audioObjs = {};
-const FILES = { ipa_words:"audio/ipa_words_v2.mp3", minimal_pairs:"audio/minimal_pairs_v2.mp3", phonemes:"audio/phonemes_v1.mp3" };
-let stopTimer=null, loopTimer=null, chainTimer=null, token=0;
-function getAudio(n){ if(!audioObjs[n]){ const a=new Audio(); a.preload="auto"; a.src=FILES[n]; audioObjs[n]=a; } return audioObjs[n]; }
+// Audio (_v2 + phonemes_v1)
+const audios = {};
+const FILES = {
+  phonemes:"audio/phonemes_v1.mp3",
+  ipa_words:"audio/ipa_words_v2.mp3",
+  minimal_pairs:"audio/minimal_pairs_v2.mp3",
+};
+let stopT=null, tok=0;
 function stopAudio(){
-  token++; if(stopTimer){clearInterval(stopTimer);stopTimer=null;} if(loopTimer){clearTimeout(loopTimer);loopTimer=null;} if(chainTimer){clearTimeout(chainTimer);chainTimer=null;}
-  Object.values(audioObjs).forEach(a=>{try{a.pause();}catch{}});
-  state.mpLoop = false;
+  tok++; if(stopT){clearInterval(stopT);stopT=null;}
+  Object.values(audios).forEach(a=>{try{a.pause();}catch{}});
 }
-function playWord(sprite, key, rate=1.0, cb=null){
-  const seg = SPRITES[sprite] && SPRITES[sprite][key]; if(!seg){ if(cb)cb(); return; }
-  const [st,en]=seg; const my=++token;
-  if(stopTimer){clearInterval(stopTimer);stopTimer=null;}
-  Object.values(audioObjs).forEach(a=>{try{a.pause();}catch{}});
-  const a=getAudio(sprite); a.playbackRate=rate;
+function play(sp, key, rate=1.0, cb=null){
+  const seg = SPRITES[sp] && SPRITES[sp][key]; if(!seg){ if(cb)cb(); return; }
+  const [st,en] = seg; const my = ++tok;
+  if(stopT){clearInterval(stopT);stopT=null;}
+  Object.values(audios).forEach(a=>{try{a.pause();}catch{}});
+  if(!audios[sp]){ const a=new Audio(); a.preload="auto"; a.src=FILES[sp]; audios[sp]=a; }
+  const a = audios[sp]; a.playbackRate = rate;
   const go=()=>{
-    if(my!==token)return;
-    try{a.currentTime=st;}catch{}
+    if(my!==tok)return; try{a.currentTime=st;}catch{}
     const p=a.play(); if(p&&p.catch)p.catch(()=>{});
-    stopTimer=setInterval(()=>{
-      if(my!==token){clearInterval(stopTimer);stopTimer=null;return;}
-      if(a.currentTime>=en-0.015||a.ended){clearInterval(stopTimer);stopTimer=null;try{a.pause();}catch{}if(cb)cb();}
+    stopT=setInterval(()=>{
+      if(my!==tok){clearInterval(stopT);stopT=null;return;}
+      if(a.currentTime>=en-0.015||a.ended){clearInterval(stopT);stopT=null;try{a.pause();}catch{}if(cb)cb();}
     },35);
   };
   if(a.readyState>=1)go(); else{a.addEventListener("loadedmetadata",go,{once:true});try{a.load();}catch{}}
 }
 
-// Mic (Cloudflare Workers AI Whisper — STRICT AI-ONLY PASSING)
-let mr=null, stream=null, recTimer=null;
+// Mic
+let mr=null, stream=null, recT=null;
 function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z\s]/g," ").replace(/\s+/g," ").trim(); }
 function lev(a,b){
   const m=a.length,n=b.length; if(!m)return n; if(!n)return m;
@@ -256,447 +245,313 @@ function pickMime(){
   for(const t of ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"]){try{if(MediaRecorder.isTypeSupported(t))return t;}catch{}}
   return"";
 }
-function cleanMic(){ if(recTimer){clearTimeout(recTimer);recTimer=null;} if(stream){try{stream.getTracks().forEach(t=>t.stop());}catch{}stream=null;} mr=null; }
+function cleanMic(){ if(recT){clearTimeout(recT);recT=null;} if(stream){try{stream.getTracks().forEach(t=>t.stop());}catch{}stream=null;} mr=null; }
 
-async function runMic(item){
-  if(state.recording && mr && mr.state==="recording"){ try{mr.stop();}catch{} return; }
+const state = {
+  view:"home", // home | player | chart | done
+  lesson:null,
+  queue:[], // array of cards: { kind: "learn"|"quiz"|"speak"|"mp", item, ... }
+  qIdx:0,
+  picked:null,
+  rec:false,
+  fb:null,
+  fails:0,
+  stepPassed:false,
+};
+
+function buildQueue(lesson){
+  const q = [];
+  if(lesson.id==="L5"){
+    const pairs = [...MINIMAL_PAIRS].sort(()=>Math.random()-0.5).slice(0,12);
+    pairs.forEach(p=>{
+      const side = Math.random()<0.5?1:2;
+      q.push({ kind:"mp", pair:p, side, word:side===1?p.w1:p.w2 });
+    });
+    return q;
+  }
+  // Auto prepend unpassed review items from PREVIOUS lessons!
+  const revs = IPA_DATA.filter(x=>lesson.prev.includes(x.cat) && isRev(x.id) && !isPass(x.id));
+  revs.forEach(item=> q.push({ kind:"speak", item, isRev:true }));
+
+  const items = catItems(lesson.cat);
+  const allowed = IPA_DATA.filter(x=>x.cat===lesson.cat || lesson.prev.includes(x.cat));
+
+  // ONE SuperVoca set per symbol: Learn -> Listen Quiz -> AI Speak 3x!
+  items.forEach(item=>{
+    q.push({ kind:"learn", item });
+    let others = items.filter(x=>x.id!==item.id);
+    if(others.length<2) others = allowed.filter(x=>x.id!==item.id);
+    const opts = [item, ...others.sort(()=>Math.random()-0.5).slice(0,2)].sort(()=>Math.random()-0.5);
+    q.push({ kind:"quiz", item, opts, word:item.words[0][0] });
+    q.push({ kind:"speak", item, isRev:false });
+  });
+  return q;
+}
+
+function startLesson(id){
   stopAudio();
+  const l = LESSONS.find(x=>x.id===id);
+  state.lesson = l;
+  state.queue = buildQueue(l);
+  state.qIdx = 0; state.picked=null; state.fb=null; state.fails=0; state.stepPassed=false;
+  state.view = "player";
+  render();
+  autoPlayCurrent();
+}
+
+function startReviewOnly(){
+  stopAudio();
+  const revs = IPA_DATA.filter(x=>isRev(x.id)&&!isPass(x.id));
+  if(!revs.length) return;
+  state.lesson = { id:"REV", title:"복습 코너", num:"!" };
+  state.queue = revs.map(item=>({ kind:"speak", item, isRev:true }));
+  state.qIdx=0; state.picked=null; state.fb=null; state.fails=0; state.stepPassed=false;
+  state.view="player"; render(); autoPlayCurrent();
+}
+
+function autoPlayCurrent(){
+  const card = state.queue[state.qIdx]; if(!card) return;
+  setTimeout(()=>{
+    if(state.view!=="player" || state.queue[state.qIdx]!==card) return;
+    if(card.kind==="learn") play("phonemes", card.item.id, 1.0);
+    else if(card.kind==="quiz") play("ipa_words", card.word, 1.0);
+    else if(card.kind==="mp") play("minimal_pairs", card.word, 1.0);
+  }, 160);
+}
+
+function goNext(){
+  stopAudio();
+  if(state.qIdx + 1 >= state.queue.length){
+    if(state.lesson && state.lesson.id==="L5") localStorage.setItem("sv_l5_done","1");
+    state.view="done"; render(); return;
+  }
+  state.qIdx++; state.picked=null; state.fb=null; state.fails=0; state.stepPassed=false;
+  render(); autoPlayCurrent();
+}
+
+async function runSpeak(card){
+  if(state.rec && mr && mr.state==="recording"){ try{mr.stop();}catch{} return; }
+  stopAudio();
+  const item = card.item;
+  const rep = getRep(item.id);
+  const tw = item.words[rep % item.words.length];
   if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    state.micFb={cls:"bad",msg:"이 브라우저에서는 마이크 녹음이 지원되지 않아요. 사파리/크롬으로 열어 주세요."}; render(); return;
+    state.fb={c:"bad",t:"사파리/크롬에서 열어 주세요!"}; render(); return;
   }
   try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
-  catch{ state.micFb={cls:"bad",msg:"마이크 권한이 필요해요. 브라우저 설정에서 마이크를 허용해 주세요."}; render(); return; }
+  catch{ state.fb={c:"bad",t:"마이크 권한을 허용해 주세요."}; render(); return; }
   const mime = pickMime();
   try{ mr = mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream); } catch{ mr=new MediaRecorder(stream); }
   const chunks=[]; mr.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};
-  const tw = targetWordForRep(item, getRep(item.id));
-  state.recording=true; state.micFb={cls:"wait",msg:`<b>${tw[0]}</b> (${tw[1]}) 라고 또렷하게 말하세요!`}; render();
+  state.rec=true; state.fb={c:"wait",t:`'${tw[0]}' 라고 말해요!`}; render();
   mr.onstop = async ()=>{
     const type=mr.mimeType||mime||"audio/mp4";
     const ext=type.includes("webm")?"webm":(type.includes("ogg")?"ogg":"m4a");
-    cleanMic(); state.recording=false;
+    cleanMic(); state.rec=false;
     const blob=new Blob(chunks,{type});
-    if(blob.size<400){ state.micFb={cls:"bad",msg:"소리가 너무 작았어요. 가까이에서 다시 말해 보세요!"}; render(); return; }
-    state.micFb={cls:"wait",msg:"AI가 발음을 듣고 채점 중… ⏳"}; render();
+    if(blob.size<400){ state.fb={c:"bad",t:"조금 더 크게 말해 볼까요?"}; render(); return; }
+    state.fb={c:"wait",t:"AI가 듣고 있어요…"}; render();
     try{
-      const fd=new FormData(); fd.append("file",blob,`l.${ext}`);
+      const fd=new FormData(); fd.append("file",blob,`a.${ext}`);
       const res=await fetch(STT_API,{method:"POST",body:fd});
-      if(!res.ok) throw new Error("HTTP "+res.status);
+      if(!res.ok) throw new Error("HTTP");
       const data=await res.json();
-      const heardRaw=(data&&data.text)||"";
-      const tokens=norm(heardRaw).split(" ").filter(Boolean);
+      const heard=(data&&data.text)||"";
+      const tokens=norm(heard).split(" ").filter(Boolean);
       const tNorm=norm(tw[0]);
       const ok=tokens.some(tk=>tk===tNorm||(tNorm.length>=5&&lev(tk,tNorm)<=1));
       if(ok){
-        const nr=Math.min(3, getRep(item.id)+1);
-        setRep(item.id, nr); state.failCount=0;
-        const nextTw = targetWordForRep(item, nr);
-        state.micFb={cls:"ok",msg: nr>=3 ? `정확해요! 🎉 들린 말: <b>${heardRaw}</b> — <b>AI 3/3 통과!</b>` : `좋아요! 들린 말: <b>${heardRaw}</b> (${nr}/3 성공) → 다음은 <b>'${nextTw[0]}'</b>!`};
-      } else {
-        state.failCount=(state.failCount||0)+1;
-        let extra="";
-        if(state.failCount>=3){
-          addRev(item.id);
-          extra="<br>📌 <b>3번 도전해서 아직 안 잡혔어요!</b> 자동으로 <b>복습 코너</b>에 넣어 두었어요. 다음 레슨에서도 먼저 복습하고 갈 수 있어요.";
+        const nr = Math.min(3, getRep(item.id)+1);
+        setRep(item.id, nr); state.fails=0;
+        if(nr>=3){
+          state.stepPassed=true;
+          state.fb={c:"ok",t:`정확해요! 🎉 3번 다 통과!`};
         } else {
-          extra=`<br><span style="font-size:12.5px;opacity:.85">(연속 ${state.failCount}/3회 도전 — 3회째에도 안 맞으면 복습 코너로 이동해요)</span>`;
+          const nextTw = item.words[nr % item.words.length];
+          state.fb={c:"ok",t:`좋아요! (${nr}/3) 이번엔 '${nextTw[0]}'`};
         }
-        state.micFb={cls:"bad",msg:`아쉬워요! 들린 말: <b>${heardRaw||"(인식 없음)"}</b><br><b>교정 팁:</b> ${item.coach}${extra}`};
+      } else {
+        state.fails++;
+        if(state.fails>=3){
+          addRev(item.id); state.stepPassed=true;
+          state.fb={c:"amber",t:`복습 코너에 담아 뒀어요! 들린 말: ${heard||"(조용함)"}`};
+        } else {
+          state.fb={c:"bad",t:`다시 해 볼까요? (${state.fails}/3) · 팁: ${item.coach}`};
+        }
       }
-    }catch{ state.micFb={cls:"bad",msg:"음성인식 서버 연결이 잠시 불안정해요. 잠깐 뒤 다시 눌러 주세요."}; }
+    }catch{ state.fb={c:"bad",t:"연결이 잠시 흔들렸어요. 다시 눌러 주세요."}; }
     render();
   };
   mr.start();
-  recTimer=setTimeout(()=>{if(mr&&mr.state==="recording")try{mr.stop();}catch{}},3200);
-}
-
-// State
-const state = {
-  lessonId: null, // null = Home list
-  step: "learn", // review | learn | listen | speak | mp | build
-  idx: 0,
-  revList: [],
-  quizQ: null,
-  quizAns: null,
-  recording: false,
-  micFb: null,
-  failCount: 0,
-  mpQ: null,
-  mpAns: null,
-  mpLoop: false,
-  mpRate: 1.0,
-  bIdx: 0,
-  bPicked: [],
-  bHint: 0,
-  bChecked: null,
-  bBank: [],
-};
-
-homeBtn.addEventListener("click", ()=>{ stopAudio(); state.lessonId=null; render(); });
-
-function openLesson(id){
-  stopAudio();
-  const l = LESSONS.find(x=>x.id===id);
-  state.lessonId = id;
-  state.idx = 0; state.micFb = null; state.failCount = 0; state.quizQ = null; state.quizAns = null;
-  // Auto-detect unpassed/review items from PREVIOUS lessons only!
-  const prevItems = IPA_DATA.filter(x=>l.prevCats.includes(x.cat) && (!isPassed(x.id) && isRev(x.id)));
-  state.revList = prevItems;
-  if(l.id==="L5"){ state.step="mp"; loadMpQ(); }
-  else if(prevItems.length){ state.step="review"; }
-  else { state.step="learn"; }
-  render();
-}
-
-function makeListenQ(lesson){
-  // CRITICAL: ONLY pick from symbols learned UP TO this lesson!
-  const current = catItems(lesson.cat);
-  const allowedPool = IPA_DATA.filter(x=>x.cat===lesson.cat || lesson.prevCats.includes(x.cat));
-  const target = current[state.idx % current.length];
-  // 2 distractors from CURRENT lesson first (fallback to allowedPool if needed)
-  let others = current.filter(x=>x.id!==target.id);
-  if(others.length<2) others = allowedPool.filter(x=>x.id!==target.id);
-  others = others.sort(()=>Math.random()-0.5).slice(0,2);
-  const opts = [target, ...others].sort(()=>Math.random()-0.5);
-  state.quizQ = { target, opts, word: target.words[0][0] };
-  state.quizAns = null;
-}
-
-function loadMpQ(){
-  const p = MINIMAL_PAIRS[Math.floor(Math.random()*MINIMAL_PAIRS.length)];
-  const side = Math.random()<0.5?1:2;
-  state.mpQ = { pair:p, side, word: side===1?p.w1:p.w2 };
-  state.mpAns = null;
-}
-function loadBuildQ(idx){
-  state.bIdx = ((idx%BUILD_DRILLS.length)+BUILD_DRILLS.length)%BUILD_DRILLS.length;
-  const d = BUILD_DRILLS[state.bIdx];
-  state.bPicked=[]; state.bHint=0; state.bChecked=null;
-  state.bBank = Array.from(new Set([...d.tokens, ...d.dist])).sort(()=>Math.random()-0.5);
-}
-
-function renderHome(){
-  homeBtn.style.display="none";
-  const allRev = IPA_DATA.filter(x=>isRev(x.id) && !isPassed(x.id));
-  const allPass = IPA_DATA.filter(x=>isPassed(x.id)).length;
-  let html = `<div class="home-actions">
-    <button class="home-action ${allRev.length?"rev":""}" id="openRevBtn">
-      <div><div class="ha-title">📌 복습 코너</div><div class="ha-sub">3번 틀린 기호 모음</div></div>
-      <span class="ha-cnt ${allRev.length?"":"zero"}">${allRev.length}</span>
-    </button>
-    <button class="home-action" id="openChartBtn">
-      <div><div class="ha-title">📋 전체 발음기호 표</div><div class="ha-sub">45개 한눈에 보기</div></div>
-      <span class="ha-cnt zero">${allPass}/45</span>
-    </button>
-  </div>
-  <div class="lesson-list">`;
-  LESSONS.forEach(l=>{
-    const done = lessonPassedCount(l), tot = lessonTotal(l), ok = done>=tot && tot>0;
-    const revWaiting = IPA_DATA.filter(x=>l.prevCats.includes(x.cat) && isRev(x.id) && !isPassed(x.id)).length;
-    html += `<button class="lesson-card ${ok?"done":""}" data-open="${l.id}">
-      <div>
-        <div class="lnum">${l.num}${revWaiting?` · 복습 ${revWaiting}개 대기`:""}</div>
-        <div class="ltitle">${l.title}</div>
-        <div class="ldesc">${l.desc}</div>
-      </div>
-      <div class="lprog ${ok?"done":""}">${l.id==="L5" ? (ok?"완료":"응용") : `${done}/${tot}`}</div>
-    </button>`;
-  });
-  html += `</div>`;
-  appEl.innerHTML = html;
-  document.getElementById("openRevBtn").onclick=()=>{ stopAudio(); state.lessonId="REVIEW"; state.idx=0; state.micFb=null; state.failCount=0; render(); };
-  document.getElementById("openChartBtn").onclick=()=>{ stopAudio(); state.lessonId="CHART"; render(); };
-  appEl.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openLesson(b.dataset.open)));
-}
-
-function renderChart(){
-  homeBtn.style.display="inline-flex";
-  const cats = ["단모음","장모음","이중모음","자음"];
-  let html = `<div style="font-size:13px;color:var(--quiet);margin-bottom:12px">칸을 누르면 바로 예시 단어 소리가 나요! · 초록: AI 통과 · 빨강: 복습 중</div>`;
-  cats.forEach(cat=>{
-    const list = catItems(cat);
-    html += `<div class="chart-sec"><div class="chart-head">${cat} (${list.length}개)</div><div class="chart-grid">`;
-    list.forEach(x=>{
-      const p=isPassed(x.id), r=isRev(x.id)&&!p;
-      html += `<button class="cell ${p?"pass":(r?"rev":"")}" data-ph="${x.id}">
-        <span class="cell-sym">${fmtSym(x.sym)}</span>
-        <span class="cell-ko">${x.ko}</span>
-        <span class="cell-w">${x.words[0][0]}</span>
-      </button>`;
-    });
-    html += `</div></div>`;
-  });
-  appEl.innerHTML = html;
-  appEl.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>playWord("phonemes",b.dataset.ph,1.0));
-}
-
-function renderReviewCorner(){
-  homeBtn.style.display="inline-flex";
-  const list = IPA_DATA.filter(x=>isRev(x.id) && !isPassed(x.id));
-  if(!list.length){
-    appEl.innerHTML = `<div class="stage-card">
-      <div class="ko-hero" style="margin:12px 0">복습 코너가 깨끗해요! 🎉</div>
-      <div class="tip-hero">3번 도전해서 안 잡힌 기호가 생기면 자동으로 이곳에 모여요.</div>
-      <button class="pill-btn primary" id="rvHome">레슨 목록으로</button>
-    </div>`;
-    document.getElementById("rvHome").onclick=()=>{ state.lessonId=null; render(); };
-    return;
-  }
-  const item = list[state.idx % list.length];
-  const rep = getRep(item.id);
-  appEl.innerHTML = `<div class="stage-card">
-    <div class="stage-meta">📌 복습 코너 · ${item.cat} (${(state.idx%list.length)+1}/${list.length})</div>
-    <button class="sym-hero" data-ph="${item.id}" aria-label="순수 발음 듣기">${fmtSym(item.sym)}</button>
-    <div class="sym-tap-hint">🔊 기호 눌러서 순수 발음 듣기</div>
-    <div class="ko-hero">${item.ko}</div>
-    <div class="tip-hero">${item.coach}</div>
-    <div class="say-target">지금 말할 단어: <b>${targetWordForRep(item, rep)[0]}</b> (${targetWordForRep(item, rep)[1]})</div>
-    <div class="words-row"><button class="pill-btn soft" data-w="${targetWordForRep(item, rep)[0]}">🔊 '${targetWordForRep(item, rep)[0]}' 듣기</button></div>
-    <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
-    <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":`🎙️ '${targetWordForRep(item, rep)[0]}' 말하기 (${rep}/3)`}</button>
-    <p class="sub" style="margin-top:10px">AI가 3번 맞다고 들어 주면 복습 코너에서 자동으로 졸업해요!</p>
-    ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
-    <div class="nav-row">
-      <button class="pill-btn" id="rvPrev">← 이전</button>
-      <button class="pill-btn primary" id="rvNext">다음 복습 →</button>
-    </div>
-  </div>`;
-  appEl.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>playWord("ipa_words",b.dataset.w,1.0));
-  appEl.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>playWord("phonemes",b.dataset.ph,1.0));
-  document.getElementById("micBtn").onclick=()=>runMic(item);
-  document.getElementById("rvPrev").onclick=()=>{ stopAudio(); state.idx=(state.idx-1+list.length)%list.length; state.micFb=null; state.failCount=0; render(); };
-  document.getElementById("rvNext").onclick=()=>{ stopAudio(); state.idx=(state.idx+1)%list.length; state.micFb=null; state.failCount=0; render(); };
-}
-
-function renderLesson(){
-  homeBtn.style.display="inline-flex";
-  const l = LESSONS.find(x=>x.id===state.lessonId);
-  let html = "";
-
-  if(l.id==="L5"){
-    html += `<div class="stepper">
-      <button class="step-pill ${state.step==="mp"?"active":""}" data-step="mp">1. 미니멀페어 귀 테스트</button>
-      <button class="step-pill ${state.step==="build"?"active":""}" data-step="build">2. 발음기호 조립</button>
-    </div>`;
-    if(state.step==="mp"){
-      if(!state.mpQ) loadMpQ();
-      const q=state.mpQ, p=q.pair, ans=String(q.side);
-      html += `<div class="stage-card">
-        <div class="stage-meta">배운 전체 기호 · ${p.cat} (${p.s1} vs ${p.s2})</div>
-        <div class="ko-hero" style="margin:10px 0 14px">소리를 듣고 맞는 카드를 누르세요!</div>
-        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px">
-          <button class="pill-btn primary" id="mpPlay">🔊 한 번 듣기</button>
-          <button class="pill-btn ${state.mpLoop?"repeating":""}" id="mpLoop">${state.mpLoop?"■ 반복 정지":"🔁 반복 듣기"}</button>
-          <button class="pill-btn ${state.mpRate===0.7?"accent":""}" id="mpSlow">0.7× 느리게</button>
-        </div>
-        <div class="choice-grid two">
-          ${[1,2].map(side=>{
-            const w=side===1?p.w1:p.w2, s=side===1?p.s1:p.s2, k=side===1?p.k1:p.k2;
-            let cls="choice-btn"; if(state.mpAns){ if(String(side)===ans)cls+=" correct"; else if(String(side)===state.mpAns)cls+=" wrong"; }
-            return `<button class="${cls}" data-mpans="${side}" ${state.mpAns?"disabled":""}>
-              <span class="choice-sym" style="font-size:24px">${w}</span><span class="choice-sub">${s} · ${k}</span>
-            </button>`;
-          }).join("")}
-        </div>
-        ${state.mpAns ? `<div class="fb ${state.mpAns===ans?"ok":"bad"}">${state.mpAns===ans?"정답! 귀가 아주 좋아요 🎉":`아쉬워요! 들린 단어는 <b>${q.word}</b>였어요.`}
-          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-            <button class="pill-btn" id="mpBoth">둘 다 비교 (${p.w1} → ${p.w2})</button>
-            <button class="pill-btn primary" id="mpNext">다음 문제 →</button>
-          </div></div>`:""}
-      </div>`;
-    } else {
-      if(!state.bBank.length) loadBuildQ(state.bIdx);
-      const d=BUILD_DRILLS[state.bIdx]; const revIdx=d.tokens.length>=3?1:0;
-      html += `<div class="stage-card">
-        <div class="stage-meta">블록 조립 응용 (${state.bIdx+1}/${BUILD_DRILLS.length})</div>
-        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0">
-          <button class="pill-btn primary" id="bPlay">🔊 듣기</button>
-          <button class="pill-btn" id="bSlow">0.7× 느리게</button>
-          <button class="pill-btn ${state.bHint>0?"accent":""}" id="bHintBtn">💡 힌트 ${state.bHint}/2</button>
-        </div>
-        <div class="slots">
-          ${d.tokens.map((t,i)=>{
-            const v=state.bPicked[i]; let cls="slot", show="?";
-            if(v){ show=v; cls+=" filled"; if(state.bChecked==="ok")cls+=" ok"; else if(state.bChecked==="bad")cls+=(v===t?" ok":" bad"); }
-            else if(state.bHint>=2 && i===revIdx){ show=t; cls+=" hinted"; }
-            return `<button class="${cls}" data-slot="${i}">${show}</button>`;
-          }).join("")}
-        </div>
-        ${state.bHint>=1?`<div class="fb warn"><b>힌트:</b> '${d.ko}' — ${d.hint}${state.bHint>=2?`<br><b>2단계:</b> ${revIdx+1}번째 블록은 <b>${d.tokens[revIdx]}</b> (철자: <b>${d.w}</b>)`:""}</div>`:""}
-        <div class="bank">${state.bBank.map(s=>`<button class="blk" data-blk="${s}">${fmtSym(s)}</button>`).join("")}</div>
-        <div class="nav-row">
-          <button class="pill-btn" id="bUndo">← 지우기</button>
-          <button class="pill-btn primary" id="bCheck">${state.bChecked==="ok"?"다음 단어 →":"정답 확인"}</button>
-        </div>
-        ${state.bChecked==="ok"?`<div class="fb ok">완벽해요! <b>${d.w}</b> (${d.ko}) = ${d.tokens.join(" ")}</div>`:""}
-      </div>`;
-    }
-    appEl.innerHTML = html;
-    appEl.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{stopAudio();state.step=b.dataset.step;if(state.step==="build"&&!state.bBank.length)loadBuildQ(0);render();}));
-    if(state.step==="mp"){
-      const q=state.mpQ;
-      document.getElementById("mpPlay").onclick=()=>playWord("minimal_pairs",q.word,state.mpRate);
-      document.getElementById("mpSlow").onclick=()=>{state.mpRate=state.mpRate===0.7?1.0:0.7;render();};
-      document.getElementById("mpLoop").onclick=()=>{
-        if(state.mpLoop){stopAudio();render();return;}
-        stopAudio(); state.mpLoop=true; render();
-        const run=()=>{ if(!state.mpLoop||state.mpAns)return; playWord("minimal_pairs",q.word,state.mpRate,()=>{ if(state.mpLoop) loopTimer=setTimeout(run,1050); }); };
-        run();
-      };
-      appEl.querySelectorAll("[data-mpans]").forEach(b=>b.onclick=()=>{ stopAudio(); state.mpAns=b.dataset.mpans; localStorage.setItem("ipa_l5_done","1"); render(); });
-      const mb=document.getElementById("mpBoth"); if(mb)mb.onclick=()=>{ stopAudio(); playWord("minimal_pairs",q.pair.w1,0.95,()=>{chainTimer=setTimeout(()=>playWord("minimal_pairs",q.pair.w2,0.95),360);}); };
-      const mn=document.getElementById("mpNext"); if(mn)mn.onclick=()=>{ stopAudio(); loadMpQ(); render(); setTimeout(()=>playWord("minimal_pairs",state.mpQ.word,state.mpRate),150); };
-    } else {
-      const d=BUILD_DRILLS[state.bIdx];
-      document.getElementById("bPlay").onclick=()=>playWord(d.sp,d.w,1.0);
-      document.getElementById("bSlow").onclick=()=>playWord(d.sp,d.w,0.7);
-      document.getElementById("bHintBtn").onclick=()=>{state.bHint=Math.min(2,state.bHint+1);playWord(d.sp,d.w,0.85);render();};
-      appEl.querySelectorAll("[data-blk]").forEach(b=>b.onclick=()=>{if(state.bChecked==="ok")return;if(state.bPicked.length<d.tokens.length){state.bPicked.push(b.dataset.blk);state.bChecked=null;render();}});
-      appEl.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{if(state.bChecked==="ok")return;const i=Number(b.dataset.slot);if(i<state.bPicked.length){state.bPicked.splice(i,1);state.bChecked=null;render();}});
-      document.getElementById("bUndo").onclick=()=>{if(state.bChecked==="ok")return;state.bPicked.pop();state.bChecked=null;render();};
-      document.getElementById("bCheck").onclick=()=>{
-        if(state.bChecked==="ok"){loadBuildQ(state.bIdx+1);render();setTimeout(()=>{const nd=BUILD_DRILLS[state.bIdx];playWord(nd.sp,nd.w,1.0);},150);return;}
-        if(state.bPicked.length<d.tokens.length){state.bHint=Math.max(1,state.bHint);render();return;}
-        const ok=d.tokens.every((t,i)=>state.bPicked[i]===t);
-        state.bChecked=ok?"ok":"bad";
-        playWord(d.sp,d.w,0.95); render();
-      };
-    }
-    return;
-  }
-
-  // Lessons 1-4: [복습?] → 1. 배우기 → 2. 듣고 고르기(2~3택) → 3. AI 3회 발음 통과
-  const items = catItems(l.cat);
-  const steps = [];
-  if(state.revList.length) steps.push({k:"review", lbl:`복습 (${state.revList.length})`});
-  steps.push({k:"learn", lbl:"1. 배우기"});
-  steps.push({k:"listen", lbl:"2. 듣고 고르기"});
-  steps.push({k:"speak", lbl:"3. AI 발음 통과"});
-
-  html += `<div class="stepper">${steps.map(s=>`<button class="step-pill ${state.step===s.k?"active":""} ${s.k==="review"&&state.step!==s.k?"review":""}" data-step="${s.k}">${s.lbl}</button>`).join("")}</div>`;
-
-  if(state.step==="review"){
-    const item = state.revList[state.idx % state.revList.length];
-    const rep = getRep(item.id);
-    html += `<div class="stage-card">
-      <div class="stage-meta">이전 레슨 복습 · ${item.cat} (${(state.idx%state.revList.length)+1}/${state.revList.length})</div>
-      <button class="sym-hero" data-ph="${item.id}" aria-label="순수 발음 듣기">${fmtSym(item.sym)}</button>
-      <div class="sym-tap-hint">🔊 기호 눌러서 순수 발음 듣기</div>
-      <div class="ko-hero">${item.ko}</div>
-      <div class="tip-hero">${item.coach}</div>
-      <div class="say-target">지금 말할 단어: <b>${targetWordForRep(item, rep)[0]}</b> (${targetWordForRep(item, rep)[1]})</div>
-      <div class="words-row"><button class="pill-btn soft" data-w="${targetWordForRep(item, rep)[0]}">🔊 '${targetWordForRep(item, rep)[0]}' 듣기</button></div>
-      <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
-      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":`🎙️ '${targetWordForRep(item, rep)[0]}' 말하기 (${rep}/3)`}</button>
-      ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
-      <div class="nav-row">
-        <button class="pill-btn" id="nextRevBtn">다음 복습 →</button>
-        <button class="pill-btn primary" id="goLearnBtn">${l.num} 시작 →</button>
-      </div>
-    </div>`;
-  } else if(state.step==="learn"){
-    const item = items[state.idx % items.length];
-    html += `<div class="stage-card">
-      <div class="stage-meta">${l.num} · ${l.title} · 배우기 (${(state.idx%items.length)+1}/${items.length})</div>
-      <button class="sym-hero" data-ph="${item.id}" aria-label="순수 발음 듣기">${fmtSym(item.sym)}</button>
-      <div class="sym-tap-hint">🔊 기호 눌러서 순수 발음 듣기</div>
-      <div class="ko-hero">${item.ko}</div>
-      <div class="tip-hero">${item.tip}</div>
-      <div class="words-row">
-        ${item.words.map(([w,ko])=>`<button class="pill-btn soft" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}
-        <button class="pill-btn" data-wslow="${item.words[0][0]}">0.7× 천천히</button>
-      </div>
-      <div class="nav-row">
-        <button class="pill-btn" id="prevIdx">← 이전</button>
-        ${(state.idx%items.length)===items.length-1
-          ? `<button class="pill-btn accent" id="toListen">2. 듣고 고르기 시작 →</button>`
-          : `<button class="pill-btn primary" id="nextIdx">다음 기호 →</button>`}
-      </div>
-    </div>`;
-  } else if(state.step==="listen"){
-    if(!state.quizQ) makeListenQ(l);
-    const q = state.quizQ;
-    html += `<div class="stage-card">
-      <div class="stage-meta">${l.num} 듣고 고르기 · 배운 기호만 출제돼요!</div>
-      <div class="ko-hero" style="margin:10px 0 6px">어떤 발음기호의 소리일까요?</div>
-      <div class="tip-hero" style="margin-bottom:14px">단어를 듣고 아래 3개 중 맞는 기호를 눌러 주세요.</div>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-        <button class="pill-btn primary" id="qHear">🔊 소리 듣기</button>
-        <button class="pill-btn" id="qSlow">0.7× 느리게</button>
-      </div>
-      <div class="choice-grid">
-        ${q.opts.map(o=>{
-          let cls="choice-btn";
-          if(state.quizAns){ if(o.id===q.target.id)cls+=" correct"; else if(o.id===state.quizAns)cls+=" wrong"; }
-          return `<button class="${cls}" data-qpick="${o.id}" ${state.quizAns?"disabled":""}>
-            <span class="choice-sym">${fmtSym(o.sym)}</span>
-            <span class="choice-sub">${o.ko}</span>
-          </button>`;
-        }).join("")}
-      </div>
-      ${state.quizAns?`<div class="fb ${state.quizAns===q.target.id?"ok":"bad"}">
-        ${state.quizAns===q.target.id ? `정답이에요! 🎉 <b>${q.word}</b>에 들어가는 소리는 <b>${q.target.sym}</b>` : `아쉬워요! <b>${q.word}</b>는 <b>${q.target.sym} (${q.target.ko})</b>예요.`}
-      </div>`:""}
-      <div class="nav-row">
-        <button class="pill-btn" id="qNext">다음 문제 →</button>
-        <button class="pill-btn accent" id="toSpeak">3. AI 발음 통과 →</button>
-      </div>
-    </div>`;
-  } else {
-    const item = items[state.idx % items.length];
-    const rep = getRep(item.id);
-    const pass = isPassed(item.id);
-    const tw = targetWordForRep(item, rep);
-    html += `<div class="stage-card">
-      <div class="stage-meta">${l.num} AI 발음 통과 · (${(state.idx%items.length)+1}/${items.length})</div>
-      <button class="sym-hero" data-ph="${item.id}" aria-label="순수 발음 듣기">${fmtSym(item.sym)}</button>
-      <div class="sym-tap-hint">🔊 기호 눌러서 순수 발음 듣기</div>
-      <div class="ko-hero">${item.ko}${pass?" · 통과!":""}</div>
-      <div class="say-target">지금 말할 단어: <b>${tw[0]}</b> (${tw[1]})</div>
-      <div class="words-row">
-        <button class="pill-btn soft" data-w="${tw[0]}">🔊 '${tw[0]}' 듣고 따라 말하기</button>
-      </div>
-      <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
-      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중… (탭 종료)":(pass?"✓ AI 3/3 통과! 다시 연습":`🎙️ '${tw[0]}' 말하기 (${rep}/3)`)}</button>
-      <p class="sub" style="margin-top:10px">AI가 3번 맞다고 들어 줘야 통과돼요. 못 넘으면 다음 레슨에서 복습하고 가요!</p>
-      ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
-      <div class="nav-row">
-        <button class="pill-btn" id="prevIdx">← 이전</button>
-        <button class="pill-btn" id="skipRevBtn">복습에 넣고 넘어가기</button>
-        <button class="pill-btn primary" id="nextIdx">다음 기호 →</button>
-      </div>
-    </div>`;
-  }
-
-  appEl.innerHTML = html;
-  appEl.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{ stopAudio(); state.step=b.dataset.step; state.idx=0; state.micFb=null; state.failCount=0; if(state.step==="listen")makeListenQ(l); render(); });
-  appEl.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>playWord("ipa_words",b.dataset.w,1.0));
-  appEl.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>playWord("phonemes",b.dataset.ph,1.0));
-  appEl.querySelectorAll("[data-wslow]").forEach(b=>b.onclick=()=>playWord("ipa_words",b.dataset.wslow,0.7));
-  const pi=document.getElementById("prevIdx"); if(pi)pi.onclick=()=>{stopAudio();state.idx=(state.idx-1+items.length)%items.length;state.micFb=null;state.failCount=0;render();};
-  const ni=document.getElementById("nextIdx"); if(ni)ni.onclick=()=>{stopAudio();state.idx=(state.idx+1)%items.length;state.micFb=null;state.failCount=0;render();if(state.step==="learn")setTimeout(()=>playWord("ipa_words",items[state.idx].words[0][0],1.0),120);};
-  const tl=document.getElementById("toListen"); if(tl)tl.onclick=()=>{stopAudio();state.step="listen";state.idx=0;makeListenQ(l);render();setTimeout(()=>playWord("ipa_words",state.quizQ.word,1.0),120);};
-  const ts=document.getElementById("toSpeak"); if(ts)ts.onclick=()=>{stopAudio();state.step="speak";state.idx=0;state.micFb=null;state.failCount=0;render();};
-  const qh=document.getElementById("qHear"); if(qh)qh.onclick=()=>playWord("ipa_words",state.quizQ.word,1.0);
-  const qs=document.getElementById("qSlow"); if(qs)qs.onclick=()=>playWord("ipa_words",state.quizQ.word,0.7);
-  appEl.querySelectorAll("[data-qpick]").forEach(b=>b.onclick=()=>{
-    state.quizAns=b.dataset.qpick;
-    if(state.quizAns!==state.quizQ.target.id) addRev(state.quizQ.target.id);
-    render();
-  });
-  const qn=document.getElementById("qNext"); if(qn)qn.onclick=()=>{stopAudio();state.idx++;makeListenQ(l);render();setTimeout(()=>playWord("ipa_words",state.quizQ.word,1.0),120);};
-  const mb=document.getElementById("micBtn"); if(mb)mb.onclick=()=>runMic(state.step==="review"?state.revList[state.idx%state.revList.length]:items[state.idx%items.length]);
-  const nr=document.getElementById("nextRevBtn"); if(nr)nr.onclick=()=>{stopAudio();state.idx=(state.idx+1)%state.revList.length;state.micFb=null;state.failCount=0;render();};
-  const gl=document.getElementById("goLearnBtn"); if(gl)gl.onclick=()=>{stopAudio();state.step="learn";state.idx=0;state.micFb=null;render();};
-  const sr=document.getElementById("skipRevBtn"); if(sr)sr.onclick=()=>{ addRev(items[state.idx%items.length].id); stopAudio(); state.idx=(state.idx+1)%items.length; state.micFb=null; state.failCount=0; render(); };
+  recT=setTimeout(()=>{if(mr&&mr.state==="recording")try{mr.stop();}catch{}},3000);
 }
 
 function render(){
-  if(!state.lessonId) renderHome();
-  else if(state.lessonId==="CHART") renderChart();
-  else if(state.lessonId==="REVIEW") renderReviewCorner();
-  else renderLesson();
+  if(state.view==="home"){
+    const revCnt = IPA_DATA.filter(x=>isRev(x.id)&&!isPass(x.id)).length;
+    const passCnt = IPA_DATA.filter(x=>isPass(x.id)).length;
+    appEl.innerHTML = `
+      <div class="home-head">
+        <h1 class="home-title">발음기호</h1>
+        <p class="home-sub">듣고 · 고르고 · 따라 말하며 한 칸씩</p>
+      </div>
+      <div class="lesson-stack">
+        ${LESSONS.map(l=>{
+          const tot = l.id==="L5"?1:catItems(l.cat).length;
+          const done = l.id==="L5"?Number(localStorage.getItem("sv_l5_done")||0):catItems(l.cat).filter(x=>isPass(x.id)).length;
+          const ok = done>=tot;
+          return `<button class="lcard ${ok?"done":""}" data-l="${l.id}">
+            <div class="lcard-left">
+              <div class="lbadge">${ok?"✓":l.num}</div>
+              <div><div class="ltitle">${l.title}</div><div class="lsub">${l.sub}</div></div>
+            </div>
+            <div class="lprog">${l.id==="L5"?(ok?"완료":"도전"):`${done}/${tot}`}</div>
+          </button>`;
+        }).join("")}
+      </div>
+      <div class="home-foot">
+        <button class="mini-link ${revCnt?"alert":""}" id="goRev">📌 복습 ${revCnt}</button>
+        <button class="mini-link" id="goChart">📋 전체 표 (${passCnt}/45)</button>
+      </div>`;
+    appEl.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>startLesson(b.dataset.l));
+    document.getElementById("goRev").onclick=startReviewOnly;
+    document.getElementById("goChart").onclick=()=>{ stopAudio(); state.view="chart"; render(); };
+    return;
+  }
+
+  if(state.view==="chart"){
+    const cats=["단모음","장모음","이중모음","자음"];
+    appEl.innerHTML = `
+      <div class="bar-top">
+        <button class="x-btn" id="xBtn">←</button>
+        <div style="font-size:17px;font-weight:800">전체 발음기호 표</div>
+      </div>
+      <div style="font-size:13px;color:var(--quiet);margin-bottom:14px">누르면 순수 발음 소리가 나요</div>
+      ${cats.map(c=>`<div class="chart-sec">
+        <div class="chart-head">${c}</div>
+        <div class="chart-grid">
+          ${catItems(c).map(x=>{
+            const p=isPass(x.id), r=isRev(x.id)&&!p;
+            return `<button class="cell ${p?"pass":(r?"rev":"")}" data-ph="${x.id}">
+              <span class="cell-sym">${fmtSym(x.sym)}</span>
+              <span class="cell-ko">${x.ko}</span>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`).join("")}`;
+    document.getElementById("xBtn").onclick=()=>{ stopAudio(); state.view="home"; render(); };
+    appEl.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>play("phonemes",b.dataset.ph,1.0));
+    return;
+  }
+
+  if(state.view==="done"){
+    appEl.innerHTML = `
+      <div class="stage">
+        <div class="trophy">🎉</div>
+        <div class="ko-big">${state.lesson.title} 끝!</div>
+        <p class="hint-text" style="margin-bottom:24px">정말 잘했어요! 다음 레슨도 가볍게 해 볼까요?</p>
+      </div>
+      <button class="cta ok" id="doneHome">레슨 목록으로</button>`;
+    document.getElementById("doneHome").onclick=()=>{ state.view="home"; render(); };
+    return;
+  }
+
+  // Linear One-Track Player
+  const card = state.queue[state.qIdx];
+  const pct = Math.round(((state.qIdx+1)/state.queue.length)*100);
+  const topBar = `<div class="bar-top">
+    <button class="x-btn" id="xBtn">✕</button>
+    <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+    <div class="step-num">${state.qIdx+1}/${state.queue.length}</div>
+  </div>`;
+
+  if(card.kind==="learn"){
+    const it = card.item;
+    appEl.innerHTML = `${topBar}
+      <div class="stage">
+        <div class="kicker">소리 들어 봐요</div>
+        <button class="sym-btn" id="phBtn">${fmtSym(it.sym)}</button>
+        <div class="ko-big">${it.ko}</div>
+        <p class="hint-text">${it.tip}</p>
+        <button class="word-chip" id="wBtn">🔊 ${it.words[0][0]} (${it.words[0][1]})</button>
+      </div>
+      <button class="cta" id="nextBtn">다음 →</button>`;
+    document.getElementById("phBtn").onclick=()=>play("phonemes",it.id,1.0);
+    document.getElementById("wBtn").onclick=()=>play("ipa_words",it.words[0][0],1.0);
+    document.getElementById("nextBtn").onclick=goNext;
+  } else if(card.kind==="quiz"){
+    const it = card.item;
+    appEl.innerHTML = `${topBar}
+      <div class="stage">
+        <div class="kicker">어떤 기호 소리일까요?</div>
+        <button class="listen-circle" id="hearBtn">🔊</button>
+        <div class="choices">
+          ${card.opts.map(o=>{
+            let c="cbtn";
+            if(state.picked){ if(o.id===it.id)c+=" ok"; else if(o.id===state.picked)c+=" bad"; }
+            return `<button class="${c}" data-pk="${o.id}" ${state.picked?"disabled":""}>
+              <span class="csym">${fmtSym(o.sym)}</span>
+              <span class="csub">${o.ko}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        ${state.picked?`<div class="msg ${state.picked===it.id?"ok":"bad"}">${state.picked===it.id?"정답! 🎉":`아쉬워요! 정답은 ${it.sym} (${it.ko})`}</div>`:""}
+      </div>
+      ${state.picked?`<button class="cta ${state.picked===it.id?"ok":"blue"}" id="nextBtn">다음 →</button>`:""}`;
+    document.getElementById("hearBtn").onclick=()=>play("ipa_words",card.word,1.0);
+    appEl.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{
+      state.picked=b.dataset.pk;
+      if(state.picked!==it.id) addRev(it.id);
+      render();
+    });
+    const nb=document.getElementById("nextBtn"); if(nb) nb.onclick=goNext;
+  } else if(card.kind==="mp"){
+    const p=card.pair, ans=String(card.side);
+    appEl.innerHTML = `${topBar}
+      <div class="stage">
+        <div class="kicker">잘 듣고 골라 봐요!</div>
+        <button class="listen-circle" id="hearBtn">🔊</button>
+        <div class="choices two">
+          ${[1,2].map(side=>{
+            const w=side===1?p.w1:p.w2, s=side===1?p.s1:p.s2, k=side===1?p.k1:p.k2;
+            let c="cbtn"; if(state.picked){ if(String(side)===ans)c+=" ok"; else if(String(side)===state.picked)c+=" bad"; }
+            return `<button class="${c}" data-pk="${side}" ${state.picked?"disabled":""}>
+              <span class="csym">${w}</span>
+              <span class="csub">${s} · ${k}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        ${state.picked?`<div class="msg ${state.picked===ans?"ok":"bad"}">${state.picked===ans?"정답! 🎉":`아쉬워요! 들린 단어는 '${card.word}'`}</div>`:""}
+      </div>
+      ${state.picked?`<button class="cta ${state.picked===ans?"ok":"blue"}" id="nextBtn">다음 →</button>`:""}`;
+    document.getElementById("hearBtn").onclick=()=>play("minimal_pairs",card.word,1.0);
+    appEl.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{ state.picked=b.dataset.pk; render(); });
+    const nb=document.getElementById("nextBtn"); if(nb) nb.onclick=goNext;
+  } else {
+    const it = card.item;
+    const rep = getRep(it.id);
+    const tw = it.words[rep % it.words.length];
+    const done = isPass(it.id) || state.stepPassed;
+    appEl.innerHTML = `${topBar}
+      <div class="stage">
+        <div class="kicker">${card.isRev?"복습 · ":""}따라 말해 봐요!</div>
+        <div class="say-word">${tw[0]}</div>
+        <div class="say-ko">${tw[1]} · ${it.sym} (${it.ko})</div>
+        <button class="word-chip" id="wBtn" style="margin:0 0 12px">🔊 먼저 듣기</button>
+        <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}"></span>`).join("")}</div>
+        <button class="mic-round ${state.rec?"rec":""}" id="micBtn">${state.rec?"■":"🎙️"}</button>
+        <div class="mic-lbl">${state.rec?"듣고 있어요…":(done?"통과 완료!":`눌러서 '${tw[0]}' 말하기 (${rep}/3)`)}</div>
+        ${state.fb?`<div class="msg ${state.fb.c}">${state.fb.t}</div>`:""}
+      </div>
+      ${done?`<button class="cta ok" id="nextBtn">다음 →</button>`:""}`;
+    document.getElementById("wBtn").onclick=()=>play("ipa_words",tw[0],1.0);
+    document.getElementById("micBtn").onclick=()=>runSpeak(card);
+    const nb=document.getElementById("nextBtn"); if(nb) nb.onclick=goNext;
+  }
+
+  document.getElementById("xBtn").onclick=()=>{ stopAudio(); state.view="home"; render(); };
 }
+
 render();
 </script>
 </body>
