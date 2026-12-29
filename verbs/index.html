@@ -153,10 +153,7 @@ function playSeg(sp,key,cb){
 function hl(){ document.querySelectorAll("[data-vid]").forEach(e=>e.classList.toggle("playing",e.dataset.vid===state.playing)); }
 function playVerb(v,cb,cancel=true){
   if(cancel)stop(); state.playing=v.id; hl(); const sp=spName(v.grp);
-  playSeg(sp,v.id+"_en",()=>{
-    if(state.mode==="en_ko"){ chainT=setTimeout(()=>playSeg(sp,v.id+"_ko",()=>{state.playing=null;hl();if(cb)cb();}),260); }
-    else{ state.playing=null; hl(); if(cb)cb(); }
-  });
+  playSeg(sp,v.id+"_en",()=>{ state.playing=null; hl(); if(cb)cb(); });
 }
 function startAuto(items){
   if(state.auto){stop();render();return;}
@@ -282,7 +279,6 @@ function render(){
       <div style="display:flex;gap:6px">
         <button class="pill ${state.auto?"danger":"primary"}" id="autoBtn">${state.auto?"■ 정지":"▶ 연속 듣기"}</button>
         <button class="pill ${state.mask!=="none"?"active":""}" id="maskBtn">${state.mask==="none"?"가리기":(state.mask==="meaning"?"뜻 가림":"변화 가림")}</button>
-        <button class="pill" id="modeBtn">${state.mode==="en_ko"?"영어+뜻":"영어만"}</button>
       </div>
     </div><div class="list ${mc}">`;
     items.forEach(v=>{
@@ -300,7 +296,6 @@ function render(){
     appEl.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{stop();state.grp=b.dataset.g;render();});
     document.getElementById("autoBtn").onclick=()=>startAuto(items);
     document.getElementById("maskBtn").onclick=()=>{const o=["none","meaning","forms"];state.mask=o[(o.indexOf(state.mask)+1)%3];render();};
-    document.getElementById("modeBtn").onclick=()=>{state.mode=state.mode==="en_ko"?"en":"en_ko";render();};
     appEl.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>{const v=VERBS.find(x=>x.id===b.dataset.play);if(v)playVerb(v);});
   } else if(state.tab==="speak" || state.tab==="review"){
     const isRv = state.tab==="review";
