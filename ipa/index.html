@@ -3,1194 +3,553 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>발음기호 · 동사변화</title>
+<title>발음기호 단계별 마스터</title>
 <style>
 :root {
-  --ground: #F5F6F8;
-  --card: #FFFFFF;
-  --fill: #EFF1F4;
-  --line: #E5E7EB;
-  --text: #111214;
-  --quiet: #5F646D;
-  --faint: #8D949E;
-  --key: #111214;
-  --on-key: #FFFFFF;
-  --accent: #2563EB;
-  --accent-bg: #EFF6FF;
-  --ok: #15803D;
-  --ok-bg: #DCFCE7;
-  --bad: #B91C1C;
-  --bad-bg: #FEE2E2;
-  --amber: #B45309;
-  --amber-bg: #FEF3C7;
+  --ground:#F5F6F8; --card:#FFFFFF; --fill:#EFF1F4; --line:#E5E7EB;
+  --text:#111214; --quiet:#5F646D; --faint:#8D949E;
+  --key:#111214; --on-key:#FFFFFF;
+  --accent:#2563EB; --accent-bg:#EFF6FF;
+  --ok:#15803D; --ok-bg:#DCFCE7;
+  --bad:#B91C1C; --bad-bg:#FEE2E2;
+  --amber:#B45309; --amber-bg:#FEF3C7;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #0F1115;
-    --card: #191C22;
-    --fill: rgb(255 255 255 / .08);
-    --line: rgb(255 255 255 / .10);
-    --text: #F4F5F7;
-    --quiet: #B0B6C0;
-    --faint: #7E8490;
-    --key: #F4F5F7;
-    --on-key: #111214;
-    --accent: #60A5FA;
-    --accent-bg: rgb(96 165 250 / .16);
-    --ok: #4ADE80;
-    --ok-bg: rgb(74 222 128 / .16);
-    --bad: #F87171;
-    --bad-bg: rgb(248 113 113 / .16);
-    --amber: #FCD34D;
-    --amber-bg: rgb(252 211 77 / .15);
+    --ground:#0F1115; --card:#191C22; --fill:rgb(255 255 255/.08); --line:rgb(255 255 255/.10);
+    --text:#F4F5F7; --quiet:#B0B6C0; --faint:#7E8490;
+    --key:#F4F5F7; --on-key:#111214;
+    --accent:#60A5FA; --accent-bg:rgb(96 165 250/.16);
+    --ok:#4ADE80; --ok-bg:rgb(74 222 128/.16);
+    --bad:#F87171; --bad-bg:rgb(248 113 113/.16);
+    --amber:#FCD34D; --amber-bg:rgb(252 211 77/.15);
   }
 }
-* { box-sizing: border-box; }
-html, body {
-  margin: 0; padding: 0;
-  background: var(--ground); color: var(--text);
-  font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-  word-break: keep-all; overflow-wrap: break-word;
-  -webkit-tap-highlight-color: transparent;
-}
-button {
-  font: inherit; color: inherit; background: none; border: 0; padding: 0;
-  cursor: pointer; appearance: none;
-  transition: transform 110ms ease-out, opacity 110ms ease-out, background-color 120ms ease-out;
-}
-button:active { transform: scale(.97); }
-button:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--ground);color:var(--text);font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;appearance:none;transition:transform .1s ease}
+button:active{transform:scale(.97)}
+.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.title{margin:0;font-size:21px;font-weight:800;letter-spacing:-0.02em}
+.sub{margin:3px 0 0;font-size:13px;color:var(--quiet)}
+.badge{display:inline-block;font-size:11px;font-weight:700;background:var(--ok-bg);color:var(--ok);padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.back-btn{min-height:40px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700;white-space:nowrap}
 
-.wrap {
-  max-width: 740px; margin: 0 auto;
-  padding: calc(14px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+.lesson-list{display:flex;flex-direction:column;gap:10px}
+.lesson-card{
+  background:var(--card);border:1px solid var(--line);border-radius:20px;
+  padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;
 }
+.lesson-card.done{border-color:var(--ok)}
+.lnum{font-size:12px;font-weight:800;color:var(--accent);margin-bottom:4px}
+.ltitle{font-size:18px;font-weight:800;letter-spacing:-0.02em;margin-bottom:4px}
+.ldesc{font-size:13px;color:var(--quiet);line-height:1.4}
+.lprog{min-width:56px;text-align:right;font-size:14px;font-weight:800;color:var(--quiet)}
+.lprog.done{color:var(--ok)}
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
-.subtitle { margin: 3px 0 0; font-size: 12.5px; color: var(--quiet); }
-.score-badge {
-  padding: 6px 11px; border-radius: 999px; background: var(--card); border: 1px solid var(--line);
-  font-size: 12.5px; font-weight: 700; color: var(--quiet); white-space: nowrap;
+.stepper{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.stepper::-webkit-scrollbar{display:none}
+.step-pill{
+  min-height:36px;padding:0 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+  font-size:12.5px;font-weight:700;color:var(--quiet);white-space:nowrap;flex-shrink:0;
 }
+.step-pill.active{background:var(--key);color:var(--on-key);border-color:transparent}
+.step-pill.review{background:var(--amber-bg);color:var(--amber);border-color:transparent}
 
-.strip {
-  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px;
-  scrollbar-width: none; min-width: 0;
+.stage-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 18px;text-align:center}
+.stage-meta{font-size:12.5px;color:var(--quiet);margin-bottom:8px}
+.sym-hero{font-size:58px;font-weight:800;letter-spacing:-0.04em;line-height:1.05;margin:8px 0 6px}
+.ko-hero{font-size:20px;font-weight:700;color:var(--text);margin-bottom:10px}
+.tip-hero{font-size:14px;color:var(--quiet);line-height:1.55;max-width:460px;margin:0 auto 16px}
+.words-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.pill-btn{
+  min-height:44px;padding:0 15px;border-radius:14px;background:var(--fill);
+  font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
 }
-.strip::-webkit-scrollbar { display: none; }
-.chip {
-  min-height: 38px; padding: 0 13px; border-radius: 999px;
-  background: var(--card); border: 1px solid var(--line);
-  font-size: 13px; font-weight: 600; color: var(--quiet);
-  white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px;
-}
-.chip.active { background: var(--key); color: var(--on-key); border-color: transparent; }
-.chip.review-chip.active { background: var(--bad); color: #FFFFFF; }
+.pill-btn.primary{background:var(--key);color:var(--on-key)}
+.pill-btn.accent{background:var(--accent);color:#FFFFFF}
+.pill-btn.ok{background:var(--ok-bg);color:var(--ok)}
+.pill-btn.bad{background:var(--bad-bg);color:var(--bad)}
+.pill-btn.repeating{background:var(--accent);color:#FFFFFF;animation:pulse 1.2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,.45)}70%{box-shadow:0 0 0 11px transparent}100%{box-shadow:0 0 0 0 transparent}}
 
-.vtoolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-.vtoolbar-left, .vtoolbar-right { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.pill-btn {
-  min-height: 40px; padding: 0 13px; border-radius: 12px;
-  background: var(--card); border: 1px solid var(--line);
-  font-size: 13px; font-weight: 600; color: var(--text);
-  display: inline-flex; align-items: center; gap: 5px;
+.mic-btn{
+  min-height:50px;padding:0 22px;border-radius:999px;background:var(--accent);color:#FFFFFF;
+  font-size:15px;font-weight:800;display:inline-flex;align-items:center;gap:7px;
 }
-.pill-btn.active { background: var(--accent-bg); color: var(--accent); border-color: transparent; }
-.pill-btn.primary { background: var(--key); color: var(--on-key); border-color: transparent; }
-.pill-btn.danger { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
-@keyframes pulseRing {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
-  70% { box-shadow: 0 0 0 10px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
-.pill-btn.repeating { background: var(--accent); color: #FFFFFF; border-color: transparent; animation: pulseRing 1.3s ease-out infinite; }
+.mic-btn.recording{background:var(--bad);animation:pulse 1s ease-out infinite}
+.dots{display:flex;gap:8px;justify-content:center;margin:14px 0 10px}
+.dot{width:34px;height:34px;border-radius:999px;background:var(--fill);font-size:13.5px;font-weight:800;color:var(--quiet);display:inline-flex;align-items:center;justify-content:center}
+.dot.on{background:var(--ok);color:#FFFFFF}
 
-.card { background: var(--card); border-radius: 20px; padding: 18px 16px; border: 1px solid var(--line); margin-bottom: 12px; }
-.empty { padding: 30px 16px; text-align: center; color: var(--quiet); font-size: 14px; }
+.fb{margin-top:14px;padding:12px 14px;border-radius:14px;font-size:13.5px;line-height:1.5;text-align:left}
+.fb.ok{background:var(--ok-bg);color:var(--ok)}
+.fb.bad{background:var(--bad-bg);color:var(--bad)}
+.fb.wait{background:var(--fill);color:var(--quiet);text-align:center}
+.fb.warn{background:var(--amber-bg);color:var(--text)}
+.fb.warn b{color:var(--amber)}
 
-/* Weak symbols bar */
-.weak-bar {
-  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-  padding: 10px 13px; margin-bottom: 12px;
-  display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none;
+.choice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 8px}
+.choice-grid.two{grid-template-columns:repeat(2,1fr)}
+.choice-btn{
+  min-height:82px;padding:12px 8px;border-radius:18px;background:var(--fill);
+  border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
 }
-.weak-bar::-webkit-scrollbar { display: none; }
-.weak-label { font-size: 12px; font-weight: 700; color: var(--bad); white-space: nowrap; flex-shrink: 0; }
-.weak-tag {
-  padding: 4px 9px; border-radius: 999px; background: var(--bad-bg); color: var(--bad);
-  font-size: 12.5px; font-weight: 800; white-space: nowrap; flex-shrink: 0;
-}
+.choice-sym{font-size:28px;font-weight:800}
+.choice-sub{font-size:12px;color:var(--quiet);font-weight:600}
+.choice-btn.correct{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.choice-btn.correct .choice-sub{color:var(--ok)}
+.choice-btn.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.choice-btn.wrong .choice-sub{color:var(--bad)}
 
-/* Phoneme Block Builder (Star Feature!) */
-.build-box {
-  background: var(--card); border-radius: 24px; border: 1px solid var(--line);
-  padding: 22px 16px 20px; text-align: center;
-}
-.build-meta { font-size: 12.5px; color: var(--quiet); margin-bottom: 12px; }
-.build-audio-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
-.slots {
-  display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 14px 0 18px;
-}
-.slot {
-  min-width: 60px; height: 58px; padding: 0 12px; border-radius: 15px;
-  border: 2px dashed var(--line); background: var(--ground);
-  font-size: 22px; font-weight: 800; color: var(--faint);
-  display: inline-flex; align-items: center; justify-content: center;
-}
-.slot.filled { border-style: solid; border-color: var(--key); background: var(--card); color: var(--text); }
-.slot.hinted { border-style: dashed; border-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
-.slot.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
-.slot.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.slot{min-width:60px;height:56px;padding:0 12px;border-radius:15px;border:2px dashed var(--line);background:var(--ground);font-size:22px;font-weight:800;color:var(--faint);display:inline-flex;align-items:center;justify-content:center}
+.slot.filled{border-style:solid;border-color:var(--key);background:var(--card);color:var(--text)}
+.slot.hinted{border-style:dashed;border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
+.slot.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.slot.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 16px}
+.blk{min-width:58px;height:50px;padding:0 13px;border-radius:14px;background:var(--fill);font-size:20px;font-weight:800}
 
-.bank {
-  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-  margin-top: 8px; margin-bottom: 14px;
-}
-.blk {
-  min-width: 60px; height: 52px; padding: 0 14px; border-radius: 14px;
-  background: var(--fill); font-size: 20px; font-weight: 800; color: var(--text);
-  border: 1.5px solid transparent;
-}
-.blk:active { background: var(--accent-bg); color: var(--accent); }
-.hint-box {
-  margin-top: 12px; padding: 11px 13px; border-radius: 13px;
-  background: var(--amber-bg); color: var(--text); font-size: 13.5px; line-height: 1.5; text-align: left;
-}
-.hint-box b { color: var(--amber); }
-.build-result {
-  margin-top: 12px; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5;
-}
-.build-result.ok { background: var(--ok-bg); color: var(--ok); }
-.build-result.bad { background: var(--bad-bg); color: var(--bad); }
-
-/* Sleek Minimal IPA Cards */
-.ipa-card {
-  background: var(--card); border-radius: 20px; padding: 16px 16px 13px;
-  border: 1px solid var(--line); margin-bottom: 10px;
-}
-.ipa-card.done { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
-.ipa-card.weak { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
-.ipa-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
-.ipa-left { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.sym-big { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-.ipa-ko { font-size: 15px; font-weight: 700; color: var(--quiet); }
-.ipa-words { display: flex; flex-wrap: wrap; gap: 8px; }
-.word-pill {
-  min-height: 44px; padding: 0 14px; border-radius: 999px;
-  background: var(--fill); display: inline-flex; align-items: center; gap: 7px; font-size: 15px;
-}
-.word-pill.playing { background: var(--accent-bg); color: var(--accent); }
-.word-en { font-weight: 700; }
-.word-ko { font-size: 12.5px; color: var(--quiet); }
-.word-pill.playing .word-ko { color: var(--accent); }
-.ipa-foot {
-  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-}
-.ipa-foot-left, .ipa-foot-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ghost-btn {
-  min-height: 36px; padding: 0 10px; border-radius: 10px;
-  font-size: 12.5px; font-weight: 600; color: var(--quiet);
-  display: inline-flex; align-items: center; gap: 4px;
-}
-.ghost-btn.active { background: var(--accent-bg); color: var(--accent); }
-.ghost-btn.rev-on { background: var(--bad-bg); color: var(--bad); }
-.rep-pill {
-  min-height: 36px; padding: 0 11px; border-radius: 999px;
-  background: var(--fill); font-size: 12.5px; font-weight: 700; color: var(--text);
-  display: inline-flex; align-items: center; gap: 5px;
-}
-.rep-pill.done { background: var(--ok-bg); color: var(--ok); }
-.coach-tip {
-  margin-top: 10px; padding: 11px 13px; border-radius: 12px;
-  background: var(--fill); color: var(--quiet); font-size: 13px; line-height: 1.5;
-}
-.coach-tip b { color: var(--text); }
-
-/* Clean Airy Verb Drill */
-.verb-list { background: var(--card); border-radius: 18px; border: 1px solid var(--line); overflow: hidden; }
-.vrow { display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-bottom: 1px solid var(--line); }
-.vrow:last-child { border-bottom: 0; }
-.vrow.playing { background: var(--accent-bg); }
-.vrow.done:not(.playing) { background: color-mix(in srgb, var(--ok-bg) 35%, transparent); }
-.vrow-tap { flex: 1; min-width: 0; text-align: left; }
-.vrow-forms { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
-.vrow-sep { color: var(--faint); font-weight: 400; margin: 0 5px; font-size: 14px; }
-.vrow-ko { font-size: 13.5px; color: var(--quiet); margin-top: 4px; }
-.vrow-note { display: inline-block; font-size: 11.5px; font-weight: 700; color: var(--accent); margin-left: 6px; }
-.vrow-check {
-  width: 38px; height: 38px; border-radius: 999px; border: 1.5px solid var(--line); color: var(--faint);
-  font-size: 15px; font-weight: 800; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
-}
-.vrow-check.on { background: var(--ok); border-color: var(--ok); color: #FFFFFF; }
-.masked .v-blur { display: inline-block; background: var(--line); color: transparent; border-radius: 6px; padding: 0 6px; user-select: none; }
-
-.vcard-big { background: var(--card); border-radius: 24px; border: 1px solid var(--line); padding: 36px 20px 28px; text-align: center; }
-.vcard-big.playing { border-color: var(--accent); }
-.vcard-forms { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; margin: 10px 0 12px; }
-.vcard-ko { font-size: 18px; font-weight: 600; color: var(--quiet); margin-bottom: 10px; }
-.vcard-pron { font-size: 13.5px; color: var(--faint); margin-bottom: 22px; }
-.vcard-nav { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; margin-top: 14px; }
-
-/* Quiz */
-.seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: var(--fill); padding: 4px; border-radius: 14px; margin-bottom: 12px; }
-.seg.three { grid-template-columns: repeat(3, 1fr); }
-.seg button { min-height: 40px; border-radius: 10px; font-size: 13.5px; font-weight: 700; color: var(--quiet); }
-.seg button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
-.quiz-box { background: var(--card); border-radius: 22px; padding: 20px 16px; border: 1px solid var(--line); text-align: center; }
-.quiz-meta { font-size: 12.5px; color: var(--quiet); margin-bottom: 10px; }
-.quiz-prompt { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 8px 0; line-height: 1.2; }
-.quiz-prompt.verb { font-size: 23px; }
-.quiz-sub { font-size: 13.5px; color: var(--quiet); margin-bottom: 14px; }
-.quiz-opts { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
-.opt-btn { min-height: 52px; padding: 10px 14px; border-radius: 14px; background: var(--fill); font-size: 15px; font-weight: 600; border: 1.5px solid transparent; }
-.opt-btn.correct { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
-.opt-btn.wrong { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
-.quiz-feedback { margin-top: 14px; font-size: 14px; font-weight: 600; line-height: 1.45; padding: 11px 12px; border-radius: 12px; background: var(--fill); }
-.mp-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.mp-btn { min-height: 90px; padding: 14px 10px; border-radius: 16px; background: var(--fill); border: 1.5px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-.mp-btn .mp-w { font-size: 23px; font-weight: 800; }
-.mp-btn .mp-s { font-size: 13px; color: var(--quiet); font-weight: 700; }
-.mp-btn .mp-k { font-size: 12px; color: var(--faint); }
-.mp-btn.correct { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
-.mp-btn.correct .mp-s, .mp-btn.correct .mp-k { color: var(--ok); }
-.mp-btn.wrong { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
-.mp-btn.wrong .mp-s, .mp-btn.wrong .mp-k { color: var(--bad); }
-.mp-compare { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
-
-/* Bottom Nav */
-.nav {
-  position: fixed; left: 0; right: 0; bottom: 0;
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid var(--line);
-  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; z-index: 30;
-}
-.nav button { min-height: 50px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11.5px; font-weight: 600; color: var(--quiet); }
-.nav button.active { background: var(--fill); color: var(--text); font-weight: 700; }
-.nav-ico { font-size: 17px; line-height: 1; }
-
-.mic-btn {
-  min-height: 36px; padding: 0 12px; border-radius: 999px;
-  background: var(--accent); color: #FFFFFF; font-size: 12.5px; font-weight: 700;
-  display: inline-flex; align-items: center; gap: 5px;
-}
-.mic-btn.recording {
-  background: var(--bad); animation: pulseRing 1.1s ease-out infinite;
-}
-.mic-result {
-  margin-top: 8px; padding: 9px 12px; border-radius: 12px;
-  font-size: 13px; line-height: 1.45;
-}
-.mic-result.ok { background: var(--ok-bg); color: var(--ok); }
-.mic-result.bad { background: var(--bad-bg); color: var(--bad); }
-.mic-result.wait { background: var(--fill); color: var(--quiet); }
-.web-badge {
-  display: inline-block; font-size: 11px; font-weight: 700;
-  background: var(--ok-bg); color: var(--ok); padding: 2px 7px; border-radius: 999px;
-  margin-left: 6px; vertical-align: middle;
-}
-
+.nav-row{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
+.nav-row button{flex:1;justify-content:center}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div>
-      <h1 class="title">발음기호 · 동사변화<span class="web-badge">AI 판정</span></h1>
-      <p class="subtitle">듣고 조립하고 말하면서 익히는 중학 영어 훈련소</p>
+      <h1 class="title">발음기호 단계별 코스<span class="badge">AI 판정</span></h1>
+      <p class="sub">어휘끝 중학마스터편 기준 · 안 배운 기호는 안 나와요</p>
     </div>
-    <div class="score-badge" id="topBadge">기호 0/45 · 동사 0/91</div>
+    <button class="back-btn" id="homeBtn" style="display:none">← 레슨 목록</button>
   </header>
-
   <main id="app"></main>
 </div>
 
-<nav class="nav" aria-label="하단 메뉴">
-  <button type="button" data-tab="build" class="active"><span class="nav-ico">🧩</span><span>조립 훈련</span></button>
-  <button type="button" data-tab="ipa"><span class="nav-ico">🗣️</span><span>기호표</span></button>
-  <button type="button" data-tab="verbs"><span class="nav-ico">🔁</span><span>동사변화</span></button>
-  <button type="button" data-tab="quiz"><span class="nav-ico">✅</span><span>퀴즈</span></button>
-</nav>
-
 <script>
-const SPRITES = {"ipa_words": {"sit": [0.02, 1.217], "big": [1.267, 2.355], "men": [2.405, 3.55], "bed": [3.6, 4.621], "not": [4.671, 5.813], "body": [5.863, 7.0], "America": [7.05, 8.404], "aloud": [8.454, 9.7], "cat": [9.75, 10.882], "animal": [10.932, 12.085], "but": [12.135, 13.16], "love": [13.21, 14.388], "book": [14.438, 15.493], "look": [15.543, 16.709], "boy": [16.759, 17.882], "voice": [17.932, 19.18], "father": [19.23, 20.452], "large": [20.502, 21.777], "girl": [21.827, 22.94], "hurry": [22.99, 24.103], "need": [24.153, 25.341], "cheap": [25.391, 26.557], "moon": [26.607, 27.74], "food": [27.79, 28.93], "across": [28.98, 30.326], "draw": [30.376, 31.457], "my": [31.507, 32.726], "price": [32.776, 33.965], "day": [34.015, 35.171], "face": [35.221, 36.512], "choice": [36.562, 37.768], "how": [37.818, 38.902], "mouth": [38.952, 40.146], "go": [40.196, 41.283], "boat": [41.333, 42.407], "here": [42.457, 43.558], "tour": [43.608, 44.719], "wear": [44.769, 45.912], "hair": [45.962, 47.085], "pig": [47.135, 48.257], "piano": [48.307, 49.604], "kilo": [49.654, 50.87], "school": [50.92, 52.239], "time": [52.289, 53.434], "today": [53.484, 54.701], "five": [54.751, 56.01], "future": [56.06, 57.298], "six": [57.348, 58.675], "see": [58.725, 59.924], "think": [59.974, 61.059], "thing": [61.109, 62.197], "short": [62.247, 63.481], "ship": [63.531, 64.765], "child": [64.815, 65.986], "church": [66.036, 67.31], "hello": [67.36, 68.546], "hobby": [68.596, 69.755], "give": [69.805, 70.922], "do": [70.972, 72.049], "dog": [72.099, 73.243], "very": [73.293, 74.491], "visit": [74.541, 75.768], "zoo": [75.818, 76.988], "zebra": [77.038, 78.275], "the": [78.325, 79.333], "this": [79.383, 80.548], "casual": [80.598, 81.851], "pleasure": [81.901, 83.059], "jam": [83.109, 84.294], "joy": [84.344, 85.532], "milk": [85.582, 86.763], "make": [86.813, 87.955], "no": [88.005, 89.126], "knock": [89.176, 90.341], "sing": [90.391, 91.606], "bring": [91.656, 92.727], "read": [92.777, 93.934], "red": [93.984, 95.077], "live": [95.127, 96.359], "lady": [96.409, 97.612], "window": [97.662, 98.951], "work": [99.001, 100.125], "yes": [100.175, 101.367], "yellow": [101.417, 102.634]}, "minimal_pairs": {"sit": [0.02, 1.217], "seat": [1.267, 2.474], "ship": [2.524, 3.759], "sheep": [3.809, 5.055], "fit": [5.105, 6.299], "feet": [6.349, 7.498], "bed": [7.548, 8.569], "bad": [8.619, 9.7], "men": [9.75, 10.895], "man": [10.945, 12.162], "pen": [12.212, 13.316], "pan": [13.366, 14.53], "cat": [14.58, 15.712], "cut": [15.762, 16.808], "hat": [16.858, 17.987], "hut": [18.037, 19.146], "full": [19.196, 20.395], "fool": [20.445, 21.639], "pull": [21.689, 22.789], "pool": [22.839, 23.982], "shot": [24.032, 25.257], "short": [25.307, 26.542], "lock": [26.592, 27.817], "luck": [27.867, 29.062], "light": [29.112, 30.288], "right": [30.338, 31.499], "long": [31.549, 32.724], "wrong": [32.774, 33.922], "glass": [33.972, 35.175], "grass": [35.225, 36.472], "fan": [36.522, 37.772], "fast": [37.822, 39.132], "past": [39.182, 40.434], "van": [40.484, 41.695], "best": [41.745, 42.92], "vest": [42.97, 44.215], "boat": [44.265, 45.339], "vote": [45.389, 46.542], "think": [46.592, 47.676], "sink": [47.726, 48.958], "mouth": [49.008, 50.202], "mouse": [50.252, 51.49], "they": [51.54, 52.693], "day": [52.743, 53.899], "see": [53.949, 55.148], "she": [55.198, 56.392]}, "verbs_aaa_aba": {"cut_en": [0.02, 1.978], "cut_ko": [2.028, 5.748], "put_en": [5.798, 7.792], "put_ko": [7.842, 10.685], "hit_en": [10.735, 12.832], "hit_ko": [12.882, 16.449], "hurt_en": [16.499, 18.597], "hurt_ko": [18.647, 22.609], "let_en": [22.659, 24.613], "let_ko": [24.663, 28.538], "set_en": [28.588, 30.786], "set_ko": [30.836, 34.542], "cost_en": [34.592, 36.904], "cost_ko": [36.954, 41.124], "shut_en": [41.174, 43.419], "shut_ko": [43.469, 46.606], "read_en": [46.656, 48.842], "read_ko": [48.892, 51.774], "quit_en": [51.824, 53.902], "quit_ko": [53.952, 58.135], "come_en": [58.185, 60.321], "come_ko": [60.371, 63.659], "become_en": [63.709, 66.279], "become_ko": [66.329, 69.908], "run_en": [69.958, 72.241], "run_ko": [72.291, 76.033]}, "verbs_abb": {"buy_en": [0.02, 1.934], "buy_ko": [1.984, 5.681], "bring_en": [5.731, 7.816], "bring_ko": [7.866, 11.592], "build_en": [11.642, 13.717], "build_ko": [13.767, 16.73], "catch_en": [16.78, 18.962], "catch_ko": [19.012, 22.077], "feel_en": [22.127, 24.269], "feel_ko": [24.319, 28.209], "fight_en": [28.259, 30.536], "fight_ko": [30.586, 34.483], "find_en": [34.533, 36.87], "find_ko": [36.92, 39.847], "get_en": [39.897, 41.875], "get_ko": [41.925, 44.75], "have_en": [44.8, 46.85], "have_ko": [46.9, 50.618], "hear_en": [50.668, 52.698], "hear_ko": [52.748, 55.493], "hold_en": [55.543, 57.697], "hold_ko": [57.747, 60.812], "keep_en": [60.862, 62.984], "keep_ko": [63.034, 66.978], "lead_en": [67.028, 69.215], "lead_ko": [69.265, 72.756], "leave_en": [72.806, 75.136], "leave_ko": [75.186, 78.901], "lend_en": [78.951, 81.115], "lend_ko": [81.165, 85.358], "lose_en": [85.408, 87.894], "lose_ko": [87.944, 90.699], "make_en": [90.749, 92.884], "make_ko": [92.934, 96.703], "mean_en": [96.753, 98.952], "mean_ko": [99.002, 102.919], "meet_en": [102.969, 105.088], "meet_ko": [105.138, 108.852], "pay_en": [108.902, 111.213], "pay_ko": [111.263, 115.563], "say_en": [115.613, 117.821], "say_ko": [117.871, 121.391], "sell_en": [121.441, 123.787], "sell_ko": [123.837, 127.537], "send_en": [127.587, 129.856], "send_ko": [129.906, 133.358], "shoot_en": [133.408, 135.706], "shoot_ko": [135.756, 139.474], "sit_en": [139.524, 141.753], "sit_ko": [141.803, 144.795], "sleep_en": [144.845, 147.217], "sleep_ko": [147.267, 151.246], "spend_en": [151.296, 153.677], "spend_ko": [153.727, 157.03], "stand_en": [157.08, 159.504], "stand_ko": [159.554, 163.193], "stick_en": [163.243, 165.521], "stick_ko": [165.571, 169.651], "teach_en": [169.701, 171.815], "teach_ko": [171.865, 176.08], "tell_en": [176.13, 178.239], "tell_ko": [178.289, 181.809], "think_en": [181.859, 183.96], "think_ko": [184.01, 188.045], "understand_en": [188.095, 191.092], "understand_ko": [191.142, 195.071], "win_en": [195.121, 197.366], "win_ko": [197.416, 201.174], "feed_en": [201.224, 203.391], "feed_ko": [203.441, 206.806], "hang_en": [206.856, 208.981], "hang_ko": [209.031, 212.786], "lay_en": [212.836, 215.05], "lay_ko": [215.1, 217.942], "light_en": [217.992, 220.004], "light_ko": [220.054, 224.085], "shine_en": [224.135, 226.74], "shine_ko": [226.79, 230.789], "smell_en": [230.839, 233.222], "smell_ko": [233.272, 237.409]}, "verbs_abc": {"be_en": [0.02, 2.603], "be_ko": [2.653, 6.186], "begin_en": [6.236, 8.838], "begin_ko": [8.888, 13.198], "bite_en": [13.248, 15.196], "bite_ko": [15.246, 18.776], "blow_en": [18.826, 21.153], "blow_ko": [21.203, 24.956], "break_en": [25.006, 27.391], "break_ko": [27.441, 30.963], "choose_en": [31.013, 33.524], "choose_ko": [33.574, 37.078], "do_en": [37.128, 39.202], "do_ko": [39.252, 42.594], "draw_en": [42.644, 45.052], "draw_ko": [45.102, 48.857], "drink_en": [48.907, 51.132], "drink_ko": [51.182, 54.732], "drive_en": [54.782, 57.173], "drive_ko": [57.223, 61.227], "eat_en": [61.277, 63.208], "eat_ko": [63.258, 66.123], "fall_en": [66.173, 68.555], "fall_ko": [68.605, 72.587], "fly_en": [72.637, 75.044], "fly_ko": [75.094, 78.707], "forget_en": [78.757, 81.299], "forget_ko": [81.349, 84.219], "forgive_en": [84.269, 87.013], "forgive_ko": [87.063, 91.066], "freeze_en": [91.116, 93.683], "freeze_ko": [93.733, 97.172], "give_en": [97.222, 99.471], "give_ko": [99.521, 103.098], "go_en": [103.148, 105.174], "go_ko": [105.224, 108.883], "grow_en": [108.933, 111.069], "grow_ko": [111.119, 114.983], "hide_en": [115.033, 117.261], "hide_ko": [117.311, 120.776], "know_en": [120.826, 123.029], "know_ko": [123.079, 126.612], "lie_en": [126.662, 128.889], "lie_ko": [128.939, 131.994], "ride_en": [132.044, 134.376], "ride_ko": [134.426, 137.965], "ring_en": [138.015, 140.297], "ring_ko": [140.347, 144.304], "rise_en": [144.354, 146.811], "rise_ko": [146.861, 150.25], "see_en": [150.3, 152.655], "see_ko": [152.705, 156.281], "shake_en": [156.331, 158.792], "shake_ko": [158.842, 162.649], "show_en": [162.699, 165.155], "show_ko": [165.205, 169.383], "sing_en": [169.433, 171.896], "sing_ko": [171.946, 175.788], "sink_en": [175.838, 178.083], "sink_ko": [178.133, 181.891], "speak_en": [181.941, 184.372], "speak_ko": [184.422, 187.942], "steal_en": [187.992, 190.482], "steal_ko": [190.532, 194.447], "swim_en": [194.497, 196.966], "swim_ko": [197.016, 201.231], "take_en": [201.281, 203.391], "take_ko": [203.441, 207.493], "throw_en": [207.543, 209.773], "throw_ko": [209.823, 213.589], "wake_en": [213.639, 215.972], "wake_ko": [216.022, 219.544], "wear_en": [219.594, 221.946], "wear_ko": [221.996, 224.8], "write_en": [224.85, 227.101], "write_ko": [227.151, 230.454]}};
+const SPRITES = {"ipa_words": {"sit": [0.02, 1.217], "big": [1.267, 2.355], "men": [2.405, 3.55], "bed": [3.6, 4.621], "not": [4.671, 5.813], "body": [5.863, 7.0], "America": [7.05, 8.404], "aloud": [8.454, 9.7], "cat": [9.75, 10.882], "animal": [10.932, 12.085], "but": [12.135, 13.16], "love": [13.21, 14.388], "book": [14.438, 15.493], "look": [15.543, 16.709], "boy": [16.759, 17.882], "voice": [17.932, 19.18], "father": [19.23, 20.452], "large": [20.502, 21.777], "girl": [21.827, 22.94], "hurry": [22.99, 24.103], "need": [24.153, 25.341], "cheap": [25.391, 26.557], "moon": [26.607, 27.74], "food": [27.79, 28.93], "across": [28.98, 30.326], "draw": [30.376, 31.457], "my": [31.507, 32.726], "price": [32.776, 33.965], "day": [34.015, 35.171], "face": [35.221, 36.512], "choice": [36.562, 37.768], "how": [37.818, 38.902], "mouth": [38.952, 40.146], "go": [40.196, 41.283], "boat": [41.333, 42.407], "here": [42.457, 43.558], "tour": [43.608, 44.719], "wear": [44.769, 45.912], "hair": [45.962, 47.085], "pig": [47.135, 48.257], "piano": [48.307, 49.604], "kilo": [49.654, 50.87], "school": [50.92, 52.239], "time": [52.289, 53.434], "today": [53.484, 54.701], "five": [54.751, 56.01], "future": [56.06, 57.298], "six": [57.348, 58.675], "see": [58.725, 59.924], "think": [59.974, 61.059], "thing": [61.109, 62.197], "short": [62.247, 63.481], "ship": [63.531, 64.765], "child": [64.815, 65.986], "church": [66.036, 67.31], "hello": [67.36, 68.546], "hobby": [68.596, 69.755], "give": [69.805, 70.922], "do": [70.972, 72.049], "dog": [72.099, 73.243], "very": [73.293, 74.491], "visit": [74.541, 75.768], "zoo": [75.818, 76.988], "zebra": [77.038, 78.275], "the": [78.325, 79.333], "this": [79.383, 80.548], "casual": [80.598, 81.851], "pleasure": [81.901, 83.059], "jam": [83.109, 84.294], "joy": [84.344, 85.532], "milk": [85.582, 86.763], "make": [86.813, 87.955], "no": [88.005, 89.126], "knock": [89.176, 90.341], "sing": [90.391, 91.606], "bring": [91.656, 92.727], "read": [92.777, 93.934], "red": [93.984, 95.077], "live": [95.127, 96.359], "lady": [96.409, 97.612], "window": [97.662, 98.951], "work": [99.001, 100.125], "yes": [100.175, 101.367], "yellow": [101.417, 102.634]}, "minimal_pairs": {"sit": [0.02, 1.217], "seat": [1.267, 2.474], "ship": [2.524, 3.759], "sheep": [3.809, 5.055], "fit": [5.105, 6.299], "feet": [6.349, 7.498], "bed": [7.548, 8.569], "bad": [8.619, 9.7], "men": [9.75, 10.895], "man": [10.945, 12.162], "pen": [12.212, 13.316], "pan": [13.366, 14.53], "cat": [14.58, 15.712], "cut": [15.762, 16.808], "hat": [16.858, 17.987], "hut": [18.037, 19.146], "full": [19.196, 20.395], "fool": [20.445, 21.639], "pull": [21.689, 22.789], "pool": [22.839, 23.982], "shot": [24.032, 25.257], "short": [25.307, 26.542], "lock": [26.592, 27.817], "luck": [27.867, 29.062], "light": [29.112, 30.288], "right": [30.338, 31.499], "long": [31.549, 32.724], "wrong": [32.774, 33.922], "glass": [33.972, 35.175], "grass": [35.225, 36.472], "fan": [36.522, 37.772], "fast": [37.822, 39.132], "past": [39.182, 40.434], "van": [40.484, 41.695], "best": [41.745, 42.92], "vest": [42.97, 44.215], "boat": [44.265, 45.339], "vote": [45.389, 46.542], "think": [46.592, 47.676], "sink": [47.726, 48.958], "mouth": [49.008, 50.202], "mouse": [50.252, 51.49], "they": [51.54, 52.693], "day": [52.743, 53.899], "see": [53.949, 55.148], "she": [55.198, 56.392]}};
 const IPA_DATA = [{"id": "i", "cat": "단모음", "sym": "[i]", "ko": "짧은 '이'", "tip": "입을 가볍게 벌리고 힘을 빼서 짧게 '이' 소리. 우리말 '이'와 '에' 사이 느낌이에요.", "coach": "입을 양옆으로 너무 찢지 마세요! 턱과 입술 힘을 툭 빼고 '이'와 '에' 사이로 아주 짧게 끊어 보세요.", "words": [["sit", "앉다"], ["big", "큰"]]}, {"id": "e", "cat": "단모음", "sym": "[e]", "ko": "'에'", "tip": "입을 살짝 벌리고 턱을 가볍게 내려 또렷하게 '에' 소리를 내요.", "coach": "입을 위아래로 살짝 더 벌리고 '애'처럼 길지 않게 짧고 또렷하게 '에' 해 보세요.", "words": [["men", "남자들"], ["bed", "침대"]]}, {"id": "aa", "cat": "단모음", "sym": "[ɑ]", "ko": "'아' (입 크게)", "tip": "입을 세로로 시원하게 벌리고 목 안쪽에서 깊게 '아' 하고 짧게 내요.", "coach": "입을 세로로 훨씬 크게 벌리세요! 손가락 두 개가 들어갈 정도로 열고 목 안쪽에서 깊게 '아' 하세요.", "words": [["not", "아닌"], ["body", "몸"]]}, {"id": "schwa", "cat": "단모음", "sym": "[ə]", "ko": "힘 뺀 '어'", "tip": "강세가 없는 자리에서 입과 혀에 힘을 완전히 빼고 아주 약하고 짧게 '어' 해요.", "coach": "정성 들여 발음하지 마세요! 힘 빼고 숨 쉬듯 아주 작고 짧게 '어'만 스쳐 지나가게 해 보세요.", "words": [["America", "미국"], ["aloud", "소리 내어"]]}, {"id": "ae", "cat": "단모음", "sym": "[æ]", "ko": "벌린 '애'", "tip": "입을 양옆과 아래로 크게 벌려 '애'와 '아' 중간처럼 힘 있게 내요.", "coach": "입을 양옆+아래로 과장될 만큼 크게 벌리세요! 턱을 쭉 내린 채 '애'와 '아' 중간 소리를 내세요.", "words": [["cat", "고양이"], ["animal", "동물"]]}, {"id": "uh", "cat": "단모음", "sym": "[ʌ]", "ko": "짧은 '어'", "tip": "턱을 자연스럽게 내리고 입 가운데에서 '어' 하고 가볍고 짧게 끊어 내요.", "coach": "입을 크게 벌리지 말고 가운데에서 배에 살짝 힘 주며 짧게 '어!' 끊어 보세요.", "words": [["but", "그러나"], ["love", "사랑하다"]]}, {"id": "u", "cat": "단모음", "sym": "[u]", "ko": "짧은 '우'", "tip": "입술을 너무 둥글게 오므리지 말고 힘을 빼서 짧게 '우'와 '어' 사이로 내요.", "coach": "입술을 동그랗게 내밀지 마세요! 힘을 빼고 짧게 '우'와 '어' 중간 소리로 내 보세요.", "words": [["book", "책"], ["look", "보다"]]}, {"id": "o_short", "cat": "단모음", "sym": "[ɔ]", "ko": "'오' (열린 소리)", "tip": "교재 표기 [ɔ]는 입을 '아'처럼 열면서 입술을 살짝 오므려 내는 '오' 소리예요.", "coach": "입을 '아'처럼 열되 입술 끝만 살짝 모아 열린 '오' 소리를 내 보세요.", "words": [["boy", "소년"], ["voice", "목소리"]]}, {"id": "aa_long", "cat": "장모음", "sym": "[ɑː]", "ko": "긴 '아아'", "tip": "입을 크게 벌린 채 '아'를 두 번 말하듯 깊고 길게 이어서 내요.", "coach": "입을 크게 벌린 채 끊지 말고 속으로 '아-아' 두 박자 길게 이어 보세요.", "words": [["father", "아버지"], ["large", "큰"]]}, {"id": "er_long", "cat": "장모음", "sym": "[əː]", "ko": "긴 '어어' (혀 말기)", "tip": "입을 살짝 벌리고 혀끝을 입천장 쪽으로 들면서 길게 '어~' 해요.", "coach": "혀끝을 입천장 쪽으로 살짝 들어 올린 채 절대 천장에 닿지 않게 하고 길게 '어~' 유지해 보세요.", "words": [["girl", "소녀"], ["hurry", "서두르다"]]}, {"id": "i_long", "cat": "장모음", "sym": "[iː]", "ko": "긴 '이이'", "tip": "입꼬리를 옆으로 당기고 혀를 앞쪽 높이 올려 길고 또렷하게 '이~' 해요.", "coach": "입꼬리를 귀 쪽으로 더 당기고 속으로 '이-이' 두 박자 길고 또렷하게 끌어 주세요.", "words": [["need", "필요하다"], ["cheap", "싼"]]}, {"id": "u_long", "cat": "장모음", "sym": "[uː]", "ko": "긴 '우우'", "tip": "입술을 동그랗게 앞으로 쭉 내밀어 길게 '우~' 소리를 내요.", "coach": "입술을 앞으로 쭉 오므려 내민 채 속으로 '우-우' 두 박자 길게 유지하세요.", "words": [["moon", "달"], ["food", "음식"]]}, {"id": "o_long", "cat": "장모음", "sym": "[ɔː]", "ko": "긴 '오오'", "tip": "입을 위아래로 살짝 벌리고 입술을 둥글게 모아 길게 '오~' 해요.", "coach": "입술을 동그랗게 모으고 턱은 살짝 내린 채 속으로 '오-오' 두 박자 길게 내세요.", "words": [["across", "건너서"], ["draw", "그리다"]]}, {"id": "ai", "cat": "이중모음", "sym": "[ai]", "ko": "'아이'", "tip": "앞의 [a]를 강하고 길게 내고, 자연스럽게 [i]로 미끄러지듯 마무리해요.", "coach": "앞 '아'를 훨씬 크게, 뒤 '이'는 스치듯이 가볍게 미끄러져 보세요.", "words": [["my", "나의"], ["price", "가격"]]}, {"id": "ei", "cat": "이중모음", "sym": "[ei]", "ko": "'에이'", "tip": "'에'를 먼저 또렷하게 내고 끝을 살짝 올려 '이'로 이어 줘요.", "coach": "한국식 '에'로 끝내지 마세요! 끝을 살짝 올려 '이'로 마무리해야 원어민처럼 들려요.", "words": [["day", "날"], ["face", "얼굴"]]}, {"id": "oi", "cat": "이중모음", "sym": "[ɔi]", "ko": "'오이'", "tip": "둥근 '오'에서 시작해 입꼬리를 당기며 '이'로 매끄럽게 옮겨 가요.", "coach": "처음 '오'를 둥글게 내고 빠르게 입꼬리를 당기며 '이'로 이어 보세요.", "words": [["boy", "소년"], ["choice", "선택"]]}, {"id": "au", "cat": "이중모음", "sym": "[au]", "ko": "'아우'", "tip": "입을 크게 벌려 '아'를 낸 뒤 입술을 오므리며 '우'로 닫아 줘요.", "coach": "입을 크게 벌려 '아'로 시작했다가 바로 입술을 동그랗게 오므리며 '우'로 닫으세요.", "words": [["how", "어떻게"], ["mouth", "입"]]}, {"id": "ou", "cat": "이중모음", "sym": "[ou]", "ko": "'오우'", "tip": "'오'에서 시작해 입술을 조금 더 오므리며 '우'로 부드럽게 끝내요.", "coach": "'오' 하나로 끝내지 말고 끝에서 입술을 더 동그랗게 오므리며 '우'를 살짝 붙여 주세요.", "words": [["go", "가다"], ["boat", "배"]]}, {"id": "ie", "cat": "이중모음", "sym": "[iə]", "ko": "'이어'", "tip": "앞의 '이'를 짧고 분명하게 내고 힘 뺀 '어'로 자연스럽게 이어 줘요.", "coach": "앞 '이'를 짧고 분명하게, 뒤 '어'는 힘 빼서 가볍게 흘려 보내세요.", "words": [["here", "여기"]]}, {"id": "ue", "cat": "이중모음", "sym": "[uə]", "ko": "'우어'", "tip": "'우'에서 힘을 빼며 '어'로 풀어서 발음해요.", "coach": "입술을 오므려 '우'로 시작한 뒤 입 힘을 풀며 '어'로 자연스럽게 내려오세요.", "words": [["tour", "여행"]]}, {"id": "ee", "cat": "이중모음", "sym": "[eə]", "ko": "'에어'", "tip": "입을 살짝 벌려 '에'를 낸 뒤 턱 힘을 빼며 '어'로 이어 줘요.", "coach": "입을 살짝 벌려 '에'로 시작한 뒤 턱 힘을 빼며 '어'로 부드럽게 이어 주세요.", "words": [["wear", "입다"], ["hair", "머리카락"]]}, {"id": "p", "cat": "자음", "sym": "[p]", "ko": "'프' (무성)", "tip": "두 입술을 붙였다가 바람을 톡 터뜨려요. 성대는 울리지 않아요.", "coach": "입술을 꼭 붙였다가 숨을 톡 터뜨리세요. 목에 손 대 봤을 때 울림이 없어야 해요!", "words": [["pig", "돼지"], ["piano", "피아노"]]}, {"id": "k", "cat": "자음", "sym": "[k]", "ko": "'크' (무성)", "tip": "혀 뒷부분을 여린입천장에 붙였다가 '크' 하고 터뜨려요.", "coach": "혀 뒤쪽을 들어 올렸다가 바람만 톡 터뜨리세요. 목이 울리지 않게 조심하세요.", "words": [["kilo", "킬로"], ["school", "학교"]]}, {"id": "t", "cat": "자음", "sym": "[t]", "ko": "'트' (무성)", "tip": "혀끝을 윗니 뒤 잇몸에 댔다가 가볍게 떼며 바람을 내요.", "coach": "혀끝을 윗니 바로 뒤 오돌토돌한 잇몸에 댔다가 가볍게 떼며 바람을 내세요.", "words": [["time", "시간"], ["today", "오늘"]]}, {"id": "f", "cat": "자음", "sym": "[f]", "ko": "'프' (윗니+아랫입술)", "tip": "윗니를 아랫입술에 살짝 대고 바람만 '프~' 내보내요.", "coach": "윗니를 아랫입술 안쪽에 살짝 대고 바람만 '프~' 새어 나가게 하세요. 두 입술을 붙이면 [p]가 돼요!", "words": [["five", "다섯"], ["future", "미래"]]}, {"id": "s", "cat": "자음", "sym": "[s]", "ko": "'스' (무성)", "tip": "혀끝을 윗니 가까이에 두고 틈으로 맑은 바람 '스~' 소리를 내요.", "coach": "혀끝이 윗니에 닿지 않게 아주 작은 틈만 남기고 맑은 바람 '스~'를 빼세요.", "words": [["six", "여섯"], ["see", "보다"]]}, {"id": "theta", "cat": "자음", "sym": "[θ]", "ko": "혀 문 '쓰' (무성)", "tip": "혀끝을 윗니와 아랫니 사이에 살짝 내밀고 바람만 내보내요.", "coach": "거울 보고 혀끝을 윗니와 아랫니 사이에 살짝 내밀어 보세요! 그 상태로 성대 울림 없이 바람만 '쓰~'!", "words": [["think", "생각하다"], ["thing", "물건"]]}, {"id": "sh", "cat": "자음", "sym": "[ʃ]", "ko": "'쉬' (무성)", "tip": "입술을 살짝 오므리고 '쉬~' 조용히 시키듯 부드러운 바람을 내요.", "coach": "입술을 앞으로 살짝 내밀고 조용히 시키는 '쉬~' 소리를 부드럽게 내 보세요.", "words": [["short", "짧은"], ["ship", "배"]]}, {"id": "ch", "cat": "자음", "sym": "[tʃ]", "ko": "'치' (무성)", "tip": "[t]처럼 막았다가 [ʃ] 바람으로 힘 있게 '취/치' 터뜨려요.", "coach": "혀끝을 잇몸에 붙였다가 [ʃ] 바람으로 힘 있게 '치/취' 터뜨려 보세요.", "words": [["child", "아이"], ["church", "교회"]]}, {"id": "h", "cat": "자음", "sym": "[h]", "ko": "'흐' (무성)", "tip": "목 안쪽에서 뜨거운 숨을 '하~' 하고 가볍게 내보내요.", "coach": "손바닥을 입 앞에 대고 따뜻한 김이 닿게 '하~' 숨을 내쉬어 보세요.", "words": [["hello", "안녕"], ["here", "여기"]]}, {"id": "b", "cat": "자음", "sym": "[b]", "ko": "'브' (유성)", "tip": "[p]와 같은 입 모양이지만 성대를 울려 '브' 소리를 내요.", "coach": "입 모양은 [p]랑 같지만 목에 손 대 봤을 때 성대가 징징 울려야 해요!", "words": [["bed", "침대"], ["hobby", "취미"]]}, {"id": "g", "cat": "자음", "sym": "[g]", "ko": "'그' (유성)", "tip": "[k]와 같은 위치에서 성대를 울려 부드럽게 '그' 해요.", "coach": "입 모양은 [k]랑 같고 목에 손 대 봤을 때 울림이 느껴지게 부드럽게 내세요.", "words": [["go", "가다"], ["give", "주다"]]}, {"id": "d", "cat": "자음", "sym": "[d]", "ko": "'드' (유성)", "tip": "혀끝을 윗니 뒤 잇몸에 댔다가 성대를 울리며 '드' 하고 떼어요.", "coach": "혀끝을 윗니 뒤 잇몸에 붙였다가 성대를 울리며 '드' 하고 떼세요.", "words": [["do", "하다"], ["dog", "개"]]}, {"id": "v", "cat": "자음", "sym": "[v]", "ko": "'브' (윗니+아랫입술)", "tip": "윗니를 아랫입술에 대고 성대를 징징 울려 '브~' 해요.", "coach": "윗니를 아랫입술에 살짝 대고 목을 징징 울려 보세요! 아랫입술이 간지러우면 성공이에요.", "words": [["very", "매우"], ["visit", "방문하다"]]}, {"id": "z", "cat": "자음", "sym": "[z]", "ko": "'즈' (유성)", "tip": "[s]와 같은 입 모양에서 성대를 울려 '즈~' 해요.", "coach": "[s] 입 모양 그대로 두고 벌이 날아다니듯 목(성대)을 징징 울려 보세요.", "words": [["zoo", "동물원"], ["zebra", "얼룩말"]]}, {"id": "eth", "cat": "자음", "sym": "[ð]", "ko": "혀 문 '드' (유성)", "tip": "혀끝을 위아래 이 사이에 살짝 대고 성대를 울리며 '드~' 해요.", "coach": "혀끝을 위아래 이 사이에 살짝 대고 이번엔 목(성대)을 징징 울리며 '드~' 해 보세요!", "words": [["the", "그"], ["this", "이것"]]}, {"id": "zh", "cat": "자음", "sym": "[ʒ]", "ko": "'쥐/즈' (유성)", "tip": "[ʃ] 입 모양에서 성대를 울려 부드럽게 '쥐/쥬~' 소리를 내요.", "coach": "[ʃ] 입 모양 그대로 두고 성대만 울려 보세요. '쥐'보다 부드러운 울림이에요.", "words": [["casual", "평상복의"], ["pleasure", "기쁨"]]}, {"id": "dg", "cat": "자음", "sym": "[dʒ]", "ko": "'지/쥐' (유성)", "tip": "[tʃ]와 같은 자리에서 성대를 울리며 힘 있게 '쥐/지' 해요.", "coach": "[ch]와 같은 위치에서 성대를 울려 힘 있게 '쥐/지' 해 보세요.", "words": [["jam", "잼"], ["joy", "기쁨"]]}, {"id": "m", "cat": "자음", "sym": "[m]", "ko": "'음/므' (콧소리)", "tip": "두 입술을 꼭 다물고 코로 울림을 내보내요.", "coach": "두 입술을 꼭 다문 채 코로 '음~' 울려 보세요. 코를 막으면 소리가 안 나야 맞아요.", "words": [["milk", "우유"], ["make", "만들다"]]}, {"id": "n", "cat": "자음", "sym": "[n]", "ko": "'은/느' (콧소리)", "tip": "혀끝을 윗니 뒤 잇몸에 붙인 채 코로 소리를 내보내요.", "coach": "입술은 열고 혀끝을 윗니 뒤 잇몸에 딱 붙인 채 코로 '은~' 울려 보세요.", "words": [["no", "아니오"], ["knock", "두드리다"]]}, {"id": "ng", "cat": "자음", "sym": "[ŋ]", "ko": "'응' 받침 (콧소리)", "tip": "혀 뒷부분을 들어 목구멍 쪽을 막고 코로 '응~' 울려요.", "coach": "혀끝을 아랫니 쪽에 두고 혀 뒤쪽으로 목구멍을 막으며 코로 '응~' 울리세요.", "words": [["sing", "노래하다"], ["bring", "가져오다"]]}, {"id": "r", "cat": "자음", "sym": "[r]", "ko": "혀 만 '르'", "tip": "혀끝을 입천장에 닿지 않게 안쪽으로 말며 '우르~' 하듯 내요.", "coach": "혀끝이 입천장 어디에도 닿지 않게 안쪽으로 둥글게 말면서 '우르~' 해 보세요!", "words": [["read", "읽다"], ["red", "빨간"]]}, {"id": "l", "cat": "자음", "sym": "[l]", "ko": "'을/르' (혀 붙이기)", "tip": "혀끝을 윗니 뒤 잇몸에 꼭 붙이고 양옆으로 소리를 흘려요.", "coach": "혀끝을 윗니 바로 뒤 잇몸에 꼭 붙이고 양옆으로 소리를 흘리세요. [r]과 반대예요!", "words": [["live", "살다"], ["lady", "숙녀"]]}, {"id": "w", "cat": "자음", "sym": "[w]", "ko": "'우+모음'", "tip": "입술을 둥글게 오므렸다가 다음 모음으로 빠르게 펴며 소리 내요.", "coach": "입술을 휘파람 불듯 작게 오므렸다가 다음 모음으로 빠르게 열어 보세요.", "words": [["window", "창문"], ["work", "일하다"]]}, {"id": "j", "cat": "자음", "sym": "[j]", "ko": "'이+모음'", "tip": "영어 [j]는 우리말 'ㅈ'이 아니라 '야·여·요·유' 앞의 '이' 반모음이에요.", "coach": "한국어 'ㅈ'이 아니에요! '이'를 아주 짧게 낸 뒤 바로 다음 모음(예/야/유)으로 미끄러지세요.", "words": [["yes", "네"], ["yellow", "노란"]]}];
-const BUILD_DRILLS = [{"w": "sit", "sp": "minimal_pairs", "ko": "앉다", "cat": "모음 대결", "tokens": ["[s]", "[i]", "[t]"], "dist": ["[iː]", "[e]", "[d]"], "hint": "짧은 소리! 입 힘을 빼고 아주 짧게 '싯' 끊어요."}, {"w": "seat", "sp": "minimal_pairs", "ko": "좌석", "cat": "모음 대결", "tokens": ["[s]", "[iː]", "[t]"], "dist": ["[i]", "[e]", "[ʃ]"], "hint": "긴 소리! 입꼬리를 옆으로 당겨 '시~트' 두 박자 끌어요."}, {"w": "ship", "sp": "minimal_pairs", "ko": "배", "cat": "모음 대결", "tokens": ["[ʃ]", "[i]", "[p]"], "dist": ["[iː]", "[s]", "[b]"], "hint": "조용히 '쉬~' + 짧고 가벼운 '이'!"}, {"w": "sheep", "sp": "minimal_pairs", "ko": "양", "cat": "모음 대결", "tokens": ["[ʃ]", "[iː]", "[p]"], "dist": ["[i]", "[s]", "[f]"], "hint": "'쉬~' + 입꼬리 당긴 긴 '이~'!"}, {"w": "bed", "sp": "minimal_pairs", "ko": "침대", "cat": "모음 대결", "tokens": ["[b]", "[e]", "[d]"], "dist": ["[æ]", "[p]", "[t]"], "hint": "입을 적당히만 열고 깔끔하게 '베드'!"}, {"w": "bad", "sp": "minimal_pairs", "ko": "나쁜", "cat": "모음 대결", "tokens": ["[b]", "[æ]", "[d]"], "dist": ["[e]", "[ʌ]", "[p]"], "hint": "턱을 쭉 내리고 입을 크게 벌린 '배애드'!"}, {"w": "men", "sp": "minimal_pairs", "ko": "남자들", "cat": "모음 대결", "tokens": ["[m]", "[e]", "[n]"], "dist": ["[æ]", "[ŋ]", "[ʌ]"], "hint": "여럿(men)은 입을 덜 벌리는 짧은 '에'!"}, {"w": "man", "sp": "minimal_pairs", "ko": "남자", "cat": "모음 대결", "tokens": ["[m]", "[æ]", "[n]"], "dist": ["[e]", "[ɑ]", "[ŋ]"], "hint": "한 명(man)은 턱을 크게 내리는 '애'!"}, {"w": "cat", "sp": "minimal_pairs", "ko": "고양이", "cat": "모음 대결", "tokens": ["[k]", "[æ]", "[t]"], "dist": ["[ʌ]", "[e]", "[g]"], "hint": "입을 양옆+아래로 활짝 벌리는 '캣'!"}, {"w": "cut", "sp": "minimal_pairs", "ko": "자르다", "cat": "모음 대결", "tokens": ["[k]", "[ʌ]", "[t]"], "dist": ["[æ]", "[ɑ]", "[d]"], "hint": "입을 작게 열고 가운데서 짧게 끊는 '컷'!"}, {"w": "full", "sp": "minimal_pairs", "ko": "가득 찬", "cat": "모음 대결", "tokens": ["[f]", "[u]", "[l]"], "dist": ["[uː]", "[p]", "[r]"], "hint": "윗니+아랫입술 [f] + 힘 뺀 짧은 '우'!"}, {"w": "fool", "sp": "minimal_pairs", "ko": "바보", "cat": "모음 대결", "tokens": ["[f]", "[uː]", "[l]"], "dist": ["[u]", "[p]", "[r]"], "hint": "입술을 앞으로 쭉 내밀어 긴 '우~'!"}, {"w": "lock", "sp": "minimal_pairs", "ko": "자물쇠", "cat": "모음 대결", "tokens": ["[l]", "[ɑ]", "[k]"], "dist": ["[ʌ]", "[r]", "[g]"], "hint": "혀끝을 윗니 뒤에 붙이는 [l] + 크게 연 '아'!"}, {"w": "luck", "sp": "minimal_pairs", "ko": "행운", "cat": "모음 대결", "tokens": ["[l]", "[ʌ]", "[k]"], "dist": ["[ɑ]", "[r]", "[g]"], "hint": "짧고 가볍게 끊어 내는 가운데 소리 '어'!"}, {"w": "big", "sp": "ipa_words", "ko": "큰", "cat": "입문", "tokens": ["[b]", "[i]", "[g]"], "dist": ["[p]", "[iː]", "[k]"], "hint": "목이 울리는 유성음 [b], [g] + 짧은 '이'."}, {"w": "dog", "sp": "ipa_words", "ko": "개", "cat": "입문", "tokens": ["[d]", "[ɑ]", "[g]"], "dist": ["[t]", "[ɔː]", "[k]"], "hint": "입을 세로로 시원하게 벌리는 '아' 소리!"}, {"w": "book", "sp": "ipa_words", "ko": "책", "cat": "입문", "tokens": ["[b]", "[u]", "[k]"], "dist": ["[uː]", "[g]", "[p]"], "hint": "길게 '부욱' 아니고 짧게 힘 뺀 '북'!"}, {"w": "moon", "sp": "ipa_words", "ko": "달", "cat": "입문", "tokens": ["[m]", "[uː]", "[n]"], "dist": ["[u]", "[ŋ]", "[ɑ]"], "hint": "입술을 동그랗게 내밀어 길게 '무~운'!"}, {"w": "need", "sp": "ipa_words", "ko": "필요하다", "cat": "입문", "tokens": ["[n]", "[iː]", "[d]"], "dist": ["[i]", "[t]", "[m]"], "hint": "입꼬리 당겨서 길게 '니~드'!"}, {"w": "food", "sp": "ipa_words", "ko": "음식", "cat": "입문", "tokens": ["[f]", "[uː]", "[d]"], "dist": ["[u]", "[p]", "[t]"], "hint": "윗니+아랫입술 [f] + 긴 '우~'!"}, {"w": "not", "sp": "ipa_words", "ko": "아닌", "cat": "입문", "tokens": ["[n]", "[ɑ]", "[t]"], "dist": ["[ɔː]", "[ʌ]", "[d]"], "hint": "입을 세로로 크게 열고 '낫'!"}, {"w": "think", "sp": "minimal_pairs", "ko": "생각하다", "cat": "자음·이중모음", "tokens": ["[θ]", "[i]", "[ŋ]", "[k]"], "dist": ["[s]", "[ð]", "[n]"], "hint": "혀끝을 살짝 문 바람소리 [θ] + 콧소리 받침 [ŋ]!"}, {"w": "sing", "sp": "ipa_words", "ko": "노래하다", "cat": "자음·이중모음", "tokens": ["[s]", "[i]", "[ŋ]"], "dist": ["[n]", "[iː]", "[ʃ]"], "hint": "끝 소리가 [n]이 아니라 목구멍 콧소리 [ŋ]!"}, {"w": "short", "sp": "minimal_pairs", "ko": "짧은", "cat": "자음·이중모음", "tokens": ["[ʃ]", "[ɔː]", "[t]"], "dist": ["[s]", "[ɑ]", "[d]"], "hint": "'쉬~' 바람 + 둥글고 긴 '오~'!"}, {"w": "my", "sp": "ipa_words", "ko": "나의", "cat": "자음·이중모음", "tokens": ["[m]", "[ai]"], "dist": ["[ei]", "[au]", "[n]"], "hint": "'아'에서 '이'로 미끄러지는 이중모음!"}, {"w": "day", "sp": "ipa_words", "ko": "날", "cat": "자음·이중모음", "tokens": ["[d]", "[ei]"], "dist": ["[ai]", "[e]", "[ð]"], "hint": "'에'로 끝내지 말고 '이'로 살짝 올리기!"}, {"w": "boy", "sp": "ipa_words", "ko": "소년", "cat": "자음·이중모음", "tokens": ["[b]", "[ɔi]"], "dist": ["[ou]", "[ai]", "[p]"], "hint": "둥근 '오'에서 '이'로 미끄러져요!"}, {"w": "how", "sp": "ipa_words", "ko": "어떻게", "cat": "자음·이중모음", "tokens": ["[h]", "[au]"], "dist": ["[ou]", "[ai]", "[uː]"], "hint": "크게 '아' → 입술 오므리며 '우'!"}, {"w": "boat", "sp": "minimal_pairs", "ko": "배", "cat": "자음·이중모음", "tokens": ["[b]", "[ou]", "[t]"], "dist": ["[v]", "[ɔː]", "[p]"], "hint": "두 입술로 울리는 [b] + 끝을 오므리는 [ou]!"}, {"w": "vote", "sp": "minimal_pairs", "ko": "투표하다", "cat": "자음·이중모음", "tokens": ["[v]", "[ou]", "[t]"], "dist": ["[b]", "[f]", "[ɔː]"], "hint": "윗니+아랫입술 울림 [v] + 이중모음 [ou]!"}, {"w": "light", "sp": "minimal_pairs", "ko": "빛", "cat": "자음·이중모음", "tokens": ["[l]", "[ai]", "[t]"], "dist": ["[r]", "[ei]", "[d]"], "hint": "혀끝을 잇몸에 붙이는 [l] + [ai]!"}, {"w": "right", "sp": "minimal_pairs", "ko": "오른쪽", "cat": "자음·이중모음", "tokens": ["[r]", "[ai]", "[t]"], "dist": ["[l]", "[ei]", "[d]"], "hint": "혀끝을 닿지 않게 말아 올리는 [r] + [ai]!"}];
-const VERBS_DATA = [{"id": "cut", "grp": "AAA", "v1": "cut", "v2": "cut", "v3": "cut", "pron": "컷 · 컷 · 컷", "k1": "자르다", "k2": "잘랐다", "k3": "자른"}, {"id": "put", "grp": "AAA", "v1": "put", "v2": "put", "v3": "put", "pron": "풋 · 풋 · 풋", "k1": "놓다", "k2": "놓았다", "k3": "놓은"}, {"id": "hit", "grp": "AAA", "v1": "hit", "v2": "hit", "v3": "hit", "pron": "힛 · 힛 · 힛", "k1": "치다", "k2": "쳤다", "k3": "친"}, {"id": "hurt", "grp": "AAA", "v1": "hurt", "v2": "hurt", "v3": "hurt", "pron": "허트 · 허트 · 허트", "k1": "다치다", "k2": "다쳤다", "k3": "다친"}, {"id": "let", "grp": "AAA", "v1": "let", "v2": "let", "v3": "let", "pron": "렛 · 렛 · 렛", "k1": "허락하다", "k2": "허락했다", "k3": "허락한"}, {"id": "set", "grp": "AAA", "v1": "set", "v2": "set", "v3": "set", "pron": "셋 · 셋 · 셋", "k1": "두다", "k2": "두었다", "k3": "둔"}, {"id": "cost", "grp": "AAA", "v1": "cost", "v2": "cost", "v3": "cost", "pron": "코스트 · 코스트 · 코스트", "k1": "비용이 들다", "k2": "비용이 들었다", "k3": "비용이 든"}, {"id": "shut", "grp": "AAA", "v1": "shut", "v2": "shut", "v3": "shut", "pron": "셧 · 셧 · 셧", "k1": "닫다", "k2": "닫았다", "k3": "닫은"}, {"id": "read", "grp": "AAA", "v1": "read", "v2": "read", "v3": "read", "pron": "리드 · 레드 · 레드 (발음 주의!)", "k1": "읽다", "k2": "읽었다", "k3": "읽은"}, {"id": "quit", "grp": "AAA", "v1": "quit", "v2": "quit", "v3": "quit", "pron": "큇 · 큇 · 큇", "k1": "그만두다", "k2": "그만두었다", "k3": "그만둔"}, {"id": "come", "grp": "ABA", "v1": "come", "v2": "came", "v3": "come", "pron": "컴 · 케임 · 컴", "k1": "오다", "k2": "왔다", "k3": "온"}, {"id": "become", "grp": "ABA", "v1": "become", "v2": "became", "v3": "become", "pron": "비컴 · 비케임 · 비컴", "k1": "되다", "k2": "되었다", "k3": "된"}, {"id": "run", "grp": "ABA", "v1": "run", "v2": "ran", "v3": "run", "pron": "런 · 랜 · 런", "k1": "달리다", "k2": "달렸다", "k3": "달린"}, {"id": "buy", "grp": "ABB", "v1": "buy", "v2": "bought", "v3": "bought", "pron": "바이 · 보트 · 보트", "k1": "사다", "k2": "샀다", "k3": "산"}, {"id": "bring", "grp": "ABB", "v1": "bring", "v2": "brought", "v3": "brought", "pron": "브링 · 브로트 · 브로트", "k1": "가져오다", "k2": "가져왔다", "k3": "가져온"}, {"id": "build", "grp": "ABB", "v1": "build", "v2": "built", "v3": "built", "pron": "빌드 · 빌트 · 빌트", "k1": "짓다", "k2": "지었다", "k3": "지은"}, {"id": "catch", "grp": "ABB", "v1": "catch", "v2": "caught", "v3": "caught", "pron": "캐치 · 코트 · 코트", "k1": "잡다", "k2": "잡았다", "k3": "잡은"}, {"id": "feel", "grp": "ABB", "v1": "feel", "v2": "felt", "v3": "felt", "pron": "필 · 펠트 · 펠트", "k1": "느끼다", "k2": "느꼈다", "k3": "느낀"}, {"id": "fight", "grp": "ABB", "v1": "fight", "v2": "fought", "v3": "fought", "pron": "파이트 · 포트 · 포트", "k1": "싸우다", "k2": "싸웠다", "k3": "싸운"}, {"id": "find", "grp": "ABB", "v1": "find", "v2": "found", "v3": "found", "pron": "파인드 · 파운드 · 파운드", "k1": "찾다", "k2": "찾았다", "k3": "찾은"}, {"id": "get", "grp": "ABB", "v1": "get", "v2": "got", "v3": "got", "pron": "겟 · 갓 · 갓", "k1": "얻다", "k2": "얻었다", "k3": "얻은"}, {"id": "have", "grp": "ABB", "v1": "have", "v2": "had", "v3": "had", "pron": "해브 · 해드 · 해드", "k1": "가지다", "k2": "가졌다", "k3": "가진"}, {"id": "hear", "grp": "ABB", "v1": "hear", "v2": "heard", "v3": "heard", "pron": "히어 · 허드 · 허드", "k1": "듣다", "k2": "들었다", "k3": "들은"}, {"id": "hold", "grp": "ABB", "v1": "hold", "v2": "held", "v3": "held", "pron": "홀드 · 헬드 · 헬드", "k1": "잡다", "k2": "잡았다", "k3": "잡은"}, {"id": "keep", "grp": "ABB", "v1": "keep", "v2": "kept", "v3": "kept", "pron": "킵 · 켑트 · 켑트", "k1": "유지하다", "k2": "유지했다", "k3": "유지한"}, {"id": "lead", "grp": "ABB", "v1": "lead", "v2": "led", "v3": "led", "pron": "리드 · 레드 · 레드", "k1": "이끌다", "k2": "이끌었다", "k3": "이끈"}, {"id": "leave", "grp": "ABB", "v1": "leave", "v2": "left", "v3": "left", "pron": "리브 · 레프트 · 레프트", "k1": "떠나다", "k2": "떠났다", "k3": "떠난"}, {"id": "lend", "grp": "ABB", "v1": "lend", "v2": "lent", "v3": "lent", "pron": "렌드 · 렌트 · 렌트", "k1": "빌려주다", "k2": "빌려주었다", "k3": "빌려준"}, {"id": "lose", "grp": "ABB", "v1": "lose", "v2": "lost", "v3": "lost", "pron": "루즈 · 로스트 · 로스트", "k1": "잃다", "k2": "잃었다", "k3": "잃은"}, {"id": "make", "grp": "ABB", "v1": "make", "v2": "made", "v3": "made", "pron": "메이크 · 메이드 · 메이드", "k1": "만들다", "k2": "만들었다", "k3": "만든"}, {"id": "mean", "grp": "ABB", "v1": "mean", "v2": "meant", "v3": "meant", "pron": "민 · 멘트 · 멘트", "k1": "의미하다", "k2": "의미했다", "k3": "의미한"}, {"id": "meet", "grp": "ABB", "v1": "meet", "v2": "met", "v3": "met", "pron": "밋 · 멧 · 멧", "k1": "만나다", "k2": "만났다", "k3": "만난"}, {"id": "pay", "grp": "ABB", "v1": "pay", "v2": "paid", "v3": "paid", "pron": "페이 · 페이드 · 페이드", "k1": "지불하다", "k2": "지불했다", "k3": "지불한"}, {"id": "say", "grp": "ABB", "v1": "say", "v2": "said", "v3": "said", "pron": "세이 · 세드 · 세드", "k1": "말하다", "k2": "말했다", "k3": "말한"}, {"id": "sell", "grp": "ABB", "v1": "sell", "v2": "sold", "v3": "sold", "pron": "셀 · 솔드 · 솔드", "k1": "팔다", "k2": "팔았다", "k3": "판"}, {"id": "send", "grp": "ABB", "v1": "send", "v2": "sent", "v3": "sent", "pron": "센드 · 센트 · 센트", "k1": "보내다", "k2": "보냈다", "k3": "보낸"}, {"id": "shoot", "grp": "ABB", "v1": "shoot", "v2": "shot", "v3": "shot", "pron": "슛 · 샷 · 샷", "k1": "쏘다", "k2": "쏘았다", "k3": "쏜"}, {"id": "sit", "grp": "ABB", "v1": "sit", "v2": "sat", "v3": "sat", "pron": "싯 · 샛 · 샛", "k1": "앉다", "k2": "앉았다", "k3": "앉은"}, {"id": "sleep", "grp": "ABB", "v1": "sleep", "v2": "slept", "v3": "slept", "pron": "슬립 · 슬렙트 · 슬렙트", "k1": "자다", "k2": "잤다", "k3": "잔"}, {"id": "spend", "grp": "ABB", "v1": "spend", "v2": "spent", "v3": "spent", "pron": "스펜드 · 스펜트 · 스펜트", "k1": "쓰다", "k2": "썼다", "k3": "쓴"}, {"id": "stand", "grp": "ABB", "v1": "stand", "v2": "stood", "v3": "stood", "pron": "스탠드 · 스투드 · 스투드", "k1": "서다", "k2": "섰다", "k3": "선"}, {"id": "stick", "grp": "ABB", "v1": "stick", "v2": "stuck", "v3": "stuck", "pron": "스틱 · 스턱 · 스턱", "k1": "붙이다", "k2": "붙였다", "k3": "붙인"}, {"id": "teach", "grp": "ABB", "v1": "teach", "v2": "taught", "v3": "taught", "pron": "티치 · 토트 · 토트", "k1": "가르치다", "k2": "가르쳤다", "k3": "가르친"}, {"id": "tell", "grp": "ABB", "v1": "tell", "v2": "told", "v3": "told", "pron": "텔 · 톨드 · 톨드", "k1": "말하다", "k2": "말했다", "k3": "말한"}, {"id": "think", "grp": "ABB", "v1": "think", "v2": "thought", "v3": "thought", "pron": "씽크 · 쏘트 · 쏘트", "k1": "생각하다", "k2": "생각했다", "k3": "생각한"}, {"id": "understand", "grp": "ABB", "v1": "understand", "v2": "understood", "v3": "understood", "pron": "언더스탠드 · 언더스투드 · 언더스투드", "k1": "이해하다", "k2": "이해했다", "k3": "이해한"}, {"id": "win", "grp": "ABB", "v1": "win", "v2": "won", "v3": "won", "pron": "윈 · 원 · 원", "k1": "이기다", "k2": "이겼다", "k3": "이긴"}, {"id": "feed", "grp": "ABB", "v1": "feed", "v2": "fed", "v3": "fed", "pron": "피드 · 페드 · 페드", "k1": "먹이다", "k2": "먹였다", "k3": "먹인"}, {"id": "hang", "grp": "ABB", "v1": "hang", "v2": "hung", "v3": "hung", "pron": "행 · 헝 · 헝", "k1": "걸다", "k2": "걸었다", "k3": "건"}, {"id": "lay", "grp": "ABB", "v1": "lay", "v2": "laid", "v3": "laid", "pron": "레이 · 레이드 · 레이드", "k1": "놓다", "k2": "놓았다", "k3": "놓은"}, {"id": "light", "grp": "ABB", "v1": "light", "v2": "lit", "v3": "lit", "pron": "라이트 · 릿 · 릿", "k1": "불을 켜다", "k2": "불을 켰다", "k3": "불을 켠"}, {"id": "shine", "grp": "ABB", "v1": "shine", "v2": "shone", "v3": "shone", "pron": "샤인 · 숀 · 숀", "k1": "빛나다", "k2": "빛났다", "k3": "빛난"}, {"id": "smell", "grp": "ABB", "v1": "smell", "v2": "smelt", "v3": "smelt", "pron": "스멜 · 스멜트 · 스멜트", "k1": "냄새 맡다", "k2": "냄새 맡았다", "k3": "냄새 맡은"}, {"id": "be", "grp": "ABC", "v1": "be", "v2": "was/were", "v3": "been", "pron": "비 · 워즈/워 · 빈", "k1": "이다", "k2": "이었다", "k3": "이었던"}, {"id": "begin", "grp": "ABC", "v1": "begin", "v2": "began", "v3": "begun", "pron": "비긴 · 비갠 · 비건", "k1": "시작하다", "k2": "시작했다", "k3": "시작한"}, {"id": "bite", "grp": "ABC", "v1": "bite", "v2": "bit", "v3": "bitten", "pron": "바이트 · 빗 · 비튼", "k1": "물다", "k2": "물었다", "k3": "문"}, {"id": "blow", "grp": "ABC", "v1": "blow", "v2": "blew", "v3": "blown", "pron": "블로우 · 블루 · 블로운", "k1": "불다", "k2": "불었다", "k3": "분"}, {"id": "break", "grp": "ABC", "v1": "break", "v2": "broke", "v3": "broken", "pron": "브레이크 · 브로크 · 브로큰", "k1": "깨다", "k2": "깼다", "k3": "깬"}, {"id": "choose", "grp": "ABC", "v1": "choose", "v2": "chose", "v3": "chosen", "pron": "추즈 · 초즈 · 초즌", "k1": "고르다", "k2": "골랐다", "k3": "고른"}, {"id": "do", "grp": "ABC", "v1": "do", "v2": "did", "v3": "done", "pron": "두 · 디드 · 던", "k1": "하다", "k2": "했다", "k3": "한"}, {"id": "draw", "grp": "ABC", "v1": "draw", "v2": "drew", "v3": "drawn", "pron": "드로 · 드루 · 드론", "k1": "그리다", "k2": "그렸다", "k3": "그린"}, {"id": "drink", "grp": "ABC", "v1": "drink", "v2": "drank", "v3": "drunk", "pron": "드링크 · 드랭크 · 드렁크", "k1": "마시다", "k2": "마셨다", "k3": "마신"}, {"id": "drive", "grp": "ABC", "v1": "drive", "v2": "drove", "v3": "driven", "pron": "드라이브 · 드로브 · 드리븐", "k1": "운전하다", "k2": "운전했다", "k3": "운전한"}, {"id": "eat", "grp": "ABC", "v1": "eat", "v2": "ate", "v3": "eaten", "pron": "잇 · 에이트 · 이튼", "k1": "먹다", "k2": "먹었다", "k3": "먹은"}, {"id": "fall", "grp": "ABC", "v1": "fall", "v2": "fell", "v3": "fallen", "pron": "폴 · 펠 · 폴른", "k1": "떨어지다", "k2": "떨어졌다", "k3": "떨어진"}, {"id": "fly", "grp": "ABC", "v1": "fly", "v2": "flew", "v3": "flown", "pron": "플라이 · 플루 · 플로운", "k1": "날다", "k2": "날았다", "k3": "난"}, {"id": "forget", "grp": "ABC", "v1": "forget", "v2": "forgot", "v3": "forgotten", "pron": "포겟 · 포갓 · 포가튼", "k1": "잊다", "k2": "잊었다", "k3": "잊은"}, {"id": "forgive", "grp": "ABC", "v1": "forgive", "v2": "forgave", "v3": "forgiven", "pron": "포기브 · 포게이브 · 포기븐", "k1": "용서하다", "k2": "용서했다", "k3": "용서한"}, {"id": "freeze", "grp": "ABC", "v1": "freeze", "v2": "froze", "v3": "frozen", "pron": "프리즈 · 프로즈 · 프로즌", "k1": "얼다", "k2": "얼었다", "k3": "언"}, {"id": "give", "grp": "ABC", "v1": "give", "v2": "gave", "v3": "given", "pron": "기브 · 게이브 · 기븐", "k1": "주다", "k2": "주었다", "k3": "준"}, {"id": "go", "grp": "ABC", "v1": "go", "v2": "went", "v3": "gone", "pron": "고 · 웬트 · 곤", "k1": "가다", "k2": "갔다", "k3": "간"}, {"id": "grow", "grp": "ABC", "v1": "grow", "v2": "grew", "v3": "grown", "pron": "그로우 · 그루 · 그로운", "k1": "자라다", "k2": "자랐다", "k3": "자란"}, {"id": "hide", "grp": "ABC", "v1": "hide", "v2": "hid", "v3": "hidden", "pron": "하이드 · 히드 · 히든", "k1": "숨다", "k2": "숨었다", "k3": "숨은"}, {"id": "know", "grp": "ABC", "v1": "know", "v2": "knew", "v3": "known", "pron": "노우 · 뉴 · 노운", "k1": "알다", "k2": "알았다", "k3": "안"}, {"id": "lie", "grp": "ABC", "v1": "lie", "v2": "lay", "v3": "lain", "pron": "라이 · 레이 · 레인", "k1": "눕다", "k2": "누웠다", "k3": "누운"}, {"id": "ride", "grp": "ABC", "v1": "ride", "v2": "rode", "v3": "ridden", "pron": "라이드 · 로드 · 리든", "k1": "타다", "k2": "탔다", "k3": "탄"}, {"id": "ring", "grp": "ABC", "v1": "ring", "v2": "rang", "v3": "rung", "pron": "링 · 랭 · 렁", "k1": "울리다", "k2": "울렸다", "k3": "울린"}, {"id": "rise", "grp": "ABC", "v1": "rise", "v2": "rose", "v3": "risen", "pron": "라이즈 · 로즈 · 리즌", "k1": "오르다", "k2": "올랐다", "k3": "오른"}, {"id": "see", "grp": "ABC", "v1": "see", "v2": "saw", "v3": "seen", "pron": "시 · 소 · 신", "k1": "보다", "k2": "보았다", "k3": "본"}, {"id": "shake", "grp": "ABC", "v1": "shake", "v2": "shook", "v3": "shaken", "pron": "셰이크 · 슉 · 셰이큰", "k1": "흔들다", "k2": "흔들었다", "k3": "흔든"}, {"id": "show", "grp": "ABC", "v1": "show", "v2": "showed", "v3": "shown", "pron": "쇼 · 쇼드 · 숀", "k1": "보여주다", "k2": "보여주었다", "k3": "보여준"}, {"id": "sing", "grp": "ABC", "v1": "sing", "v2": "sang", "v3": "sung", "pron": "싱 · 생 · 성", "k1": "노래하다", "k2": "노래했다", "k3": "노래한"}, {"id": "sink", "grp": "ABC", "v1": "sink", "v2": "sank", "v3": "sunk", "pron": "싱크 · 생크 · 성크", "k1": "가라앉다", "k2": "가라앉았다", "k3": "가라앉은"}, {"id": "speak", "grp": "ABC", "v1": "speak", "v2": "spoke", "v3": "spoken", "pron": "스피크 · 스포크 · 스포큰", "k1": "말하다", "k2": "말했다", "k3": "말한"}, {"id": "steal", "grp": "ABC", "v1": "steal", "v2": "stole", "v3": "stolen", "pron": "스틸 · 스톨 · 스톨른", "k1": "훔치다", "k2": "훔쳤다", "k3": "훔친"}, {"id": "swim", "grp": "ABC", "v1": "swim", "v2": "swam", "v3": "swum", "pron": "스윔 · 스왐 · 스웜", "k1": "수영하다", "k2": "수영했다", "k3": "수영한"}, {"id": "take", "grp": "ABC", "v1": "take", "v2": "took", "v3": "taken", "pron": "테이크 · 툭 · 테이큰", "k1": "가져가다", "k2": "가져갔다", "k3": "가져간"}, {"id": "throw", "grp": "ABC", "v1": "throw", "v2": "threw", "v3": "thrown", "pron": "스로 · 스루 · 스로운", "k1": "던지다", "k2": "던졌다", "k3": "던진"}, {"id": "wake", "grp": "ABC", "v1": "wake", "v2": "woke", "v3": "woken", "pron": "웨이크 · 워크 · 워큰", "k1": "깨다", "k2": "깼다", "k3": "깬"}, {"id": "wear", "grp": "ABC", "v1": "wear", "v2": "wore", "v3": "worn", "pron": "웨어 · 워 · 원", "k1": "입다", "k2": "입었다", "k3": "입은"}, {"id": "write", "grp": "ABC", "v1": "write", "v2": "wrote", "v3": "written", "pron": "라이트 · 로트 · 리튼", "k1": "쓰다", "k2": "썼다", "k3": "쓴"}];
 const MINIMAL_PAIRS = [{"id": "mp01", "cat": "모음", "s1": "[i]", "s2": "[iː]", "w1": "sit", "k1": "앉다", "w2": "seat", "k2": "좌석"}, {"id": "mp02", "cat": "모음", "s1": "[i]", "s2": "[iː]", "w1": "ship", "k1": "배", "w2": "sheep", "k2": "양"}, {"id": "mp03", "cat": "모음", "s1": "[i]", "s2": "[iː]", "w1": "fit", "k1": "맞다", "w2": "feet", "k2": "발들"}, {"id": "mp04", "cat": "모음", "s1": "[e]", "s2": "[æ]", "w1": "bed", "k1": "침대", "w2": "bad", "k2": "나쁜"}, {"id": "mp05", "cat": "모음", "s1": "[e]", "s2": "[æ]", "w1": "men", "k1": "남자들", "w2": "man", "k2": "남자"}, {"id": "mp06", "cat": "모음", "s1": "[e]", "s2": "[æ]", "w1": "pen", "k1": "펜", "w2": "pan", "k2": "프라이팬"}, {"id": "mp07", "cat": "모음", "s1": "[æ]", "s2": "[ʌ]", "w1": "cat", "k1": "고양이", "w2": "cut", "k2": "자르다"}, {"id": "mp08", "cat": "모음", "s1": "[æ]", "s2": "[ʌ]", "w1": "hat", "k1": "모자", "w2": "hut", "k2": "오두막"}, {"id": "mp09", "cat": "모음", "s1": "[u]", "s2": "[uː]", "w1": "full", "k1": "가득 찬", "w2": "fool", "k2": "바보"}, {"id": "mp10", "cat": "모음", "s1": "[u]", "s2": "[uː]", "w1": "pull", "k1": "당기다", "w2": "pool", "k2": "수영장"}, {"id": "mp11", "cat": "모음", "s1": "[ɑ]", "s2": "[ɔː]", "w1": "shot", "k1": "총소리/슛", "w2": "short", "k2": "짧은"}, {"id": "mp12", "cat": "모음", "s1": "[ɑ]", "s2": "[ʌ]", "w1": "lock", "k1": "자물쇠", "w2": "luck", "k2": "행운"}, {"id": "mp13", "cat": "자음", "s1": "[l]", "s2": "[r]", "w1": "light", "k1": "빛", "w2": "right", "k2": "오른쪽"}, {"id": "mp14", "cat": "자음", "s1": "[l]", "s2": "[r]", "w1": "long", "k1": "긴", "w2": "wrong", "k2": "틀린"}, {"id": "mp15", "cat": "자음", "s1": "[l]", "s2": "[r]", "w1": "glass", "k1": "유리컵", "w2": "grass", "k2": "풀"}, {"id": "mp16", "cat": "자음", "s1": "[f]", "s2": "[p]", "w1": "fan", "k1": "선풍기", "w2": "pan", "k2": "프라이팬"}, {"id": "mp17", "cat": "자음", "s1": "[f]", "s2": "[p]", "w1": "fast", "k1": "빠른", "w2": "past", "k2": "과거"}, {"id": "mp18", "cat": "자음", "s1": "[f]", "s2": "[v]", "w1": "fan", "k1": "선풍기", "w2": "van", "k2": "승합차"}, {"id": "mp19", "cat": "자음", "s1": "[b]", "s2": "[v]", "w1": "best", "k1": "최고의", "w2": "vest", "k2": "조끼"}, {"id": "mp20", "cat": "자음", "s1": "[b]", "s2": "[v]", "w1": "boat", "k1": "배", "w2": "vote", "k2": "투표하다"}, {"id": "mp21", "cat": "자음", "s1": "[θ]", "s2": "[s]", "w1": "think", "k1": "생각하다", "w2": "sink", "k2": "가라앉다"}, {"id": "mp22", "cat": "자음", "s1": "[θ]", "s2": "[s]", "w1": "mouth", "k1": "입", "w2": "mouse", "k2": "생쥐"}, {"id": "mp23", "cat": "자음", "s1": "[ð]", "s2": "[d]", "w1": "they", "k1": "그들", "w2": "day", "k2": "날"}, {"id": "mp24", "cat": "자음", "s1": "[s]", "s2": "[ʃ]", "w1": "see", "k1": "보다", "w2": "she", "k2": "그녀"}];
+const BUILD_DRILLS = [{"w": "sit", "sp": "minimal_pairs", "ko": "앉다", "cat": "모음 대결", "tokens": ["[s]", "[i]", "[t]"], "dist": ["[iː]", "[e]", "[d]"], "hint": "짧은 소리! 입 힘을 빼고 아주 짧게 '싯' 끊어요."}, {"w": "seat", "sp": "minimal_pairs", "ko": "좌석", "cat": "모음 대결", "tokens": ["[s]", "[iː]", "[t]"], "dist": ["[i]", "[e]", "[ʃ]"], "hint": "긴 소리! 입꼬리를 옆으로 당겨 '시~트' 두 박자 끌어요."}, {"w": "ship", "sp": "minimal_pairs", "ko": "배", "cat": "모음 대결", "tokens": ["[ʃ]", "[i]", "[p]"], "dist": ["[iː]", "[s]", "[b]"], "hint": "조용히 '쉬~' + 짧고 가벼운 '이'!"}, {"w": "sheep", "sp": "minimal_pairs", "ko": "양", "cat": "모음 대결", "tokens": ["[ʃ]", "[iː]", "[p]"], "dist": ["[i]", "[s]", "[f]"], "hint": "'쉬~' + 입꼬리 당긴 긴 '이~'!"}, {"w": "bed", "sp": "minimal_pairs", "ko": "침대", "cat": "모음 대결", "tokens": ["[b]", "[e]", "[d]"], "dist": ["[æ]", "[p]", "[t]"], "hint": "입을 적당히만 열고 깔끔하게 '베드'!"}, {"w": "bad", "sp": "minimal_pairs", "ko": "나쁜", "cat": "모음 대결", "tokens": ["[b]", "[æ]", "[d]"], "dist": ["[e]", "[ʌ]", "[p]"], "hint": "턱을 쭉 내리고 입을 크게 벌린 '배애드'!"}, {"w": "men", "sp": "minimal_pairs", "ko": "남자들", "cat": "모음 대결", "tokens": ["[m]", "[e]", "[n]"], "dist": ["[æ]", "[ŋ]", "[ʌ]"], "hint": "여럿(men)은 입을 덜 벌리는 짧은 '에'!"}, {"w": "man", "sp": "minimal_pairs", "ko": "남자", "cat": "모음 대결", "tokens": ["[m]", "[æ]", "[n]"], "dist": ["[e]", "[ɑ]", "[ŋ]"], "hint": "한 명(man)은 턱을 크게 내리는 '애'!"}, {"w": "cat", "sp": "minimal_pairs", "ko": "고양이", "cat": "모음 대결", "tokens": ["[k]", "[æ]", "[t]"], "dist": ["[ʌ]", "[e]", "[g]"], "hint": "입을 양옆+아래로 활짝 벌리는 '캣'!"}, {"w": "cut", "sp": "minimal_pairs", "ko": "자르다", "cat": "모음 대결", "tokens": ["[k]", "[ʌ]", "[t]"], "dist": ["[æ]", "[ɑ]", "[d]"], "hint": "입을 작게 열고 가운데서 짧게 끊는 '컷'!"}, {"w": "full", "sp": "minimal_pairs", "ko": "가득 찬", "cat": "모음 대결", "tokens": ["[f]", "[u]", "[l]"], "dist": ["[uː]", "[p]", "[r]"], "hint": "윗니+아랫입술 [f] + 힘 뺀 짧은 '우'!"}, {"w": "fool", "sp": "minimal_pairs", "ko": "바보", "cat": "모음 대결", "tokens": ["[f]", "[uː]", "[l]"], "dist": ["[u]", "[p]", "[r]"], "hint": "입술을 앞으로 쭉 내밀어 긴 '우~'!"}, {"w": "lock", "sp": "minimal_pairs", "ko": "자물쇠", "cat": "모음 대결", "tokens": ["[l]", "[ɑ]", "[k]"], "dist": ["[ʌ]", "[r]", "[g]"], "hint": "혀끝을 윗니 뒤에 붙이는 [l] + 크게 연 '아'!"}, {"w": "luck", "sp": "minimal_pairs", "ko": "행운", "cat": "모음 대결", "tokens": ["[l]", "[ʌ]", "[k]"], "dist": ["[ɑ]", "[r]", "[g]"], "hint": "짧고 가볍게 끊어 내는 가운데 소리 '어'!"}, {"w": "big", "sp": "ipa_words", "ko": "큰", "cat": "입문", "tokens": ["[b]", "[i]", "[g]"], "dist": ["[p]", "[iː]", "[k]"], "hint": "목이 울리는 유성음 [b], [g] + 짧은 '이'."}, {"w": "dog", "sp": "ipa_words", "ko": "개", "cat": "입문", "tokens": ["[d]", "[ɑ]", "[g]"], "dist": ["[t]", "[ɔː]", "[k]"], "hint": "입을 세로로 시원하게 벌리는 '아' 소리!"}, {"w": "book", "sp": "ipa_words", "ko": "책", "cat": "입문", "tokens": ["[b]", "[u]", "[k]"], "dist": ["[uː]", "[g]", "[p]"], "hint": "길게 '부욱' 아니고 짧게 힘 뺀 '북'!"}, {"w": "moon", "sp": "ipa_words", "ko": "달", "cat": "입문", "tokens": ["[m]", "[uː]", "[n]"], "dist": ["[u]", "[ŋ]", "[ɑ]"], "hint": "입술을 동그랗게 내밀어 길게 '무~운'!"}, {"w": "need", "sp": "ipa_words", "ko": "필요하다", "cat": "입문", "tokens": ["[n]", "[iː]", "[d]"], "dist": ["[i]", "[t]", "[m]"], "hint": "입꼬리 당겨서 길게 '니~드'!"}, {"w": "food", "sp": "ipa_words", "ko": "음식", "cat": "입문", "tokens": ["[f]", "[uː]", "[d]"], "dist": ["[u]", "[p]", "[t]"], "hint": "윗니+아랫입술 [f] + 긴 '우~'!"}, {"w": "not", "sp": "ipa_words", "ko": "아닌", "cat": "입문", "tokens": ["[n]", "[ɑ]", "[t]"], "dist": ["[ɔː]", "[ʌ]", "[d]"], "hint": "입을 세로로 크게 열고 '낫'!"}, {"w": "think", "sp": "minimal_pairs", "ko": "생각하다", "cat": "자음·이중모음", "tokens": ["[θ]", "[i]", "[ŋ]", "[k]"], "dist": ["[s]", "[ð]", "[n]"], "hint": "혀끝을 살짝 문 바람소리 [θ] + 콧소리 받침 [ŋ]!"}, {"w": "sing", "sp": "ipa_words", "ko": "노래하다", "cat": "자음·이중모음", "tokens": ["[s]", "[i]", "[ŋ]"], "dist": ["[n]", "[iː]", "[ʃ]"], "hint": "끝 소리가 [n]이 아니라 목구멍 콧소리 [ŋ]!"}, {"w": "short", "sp": "minimal_pairs", "ko": "짧은", "cat": "자음·이중모음", "tokens": ["[ʃ]", "[ɔː]", "[t]"], "dist": ["[s]", "[ɑ]", "[d]"], "hint": "'쉬~' 바람 + 둥글고 긴 '오~'!"}, {"w": "my", "sp": "ipa_words", "ko": "나의", "cat": "자음·이중모음", "tokens": ["[m]", "[ai]"], "dist": ["[ei]", "[au]", "[n]"], "hint": "'아'에서 '이'로 미끄러지는 이중모음!"}, {"w": "day", "sp": "ipa_words", "ko": "날", "cat": "자음·이중모음", "tokens": ["[d]", "[ei]"], "dist": ["[ai]", "[e]", "[ð]"], "hint": "'에'로 끝내지 말고 '이'로 살짝 올리기!"}, {"w": "boy", "sp": "ipa_words", "ko": "소년", "cat": "자음·이중모음", "tokens": ["[b]", "[ɔi]"], "dist": ["[ou]", "[ai]", "[p]"], "hint": "둥근 '오'에서 '이'로 미끄러져요!"}, {"w": "how", "sp": "ipa_words", "ko": "어떻게", "cat": "자음·이중모음", "tokens": ["[h]", "[au]"], "dist": ["[ou]", "[ai]", "[uː]"], "hint": "크게 '아' → 입술 오므리며 '우'!"}, {"w": "boat", "sp": "minimal_pairs", "ko": "배", "cat": "자음·이중모음", "tokens": ["[b]", "[ou]", "[t]"], "dist": ["[v]", "[ɔː]", "[p]"], "hint": "두 입술로 울리는 [b] + 끝을 오므리는 [ou]!"}, {"w": "vote", "sp": "minimal_pairs", "ko": "투표하다", "cat": "자음·이중모음", "tokens": ["[v]", "[ou]", "[t]"], "dist": ["[b]", "[f]", "[ɔː]"], "hint": "윗니+아랫입술 울림 [v] + 이중모음 [ou]!"}, {"w": "light", "sp": "minimal_pairs", "ko": "빛", "cat": "자음·이중모음", "tokens": ["[l]", "[ai]", "[t]"], "dist": ["[r]", "[ei]", "[d]"], "hint": "혀끝을 잇몸에 붙이는 [l] + [ai]!"}, {"w": "right", "sp": "minimal_pairs", "ko": "오른쪽", "cat": "자음·이중모음", "tokens": ["[r]", "[ai]", "[t]"], "dist": ["[l]", "[ei]", "[d]"], "hint": "혀끝을 닿지 않게 말아 올리는 [r] + [ai]!"}];
+const STT_API = "https://supervoca-api.jnsarah.workers.dev/stt";
+
+const LESSONS = [
+  { id:"L1", num:"LESSON 1", title:"단모음 8개", desc:"[i] [e] [ɑ] [ə] [æ] [ʌ] [u] [ɔ] — 배우기 · 2~3택 듣기 · AI 3회", cat:"단모음", prevCats:[] },
+  { id:"L2", num:"LESSON 2", title:"장모음 5개", desc:"L1 복습 → [ɑː] [əː] [iː] [uː] [ɔː] 배우기 · 단/장 비교 · AI 3회", cat:"장모음", prevCats:["단모음"] },
+  { id:"L3", num:"LESSON 3", title:"이중모음 8개", desc:"L1·2 복습 → [ai] [ei] [ɔi] [au] [ou] [iə] [uə] [eə]", cat:"이중모음", prevCats:["단모음","장모음"] },
+  { id:"L4", num:"LESSON 4", title:"자음 24개", desc:"이전 복습 → 핵심 자음 배우기 · 듣기 테스트 · AI 3회", cat:"자음", prevCats:["단모음","장모음","이중모음"] },
+  { id:"L5", num:"LESSON 5", title:"최종 응용 · 미니멀페어 & 조립", desc:"배운 전체 기호로 sit/seat 귀 테스트(🔁 반복) + 블록 조립", cat:"응용", prevCats:["단모음","장모음","이중모음","자음"] },
+];
 
 const appEl = document.getElementById("app");
+const homeBtn = document.getElementById("homeBtn");
+
+// Persistence
+function getRep(id){ return Number(localStorage.getItem("ipa_l_rep_"+id)||0); }
+function setRep(id, n){ localStorage.setItem("ipa_l_rep_"+id, String(n)); if(n>=3){ localStorage.setItem("ipa_l_pass_"+id,"1"); localStorage.removeItem("ipa_l_rev_"+id); } }
+function isPassed(id){ return localStorage.getItem("ipa_l_pass_"+id)==="1"; }
+function isRev(id){ return localStorage.getItem("ipa_l_rev_"+id)==="1"; }
+function addRev(id){ localStorage.setItem("ipa_l_rev_"+id,"1"); }
+function catItems(cat){ return IPA_DATA.filter(x=>x.cat===cat); }
+function lessonPassedCount(l){
+  if(l.id==="L5") return Number(localStorage.getItem("ipa_l5_done")||0);
+  return catItems(l.cat).filter(x=>isPassed(x.id)).length;
+}
+function lessonTotal(l){ return l.id==="L5" ? 1 : catItems(l.cat).length; }
+
+// Audio Engine (_v2.mp3)
+const audioObjs = {};
+const FILES = { ipa_words:"audio/ipa_words_v2.mp3", minimal_pairs:"audio/minimal_pairs_v2.mp3" };
+let stopTimer=null, loopTimer=null, chainTimer=null, token=0;
+function getAudio(n){ if(!audioObjs[n]){ const a=new Audio(); a.preload="auto"; a.src=FILES[n]; audioObjs[n]=a; } return audioObjs[n]; }
+function stopAudio(){
+  token++; if(stopTimer){clearInterval(stopTimer);stopTimer=null;} if(loopTimer){clearTimeout(loopTimer);loopTimer=null;} if(chainTimer){clearTimeout(chainTimer);chainTimer=null;}
+  Object.values(audioObjs).forEach(a=>{try{a.pause();}catch{}});
+  state.mpLoop = false;
+}
+function playWord(sprite, key, rate=1.0, cb=null){
+  const seg = SPRITES[sprite] && SPRITES[sprite][key]; if(!seg){ if(cb)cb(); return; }
+  const [st,en]=seg; const my=++token;
+  if(stopTimer){clearInterval(stopTimer);stopTimer=null;}
+  Object.values(audioObjs).forEach(a=>{try{a.pause();}catch{}});
+  const a=getAudio(sprite); a.playbackRate=rate;
+  const go=()=>{
+    if(my!==token)return;
+    try{a.currentTime=st;}catch{}
+    const p=a.play(); if(p&&p.catch)p.catch(()=>{});
+    stopTimer=setInterval(()=>{
+      if(my!==token){clearInterval(stopTimer);stopTimer=null;return;}
+      if(a.currentTime>=en-0.015||a.ended){clearInterval(stopTimer);stopTimer=null;try{a.pause();}catch{}if(cb)cb();}
+    },35);
+  };
+  if(a.readyState>=1)go(); else{a.addEventListener("loadedmetadata",go,{once:true});try{a.load();}catch{}}
+}
+
+// Mic (Cloudflare Workers AI Whisper — STRICT AI-ONLY PASSING)
+let mr=null, stream=null, recTimer=null;
+function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z\s]/g," ").replace(/\s+/g," ").trim(); }
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m)return n; if(!n)return m;
+  let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}
+  return p[n];
+}
+function pickMime(){
+  if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return"";
+  for(const t of ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"]){try{if(MediaRecorder.isTypeSupported(t))return t;}catch{}}
+  return"";
+}
+function cleanMic(){ if(recTimer){clearTimeout(recTimer);recTimer=null;} if(stream){try{stream.getTracks().forEach(t=>t.stop());}catch{}stream=null;} mr=null; }
+
+async function runMic(item){
+  if(state.recording && mr && mr.state==="recording"){ try{mr.stop();}catch{} return; }
+  stopAudio();
+  if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    state.micFb={cls:"bad",msg:"이 브라우저에서는 마이크 녹음이 지원되지 않아요. 사파리/크롬으로 열어 주세요."}; render(); return;
+  }
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch{ state.micFb={cls:"bad",msg:"마이크 권한이 필요해요. 브라우저 설정에서 마이크를 허용해 주세요."}; render(); return; }
+  const mime = pickMime();
+  try{ mr = mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream); } catch{ mr=new MediaRecorder(stream); }
+  const chunks=[]; mr.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};
+  state.recording=true; state.micFb={cls:"wait",msg:`<b>${item.words.map(w=>w[0]).join(" / ")}</b> 중 하나를 또렷하게 말하세요!`}; render();
+  mr.onstop = async ()=>{
+    const type=mr.mimeType||mime||"audio/mp4";
+    const ext=type.includes("webm")?"webm":(type.includes("ogg")?"ogg":"m4a");
+    cleanMic(); state.recording=false;
+    const blob=new Blob(chunks,{type});
+    if(blob.size<400){ state.micFb={cls:"bad",msg:"소리가 너무 작았어요. 가까이에서 다시 말해 보세요!"}; render(); return; }
+    state.micFb={cls:"wait",msg:"AI가 발음을 듣고 채점 중… ⏳"}; render();
+    try{
+      const fd=new FormData(); fd.append("file",blob,`l.${ext}`);
+      const res=await fetch(STT_API,{method:"POST",body:fd});
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      const data=await res.json();
+      const heardRaw=(data&&data.text)||"";
+      const tokens=norm(heardRaw).split(" ").filter(Boolean);
+      const targets=item.words.map(w=>norm(w[0]));
+      const ok=targets.some(t=>tokens.some(tk=>tk===t||(t.length>=5&&lev(tk,t)<=1)));
+      if(ok){
+        const nr=Math.min(3, getRep(item.id)+1);
+        setRep(item.id, nr);
+        state.micFb={cls:"ok",msg: nr>=3 ? `정확해요! 🎉 들린 말: <b>${heardRaw}</b> — <b>AI 3/3 통과!</b>` : `좋아요! 들린 말: <b>${heardRaw}</b> (${nr}/3 성공)`};
+      } else {
+        state.failCount=(state.failCount||0)+1;
+        let extra="";
+        if(state.failCount>=2){ addRev(item.id); extra="<br>📌 <b>복습 리스트</b>에 넣었어요! 다음 레슨 시작할 때 먼저 복습하고 갈 수 있어요."; }
+        state.micFb={cls:"bad",msg:`아쉬워요! 들린 말: <b>${heardRaw||"(인식 없음)"}</b><br><b>교정 팁:</b> ${item.coach}${extra}`};
+      }
+    }catch{ state.micFb={cls:"bad",msg:"음성인식 서버 연결이 잠시 불안정해요. 잠깐 뒤 다시 눌러 주세요."}; }
+    render();
+  };
+  mr.start();
+  recTimer=setTimeout(()=>{if(mr&&mr.state==="recording")try{mr.stop();}catch{}},3200);
+}
+
+// State
 const state = {
-  tab: sessionStorage.getItem("tab") || "build",
-  buildCat: sessionStorage.getItem("buildCat") || "추천",
-  buildIdx: 0,
-  buildPicked: [],
-  buildHintLevel: 0, // 0 none, 1 meaning+tip, 2 reveal vowel/key
-  buildChecked: null, // null | ok | bad
-  buildBank: [],
-  buildCurrent: null,
-  ipaCat: sessionStorage.getItem("ipaCat") || "단모음",
-  ipaRate: 1.0,
-  verbGrp: sessionStorage.getItem("verbGrp") || "AAA",
-  verbView: sessionStorage.getItem("verbView") || "list",
-  verbCardIdx: 0,
-  verbAudioMode: sessionStorage.getItem("verbAudioMode") || "en_ko",
-  verbMask: sessionStorage.getItem("verbMask") || "none",
-  verbRate: 1.0,
-  quizMode: sessionStorage.getItem("quizMode") || "mp",
-  quizIpaCat: "전체",
-  quizIpaDir: "sym2ko",
-  quizMpCat: "전체",
-  quizMpLoop: false,
-  quizMpRate: 1.0,
-  quizMpRight: 0,
-  quizMpTotal: 0,
-  quizVerbGrp: "전체",
-  quizVerbDir: "form2ko",
-  quizOnlyWrong: false,
-  quizCurrent: null,
-  quizAnswered: null,
-  playingKey: null,
-  micRecordingId: null,
-  micFeedback: {},
-  micFails: {},
-  micRecordingId: null,
-  micFeedback: {},
-  micFails: {},
-  autoPlayList: null,
-  autoPlayIdx: -1,
+  lessonId: null, // null = Home list
+  step: "learn", // review | learn | listen | speak | mp | build
+  idx: 0,
+  revList: [],
+  quizQ: null,
+  quizAns: null,
+  recording: false,
+  micFb: null,
+  failCount: 0,
+  mpQ: null,
+  mpAns: null,
+  mpLoop: false,
+  mpRate: 1.0,
+  bIdx: 0,
+  bPicked: [],
+  bHint: 0,
+  bChecked: null,
+  bBank: [],
 };
 
-const openCoach = new Set();
-let showBookTips = false;
+homeBtn.addEventListener("click", ()=>{ stopAudio(); state.lessonId=null; render(); });
 
-// localStorage helpers (key-by-key)
-function isIpaDone(id) { return localStorage.getItem("ipa_done_" + id) === "1"; }
-function toggleIpaDone(id) {
-  if (isIpaDone(id)) localStorage.removeItem("ipa_done_" + id);
-  else localStorage.setItem("ipa_done_" + id, "1");
-  updateProgress(); render();
-}
-function isVerbDone(id) { return localStorage.getItem("verb_done_" + id) === "1"; }
-function toggleVerbDone(id) {
-  if (isVerbDone(id)) localStorage.removeItem("verb_done_" + id);
-  else localStorage.setItem("verb_done_" + id, "1");
-  updateProgress(); render();
-}
-function isWrong(kind, id) { return localStorage.getItem("wrong_" + kind + "_" + id) === "1"; }
-function setWrong(kind, id, flag) {
-  if (flag) localStorage.setItem("wrong_" + kind + "_" + id, "1");
-  else localStorage.removeItem("wrong_" + kind + "_" + id);
-}
-function getIpaRep(id) { return Number(localStorage.getItem("ipa_rep_" + id) || 0); }
-function bumpIpaRep(id) {
-  const cur = getIpaRep(id);
-  const next = cur >= 3 ? 0 : cur + 1;
-  if (next === 0) localStorage.removeItem("ipa_rep_" + id);
-  else localStorage.setItem("ipa_rep_" + id, String(next));
-  if (next === 3) localStorage.setItem("ipa_done_" + id, "1");
-  updateProgress(); render();
-}
-function isIpaReview(id) { return localStorage.getItem("ipa_rev_" + id) === "1"; }
-function toggleIpaReview(id) {
-  if (isIpaReview(id)) localStorage.removeItem("ipa_rev_" + id);
-  else localStorage.setItem("ipa_rev_" + id, "1");
+function openLesson(id){
+  stopAudio();
+  const l = LESSONS.find(x=>x.id===id);
+  state.lessonId = id;
+  state.idx = 0; state.micFb = null; state.failCount = 0; state.quizQ = null; state.quizAns = null;
+  // Auto-detect unpassed/review items from PREVIOUS lessons only!
+  const prevItems = IPA_DATA.filter(x=>l.prevCats.includes(x.cat) && (!isPassed(x.id) && isRev(x.id)));
+  state.revList = prevItems;
+  if(l.id==="L5"){ state.step="mp"; loadMpQ(); }
+  else if(prevItems.length){ state.step="review"; }
+  else { state.step="learn"; }
   render();
 }
-function addWeakSym(sym) {
-  const k = "weak_" + sym;
-  localStorage.setItem(k, String(Number(localStorage.getItem(k) || 0) + 1));
-}
-function getWeakSymCount(sym) { return Number(localStorage.getItem("weak_" + sym) || 0); }
-function getWeakList() {
-  return IPA_DATA.map(x => ({ sym: x.sym, cnt: getWeakSymCount(x.sym), id: x.id }))
-    .filter(x => x.cnt > 0).sort((a, b) => b.cnt - a.cnt);
-}
-function clearWeakSym(sym) { localStorage.removeItem("weak_" + sym); render(); }
 
-// Offline Cache-Busted Audio Sprites (_v2.mp3)
-const audioObjs = {};
-const AUDIO_FILES = {
-  ipa_words: "audio/ipa_words_v2.mp3",
-  minimal_pairs: "audio/minimal_pairs_v2.mp3",
-  verbs_aaa_aba: "audio/verbs_aaa_aba_v2.mp3",
-  verbs_abb: "audio/verbs_abb_v2.mp3",
-  verbs_abc: "audio/verbs_abc_v2.mp3",
-};
-let stopTimer = null, chainTimer = null, mpLoopTimer = null, playToken = 0;
-
-function getAudio(name) {
-  if (!audioObjs[name]) {
-    const a = new Audio(); a.preload = "auto"; a.src = AUDIO_FILES[name]; audioObjs[name] = a;
-  }
-  return audioObjs[name];
-}
-function stopAudio(cancelAuto = true) {
-  playToken++;
-  if (stopTimer) { clearInterval(stopTimer); stopTimer = null; }
-  if (chainTimer) { clearTimeout(chainTimer); chainTimer = null; }
-  if (mpLoopTimer) { clearTimeout(mpLoopTimer); mpLoopTimer = null; }
-  Object.values(audioObjs).forEach(a => { try { a.pause(); } catch {} });
-  if (cancelAuto) { state.autoPlayList = null; state.autoPlayIdx = -1; state.quizMpLoop = false; }
-  if (state.playingKey) { state.playingKey = null; highlightPlaying(); }
-}
-function playSegment(spriteName, key, rate = 1.0, onDone = null) {
-  const seg = SPRITES[spriteName] && SPRITES[spriteName][key];
-  if (!seg) { if (onDone) onDone(); return; }
-  const [start, end] = seg;
-  const myToken = ++playToken;
-  if (stopTimer) { clearInterval(stopTimer); stopTimer = null; }
-  Object.values(audioObjs).forEach(a => { try { a.pause(); } catch {} });
-  const a = getAudio(spriteName);
-  a.playbackRate = rate;
-  const begin = () => {
-    if (myToken !== playToken) return;
-    try { a.currentTime = start; } catch {}
-    const p = a.play(); if (p && p.catch) p.catch(() => {});
-    stopTimer = setInterval(() => {
-      if (myToken !== playToken) { clearInterval(stopTimer); stopTimer = null; return; }
-      if (a.currentTime >= end - 0.015 || a.ended) {
-        clearInterval(stopTimer); stopTimer = null;
-        try { a.pause(); } catch {}
-        if (onDone) onDone();
-      }
-    }, 35);
-  };
-  if (a.readyState >= 1) begin();
-  else { a.addEventListener("loadedmetadata", begin, { once: true }); try { a.load(); } catch {} }
-}
-function highlightPlaying() {
-  document.querySelectorAll("[data-pkey]").forEach(el => el.classList.toggle("playing", el.dataset.pkey === state.playingKey));
-}
-function playIpaWord(word, rate = state.ipaRate) {
-  stopAudio(true); state.playingKey = "w_" + word; highlightPlaying();
-  playSegment("ipa_words", word, rate, () => { state.playingKey = null; highlightPlaying(); });
-}
-function playMpWord(word, rate = 1.0, onDone = null) { stopAudio(true); playSegment("minimal_pairs", word, rate, onDone); }
-function playMpBoth(w1, w2) {
-  stopAudio(true);
-  playSegment("minimal_pairs", w1, 0.95, () => { chainTimer = setTimeout(() => playSegment("minimal_pairs", w2, 0.95), 360); });
-}
-function toggleMpLoop(word) {
-  if (state.quizMpLoop) { stopAudio(true); render(); return; }
-  stopAudio(true); state.quizMpLoop = true; render();
-  const run = () => {
-    if (!state.quizMpLoop || !state.quizCurrent || state.quizCurrent.kind !== "mp" || state.quizAnswered) {
-      state.quizMpLoop = false; const b = document.getElementById("qLoopBtn");
-      if (b) { b.classList.remove("repeating"); b.textContent = "🔁 반복 듣기"; }
-      return;
-    }
-    playSegment("minimal_pairs", word, state.quizMpRate, () => {
-      if (!state.quizMpLoop) return;
-      mpLoopTimer = setTimeout(run, 1050);
-    });
-  };
-  run();
-}
-function verbSpriteName(grp) {
-  return (grp === "AAA" || grp === "ABA") ? "verbs_aaa_aba" : (grp === "ABB" ? "verbs_abb" : "verbs_abc");
-}
-function playVerb(verb, onFinish = null, cancelAuto = true) {
-  if (cancelAuto) stopAudio(true);
-  const sp = verbSpriteName(verb.grp);
-  state.playingKey = "v_" + verb.id; highlightPlaying();
-  playSegment(sp, verb.id + "_en", state.verbRate, () => {
-    if (state.verbAudioMode === "en_ko") {
-      chainTimer = setTimeout(() => {
-        playSegment(sp, verb.id + "_ko", state.verbRate, () => {
-          state.playingKey = null; highlightPlaying(); if (onFinish) onFinish();
-        });
-      }, 280);
-    } else { state.playingKey = null; highlightPlaying(); if (onFinish) onFinish(); }
-  });
-}
-function startAutoPlay(list) {
-  if (state.autoPlayList) { stopAudio(true); render(); return; }
-  if (!list.length) return;
-  stopAudio(true); state.autoPlayList = list; state.autoPlayIdx = 0; render();
-  const step = () => {
-    if (!state.autoPlayList || state.autoPlayIdx >= state.autoPlayList.length) { stopAudio(true); render(); return; }
-    const v = state.autoPlayList[state.autoPlayIdx];
-    const el = document.querySelector(`[data-pkey="v_${v.id}"]`);
-    if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
-    playVerb(v, () => { if (!state.autoPlayList) return; state.autoPlayIdx++; chainTimer = setTimeout(step, 480); }, false);
-  };
-  step();
+function makeListenQ(lesson){
+  // CRITICAL: ONLY pick from symbols learned UP TO this lesson!
+  const current = catItems(lesson.cat);
+  const allowedPool = IPA_DATA.filter(x=>x.cat===lesson.cat || lesson.prevCats.includes(x.cat));
+  const target = current[state.idx % current.length];
+  // 2 distractors from CURRENT lesson first (fallback to allowedPool if needed)
+  let others = current.filter(x=>x.id!==target.id);
+  if(others.length<2) others = allowedPool.filter(x=>x.id!==target.id);
+  others = others.sort(()=>Math.random()-0.5).slice(0,2);
+  const opts = [target, ...others].sort(()=>Math.random()-0.5);
+  state.quizQ = { target, opts, word: target.words[0][0] };
+  state.quizAns = null;
 }
 
-function updateProgress() {
-  const ipaDone = IPA_DATA.filter(x => isIpaDone(x.id)).length;
-  const verbDone = VERBS_DATA.filter(x => isVerbDone(x.id)).length;
-  document.getElementById("topBadge").textContent = `기호 ${ipaDone}/45 · 동사 ${verbDone}/91`;
+function loadMpQ(){
+  const p = MINIMAL_PAIRS[Math.floor(Math.random()*MINIMAL_PAIRS.length)];
+  const side = Math.random()<0.5?1:2;
+  state.mpQ = { pair:p, side, word: side===1?p.w1:p.w2 };
+  state.mpAns = null;
+}
+function loadBuildQ(idx){
+  state.bIdx = ((idx%BUILD_DRILLS.length)+BUILD_DRILLS.length)%BUILD_DRILLS.length;
+  const d = BUILD_DRILLS[state.bIdx];
+  state.bPicked=[]; state.bHint=0; state.bChecked=null;
+  state.bBank = Array.from(new Set([...d.tokens, ...d.dist])).sort(()=>Math.random()-0.5);
 }
 
-// Nav
-document.querySelectorAll(".nav button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    stopAudio(true); state.tab = btn.dataset.tab; sessionStorage.setItem("tab", state.tab);
-    syncNav(); render(); window.scrollTo({ top: 0, behavior: "instant" });
-  });
-});
-function syncNav() {
-  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
-}
-
-// === 1. 조립 훈련 (STAR FEATURE!) ===
-function getBuildPool() {
-  if (state.buildCat === "추천") {
-    const weaks = getWeakList().map(x => x.sym);
-    if (weaks.length) {
-      const targeted = BUILD_DRILLS.filter(d => d.tokens.some(t => weaks.includes(t)));
-      if (targeted.length) return targeted;
-    }
-    return BUILD_DRILLS;
-  }
-  if (state.buildCat === "전체") return BUILD_DRILLS;
-  return BUILD_DRILLS.filter(d => d.cat === state.buildCat);
-}
-function loadBuildDrill(idx) {
-  const pool = getBuildPool();
-  if (!pool.length) { state.buildCurrent = null; return; }
-  state.buildIdx = ((idx % pool.length) + pool.length) % pool.length;
-  const d = pool[state.buildIdx];
-  state.buildCurrent = d;
-  state.buildPicked = [];
-  state.buildHintLevel = 0;
-  state.buildChecked = null;
-  const uniq = Array.from(new Set([...d.tokens, ...d.dist]));
-  state.buildBank = uniq.sort(() => Math.random() - 0.5);
-}
-function renderBuild() {
-  if (!state.buildCurrent) loadBuildDrill(state.buildIdx);
-  const pool = getBuildPool();
-  const d = state.buildCurrent;
-  const weaks = getWeakList().slice(0, 6);
-
-  let html = `<div class="strip">
-    ${["추천", "모음 대결", "입문", "자음·이중모음", "전체"].map(c =>
-      `<button class="chip ${state.buildCat === c ? "active" : ""}" data-bcat="${c}">${c}</button>`
-    ).join("")}
-  </div>`;
-
-  if (weaks.length) {
-    html += `<div class="weak-bar">
-      <span class="weak-label">내 약점</span>
-      ${weaks.map(w => `<button class="weak-tag" data-clrweak="${w.sym}" title="눌러서 초기화">${w.sym} ×${w.cnt}</button>`).join("")}
-    </div>`;
-  }
-
-  if (!d) { html += `<div class="card empty">문제를 불러올 수 없어요.</div>`; appEl.innerHTML = html; return; }
-
-  const revealedIdx = d.tokens.length >= 3 ? 1 : 0; // Reveal vowel/core slot on Hint level 2
-  html += `<div class="build-box">
-    <div class="build-meta">듣고 발음기호 블록 조립 · ${d.cat} (${state.buildIdx + 1}/${pool.length})</div>
-    <div class="build-audio-row">
-      <button class="pill-btn primary" id="bPlayBtn">🔊 단어 듣기</button>
-      <button class="pill-btn" id="bSlowBtn">0.7× 느리게</button>
-      <button class="pill-btn ${state.buildHintLevel > 0 ? "active" : ""}" id="bHintBtn">💡 힌트 ${state.buildHintLevel}/2</button>
-    </div>
-    <div class="slots">
-      ${d.tokens.map((tok, i) => {
-        const val = state.buildPicked[i];
-        let cls = "slot";
-        let show = "?";
-        if (val) {
-          show = val; cls += " filled";
-          if (state.buildChecked === "ok") cls += " ok";
-          else if (state.buildChecked === "bad") cls += (val === tok ? " ok" : " bad");
-        } else if (state.buildHintLevel >= 2 && i === revealedIdx) {
-          show = tok; cls += " hinted";
-        }
-        return `<button class="${cls}" data-slot="${i}" aria-label="슬롯 지우기">${show}</button>`;
-      }).join("")}
-    </div>
-
-    ${state.buildHintLevel >= 1 ? `<div class="hint-box">
-      <b>1단계 힌트 (뜻 · 소리 포인트):</b> '${d.ko}' — ${d.hint}
-      ${state.buildHintLevel >= 2 ? `<br><b>2단계 힌트:</b> ${revealedIdx + 1}번째 블록은 <b>${d.tokens[revealedIdx]}</b>예요! (철자: <b>${d.w}</b>)` : ""}
-    </div>` : ""}
-
-    <div class="bank" style="margin-top:16px">
-      ${state.buildBank.map(sym => `<button class="blk" data-blk="${sym}">${sym}</button>`).join("")}
-    </div>
-
-    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-      <button class="pill-btn" id="bUndoBtn">← 지우기</button>
-      <button class="pill-btn primary" id="bCheckBtn">${state.buildChecked === "ok" ? "다음 단어 →" : "정답 확인"}</button>
-    </div>
-
-    ${state.buildChecked === "ok" ? `<div class="build-result ok">
-      완벽해요! 🎉 <b>${d.w}</b> (${d.ko}) = <b>${d.tokens.join(" ")}</b>
-    </div>` : ""}
-    ${state.buildChecked === "bad" ? `<div class="build-result bad">
-      아쉬워요! 틀린 빨간 블록을 눌러 빼고 다시 끼워 보세요. (힌트 누르면 도움돼요!)<br>
-      <span style="font-size:12.5px">정답: <b>${d.w}</b> = ${d.tokens.join(" ")}</span>
-    </div>` : ""}
-  </div>`;
-
-  appEl.innerHTML = html;
-  appEl.querySelectorAll("[data-bcat]").forEach(b => b.addEventListener("click", () => {
-    stopAudio(true); state.buildCat = b.dataset.bcat; sessionStorage.setItem("buildCat", state.buildCat); loadBuildDrill(0); render();
-  }));
-  appEl.querySelectorAll("[data-clrweak]").forEach(b => b.addEventListener("click", () => clearWeakSym(b.dataset.clrweak)));
-  document.getElementById("bPlayBtn").addEventListener("click", () => playSegment(d.sp, d.w, 1.0));
-  document.getElementById("bSlowBtn").addEventListener("click", () => playSegment(d.sp, d.w, 0.7));
-  document.getElementById("bHintBtn").addEventListener("click", () => {
-    state.buildHintLevel = Math.min(2, state.buildHintLevel + 1);
-    playSegment(d.sp, d.w, 0.85);
-    render();
-  });
-  appEl.querySelectorAll("[data-blk]").forEach(b => b.addEventListener("click", () => {
-    if (state.buildChecked === "ok") return;
-    if (state.buildPicked.length < d.tokens.length) {
-      state.buildPicked.push(b.dataset.blk);
-      state.buildChecked = null;
-      render();
-    }
-  }));
-  appEl.querySelectorAll("[data-slot]").forEach(b => b.addEventListener("click", () => {
-    if (state.buildChecked === "ok") return;
-    const idx = Number(b.dataset.slot);
-    if (idx < state.buildPicked.length) { state.buildPicked.splice(idx, 1); state.buildChecked = null; render(); }
-  }));
-  document.getElementById("bUndoBtn").addEventListener("click", () => {
-    if (state.buildChecked === "ok") return;
-    state.buildPicked.pop(); state.buildChecked = null; render();
-  });
-  document.getElementById("bCheckBtn").addEventListener("click", () => {
-    if (state.buildChecked === "ok") {
-      loadBuildDrill(state.buildIdx + 1); render();
-      setTimeout(() => { if (state.buildCurrent) playSegment(state.buildCurrent.sp, state.buildCurrent.w, 1.0); }, 150);
-      return;
-    }
-    if (state.buildPicked.length < d.tokens.length) {
-      state.buildHintLevel = Math.max(1, state.buildHintLevel);
-      render(); return;
-    }
-    const ok = d.tokens.every((t, i) => state.buildPicked[i] === t);
-    state.buildChecked = ok ? "ok" : "bad";
-    if (!ok) {
-      d.tokens.forEach((t, i) => { if (state.buildPicked[i] !== t) addWeakSym(t); });
-    }
-    playSegment(d.sp, d.w, 0.95);
-    render();
-  });
-}
-
-// === 2. 기호표 (45 symbols) ===
-function renderIPA() {
-  const revCount = IPA_DATA.filter(x => isIpaReview(x.id)).length;
-  const cats = ["단모음", "장모음", "이중모음", "자음", "복습", "전체"];
-  const items = state.ipaCat === "전체"
-    ? IPA_DATA
-    : (state.ipaCat === "복습" ? IPA_DATA.filter(x => isIpaReview(x.id)) : IPA_DATA.filter(x => x.cat === state.ipaCat));
-
-  let html = `<div class="strip">`;
-  cats.forEach(c => {
-    const cnt = c === "전체" ? IPA_DATA.length : (c === "복습" ? revCount : IPA_DATA.filter(x => x.cat === c).length);
-    const cls = c === "복습" ? "chip review-chip" : "chip";
-    html += `<button class="${cls} ${state.ipaCat === c ? "active" : ""}" data-ipacat="${c}">${c} ${cnt}</button>`;
+function renderHome(){
+  homeBtn.style.display="none";
+  let html = `<div class="lesson-list">`;
+  LESSONS.forEach(l=>{
+    const done = lessonPassedCount(l), tot = lessonTotal(l), ok = done>=tot && tot>0;
+    const revWaiting = IPA_DATA.filter(x=>l.prevCats.includes(x.cat) && isRev(x.id) && !isPassed(x.id)).length;
+    html += `<button class="lesson-card ${ok?"done":""}" data-open="${l.id}">
+      <div>
+        <div class="lnum">${l.num}${revWaiting?` · 복습 ${revWaiting}개 대기`:""}</div>
+        <div class="ltitle">${l.title}</div>
+        <div class="ldesc">${l.desc}</div>
+      </div>
+      <div class="lprog ${ok?"done":""}">${l.id==="L5" ? (ok?"완료":"응용") : `${done}/${tot}`}</div>
+    </button>`;
   });
   html += `</div>`;
-
-  html += `<div class="vtoolbar">
-    <div class="vtoolbar-left">
-      <button class="pill-btn ${state.ipaRate === 0.7 ? "active" : ""}" id="ipaRateToggle">${state.ipaRate === 0.7 ? "0.7× 느리게" : "1.0× 기본"}</button>
-    </div>
-    <div class="vtoolbar-right">
-      <button class="pill-btn ${showBookTips ? "active" : ""}" id="bookTipsBtn">교재 핵심 팁</button>
-    </div>
-  </div>`;
-
-  if (showBookTips) {
-    html += `<section class="card" style="padding:14px 16px;font-size:13px;line-height:1.55;color:var(--quiet)">
-      <b style="color:var(--text)">어휘끝 중학마스터편 p.12~13 핵심</b><br>
-      • 강세: <code>ˈ</code> 강하게 · <code>ˌ</code> 중간 · <code>ə</code> 약하게 (<code>pencil [pénsəl]</code>, <code>museum [mjuːzíːəm]</code>)<br>
-      • 장모음 <code>ː</code>: 그 모음을 두 번 말하듯 자연스럽게 길게<br>
-      • 약한 <code>[r]</code>: 들릴 듯 말 듯 (<code>work [wəːrk]</code>, <code>store [stɔːr]</code>)<br>
-      • <code>s</code> 뒤 <code>[p],[t],[k]</code> → <code>ㅃ,ㄸ,ㄲ</code> (<code>spring, stop, sky</code>)
-    </section>`;
-  }
-
-  if (state.ipaCat === "복습" && !items.length) {
-    html += `<div class="card empty">복습 리스트가 비어 있어요! 어려운 기호에서 <b>☆ 복습</b>을 눌러 모아 두세요.</div>`;
-  }
-
-  items.forEach(x => {
-    const done = isIpaDone(x.id);
-    const rep = getIpaRep(x.id);
-    const rev = isIpaReview(x.id);
-    const wcnt = getWeakSymCount(x.sym);
-    const showCoach = openCoach.has(x.id);
-    html += `<article class="ipa-card ${done ? "done" : ""} ${wcnt > 0 ? "weak" : ""}">
-      <div class="ipa-head">
-        <div class="ipa-left">
-          <span class="sym-big">${x.sym}</span>
-          <span class="ipa-ko">${x.ko}${wcnt > 0 ? ` <span class="weak-tag" style="margin-left:4px">약점 ×${wcnt}</span>` : ""}</span>
-        </div>
-        <div class="vrow-check ${done ? "on" : ""}" title="AI가 3회 듣고 자동 통과" style="pointer-events:none">${done ? "✓" : rep}</div>
-      </div>
-      <div class="ipa-words">
-        ${x.words.map(([w, ko]) => `
-          <button class="word-pill ${state.playingKey === "w_" + w ? "playing" : ""}" data-pkey="w_${w}" data-word="${w}">
-            <span>🔊</span><span class="word-en">${w}</span><span class="word-ko">${ko}</span>
-          </button>`).join("")}
-      </div>
-      <div class="ipa-foot">
-        <div class="ipa-foot-left">
-          <button class="mic-btn ${state.micRecordingId === x.id ? "recording" : ""}" data-ipamic="${x.id}">${state.micRecordingId === x.id ? "■ 듣는 중…" : (rep >= 3 ? "✓ AI 통과" : `🎙️ 말해서 채점 (${rep}/3)`)}</button>
-        </div>
-        <div class="ipa-foot-right">
-          <button class="ghost-btn ${showCoach ? "active" : ""}" data-ipacoach="${x.id}">발음 팁</button>
-          <button class="ghost-btn ${rev ? "rev-on" : ""}" data-iparev="${x.id}">${rev ? "★ 복습중" : "☆ 복습"}</button>
-        </div>
-      </div>
-      ${state.micFeedback && state.micFeedback[x.id] ? `<div class="mic-result ${state.micFeedback[x.id].cls}">${state.micFeedback[x.id].msg}</div>` : ""}
-      ${showCoach ? `<div class="coach-tip">
-        <b>입 모양·혀 위치:</b> ${x.tip}<br>
-        <b>교정 포인트:</b> ${x.coach || x.tip}
-      </div>` : ""}
-    </article>`;
-  });
-
   appEl.innerHTML = html;
-  appEl.querySelectorAll("[data-ipacat]").forEach(b => b.addEventListener("click", () => {
-    state.ipaCat = b.dataset.ipacat; sessionStorage.setItem("ipaCat", state.ipaCat); render();
-  }));
-  document.getElementById("ipaRateToggle").addEventListener("click", () => { state.ipaRate = state.ipaRate === 1.0 ? 0.7 : 1.0; render(); });
-  document.getElementById("bookTipsBtn").addEventListener("click", () => { showBookTips = !showBookTips; render(); });
-  appEl.querySelectorAll("[data-ipadone]").forEach(b => b.addEventListener("click", () => toggleIpaDone(b.dataset.ipadone)));
-  appEl.querySelectorAll("[data-ipamic]").forEach(b => b.addEventListener("click", () => toggleIpaMic(b.dataset.ipamic)));
-  appEl.querySelectorAll("[data-iparep]").forEach(b => b.addEventListener("click", () => bumpIpaRep(b.dataset.iparep)));
-  appEl.querySelectorAll("[data-ipacoach]").forEach(b => b.addEventListener("click", () => {
-    const id = b.dataset.ipacoach; if (openCoach.has(id)) openCoach.delete(id); else openCoach.add(id); render();
-  }));
-  appEl.querySelectorAll("[data-iparev]").forEach(b => b.addEventListener("click", () => toggleIpaReview(b.dataset.iparev)));
-  appEl.querySelectorAll("[data-word]").forEach(b => b.addEventListener("click", () => playIpaWord(b.dataset.word)));
+  appEl.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openLesson(b.dataset.open)));
 }
 
-// === 3. 동사변화 (91 verbs) ===
-function renderVerbs() {
-  const grps = ["AAA", "ABA", "ABB", "ABC", "전체"];
-  const items = state.verbGrp === "전체" ? VERBS_DATA : VERBS_DATA.filter(v => v.grp === state.verbGrp);
-  const playingAll = Boolean(state.autoPlayList);
-  const maskClass = state.verbMask !== "none" ? "masked" : "";
-  const hideForms = state.verbMask === "forms";
-  const hideKo = state.verbMask === "meaning";
+function renderLesson(){
+  homeBtn.style.display="inline-flex";
+  const l = LESSONS.find(x=>x.id===state.lessonId);
+  let html = "";
 
-  let html = `<div class="strip">`;
-  grps.forEach(g => {
-    const cnt = g === "전체" ? VERBS_DATA.length : VERBS_DATA.filter(v => v.grp === g).length;
-    html += `<button class="chip ${state.verbGrp === g ? "active" : ""}" data-vgrp="${g}">${g} ${cnt}</button>`;
-  });
-  html += `</div>`;
-
-  html += `<div class="vtoolbar">
-    <div class="vtoolbar-left">
-      <button class="pill-btn ${playingAll ? "danger" : "primary"}" id="autoPlayBtn">${playingAll ? "■ 정지" : "▶ 연속 듣기"}</button>
-      <button class="pill-btn ${state.verbMask !== "none" ? "active" : ""}" id="vMaskCycleBtn">${
-        state.verbMask === "none" ? "가리기" : (state.verbMask === "meaning" ? "뜻 가림" : "변화 가림")
-      }</button>
-      <button class="pill-btn" id="vAudioCycleBtn">${state.verbAudioMode === "en_ko" ? "영어+뜻" : "영어만"}</button>
-    </div>
-    <div class="vtoolbar-right">
-      <button class="pill-btn ${state.verbView === "card" ? "active" : ""}" id="vViewBtn">${state.verbView === "card" ? "목록 보기" : "카드 보기"}</button>
-    </div>
-  </div>`;
-
-  if (state.verbView === "card" && items.length) {
-    if (state.verbCardIdx >= items.length) state.verbCardIdx = 0;
-    const v = items[state.verbCardIdx];
-    const done = isVerbDone(v.id);
-    html += `<div class="vcard-big ${state.playingKey === "v_" + v.id ? "playing" : ""} ${maskClass}" data-pkey="v_${v.id}">
-      <div class="quiz-meta">${v.grp} · ${state.verbCardIdx + 1} / ${items.length}</div>
-      <div class="vcard-forms">
-        ${v.v1}<span class="vrow-sep">—</span><span class="${hideForms ? "v-blur" : ""}">${v.v2}</span><span class="vrow-sep">—</span><span class="${hideForms ? "v-blur" : ""}">${v.v3}</span>
-      </div>
-      <div class="vcard-ko"><span class="${hideKo ? "v-blur" : ""}">${v.k1} · ${v.k2} · ${v.k3}</span></div>
-      <div class="vcard-pron">${v.id === "read" ? "리드 · 레드 · 레드 (발음 주의!)" : (hideForms ? "듣기를 눌러 소리를 확인하세요" : v.pron)}</div>
-      <button class="pill-btn ${done ? "active" : ""}" data-vdone="${v.id}">${done ? "✓ 외웠어요" : "외움 표시"}</button>
-      <div class="vcard-nav">
-        <button class="pill-btn" id="vcPrev" style="justify-content:center">← 이전</button>
-        <button class="pill-btn primary" data-vplay="${v.id}" style="justify-content:center">🔊 듣기</button>
-        <button class="pill-btn" id="vcNext" style="justify-content:center">다음 →</button>
-      </div>
+  if(l.id==="L5"){
+    html += `<div class="stepper">
+      <button class="step-pill ${state.step==="mp"?"active":""}" data-step="mp">1. 미니멀페어 귀 테스트</button>
+      <button class="step-pill ${state.step==="build"?"active":""}" data-step="build">2. 발음기호 조립</button>
     </div>`;
-  } else {
-    html += `<div class="verb-list ${maskClass}">`;
-    items.forEach(v => {
-      const done = isVerbDone(v.id);
-      const pronNote = v.id === "read" ? `<span class="vrow-note">리드·레드·레드</span>` : "";
-      html += `<div class="vrow ${done ? "done" : ""} ${state.playingKey === "v_" + v.id ? "playing" : ""}" data-pkey="v_${v.id}">
-        <button class="vrow-tap" data-vplay="${v.id}" aria-label="${v.v1} 듣기">
-          <div class="vrow-forms">${v.v1}<span class="vrow-sep">·</span><span class="${hideForms ? "v-blur" : ""}">${v.v2}</span><span class="vrow-sep">·</span><span class="${hideForms ? "v-blur" : ""}">${v.v3}</span>${pronNote}</div>
-          <div class="vrow-ko"><span class="${hideKo ? "v-blur" : ""}">${v.k1} · ${v.k2} · ${v.k3}</span></div>
-        </button>
-        <button class="vrow-check ${done ? "on" : ""}" data-vdone="${v.id}" aria-label="외움 체크">${done ? "✓" : ""}</button>
+    if(state.step==="mp"){
+      if(!state.mpQ) loadMpQ();
+      const q=state.mpQ, p=q.pair, ans=String(q.side);
+      html += `<div class="stage-card">
+        <div class="stage-meta">배운 전체 기호 · ${p.cat} (${p.s1} vs ${p.s2})</div>
+        <div class="ko-hero" style="margin:10px 0 14px">소리를 듣고 맞는 카드를 누르세요!</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px">
+          <button class="pill-btn primary" id="mpPlay">🔊 한 번 듣기</button>
+          <button class="pill-btn ${state.mpLoop?"repeating":""}" id="mpLoop">${state.mpLoop?"■ 반복 정지":"🔁 반복 듣기"}</button>
+          <button class="pill-btn ${state.mpRate===0.7?"accent":""}" id="mpSlow">0.7× 느리게</button>
+        </div>
+        <div class="choice-grid two">
+          ${[1,2].map(side=>{
+            const w=side===1?p.w1:p.w2, s=side===1?p.s1:p.s2, k=side===1?p.k1:p.k2;
+            let cls="choice-btn"; if(state.mpAns){ if(String(side)===ans)cls+=" correct"; else if(String(side)===state.mpAns)cls+=" wrong"; }
+            return `<button class="${cls}" data-mpans="${side}" ${state.mpAns?"disabled":""}>
+              <span class="choice-sym" style="font-size:24px">${w}</span><span class="choice-sub">${s} · ${k}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        ${state.mpAns ? `<div class="fb ${state.mpAns===ans?"ok":"bad"}">${state.mpAns===ans?"정답! 귀가 아주 좋아요 🎉":`아쉬워요! 들린 단어는 <b>${q.word}</b>였어요.`}
+          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+            <button class="pill-btn" id="mpBoth">둘 다 비교 (${p.w1} → ${p.w2})</button>
+            <button class="pill-btn primary" id="mpNext">다음 문제 →</button>
+          </div></div>`:""}
       </div>`;
-    });
-    html += `</div>`;
+    } else {
+      if(!state.bBank.length) loadBuildQ(state.bIdx);
+      const d=BUILD_DRILLS[state.bIdx]; const revIdx=d.tokens.length>=3?1:0;
+      html += `<div class="stage-card">
+        <div class="stage-meta">블록 조립 응용 (${state.bIdx+1}/${BUILD_DRILLS.length})</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0">
+          <button class="pill-btn primary" id="bPlay">🔊 듣기</button>
+          <button class="pill-btn" id="bSlow">0.7× 느리게</button>
+          <button class="pill-btn ${state.bHint>0?"accent":""}" id="bHintBtn">💡 힌트 ${state.bHint}/2</button>
+        </div>
+        <div class="slots">
+          ${d.tokens.map((t,i)=>{
+            const v=state.bPicked[i]; let cls="slot", show="?";
+            if(v){ show=v; cls+=" filled"; if(state.bChecked==="ok")cls+=" ok"; else if(state.bChecked==="bad")cls+=(v===t?" ok":" bad"); }
+            else if(state.bHint>=2 && i===revIdx){ show=t; cls+=" hinted"; }
+            return `<button class="${cls}" data-slot="${i}">${show}</button>`;
+          }).join("")}
+        </div>
+        ${state.bHint>=1?`<div class="fb warn"><b>힌트:</b> '${d.ko}' — ${d.hint}${state.bHint>=2?`<br><b>2단계:</b> ${revIdx+1}번째 블록은 <b>${d.tokens[revIdx]}</b> (철자: <b>${d.w}</b>)`:""}</div>`:""}
+        <div class="bank">${state.bBank.map(s=>`<button class="blk" data-blk="${s}">${s}</button>`).join("")}</div>
+        <div class="nav-row">
+          <button class="pill-btn" id="bUndo">← 지우기</button>
+          <button class="pill-btn primary" id="bCheck">${state.bChecked==="ok"?"다음 단어 →":"정답 확인"}</button>
+        </div>
+        ${state.bChecked==="ok"?`<div class="fb ok">완벽해요! <b>${d.w}</b> (${d.ko}) = ${d.tokens.join(" ")}</div>`:""}
+      </div>`;
+    }
+    appEl.innerHTML = html;
+    appEl.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{stopAudio();state.step=b.dataset.step;if(state.step==="build"&&!state.bBank.length)loadBuildQ(0);render();}));
+    if(state.step==="mp"){
+      const q=state.mpQ;
+      document.getElementById("mpPlay").onclick=()=>playWord("minimal_pairs",q.word,state.mpRate);
+      document.getElementById("mpSlow").onclick=()=>{state.mpRate=state.mpRate===0.7?1.0:0.7;render();};
+      document.getElementById("mpLoop").onclick=()=>{
+        if(state.mpLoop){stopAudio();render();return;}
+        stopAudio(); state.mpLoop=true; render();
+        const run=()=>{ if(!state.mpLoop||state.mpAns)return; playWord("minimal_pairs",q.word,state.mpRate,()=>{ if(state.mpLoop) loopTimer=setTimeout(run,1050); }); };
+        run();
+      };
+      appEl.querySelectorAll("[data-mpans]").forEach(b=>b.onclick=()=>{ stopAudio(); state.mpAns=b.dataset.mpans; localStorage.setItem("ipa_l5_done","1"); render(); });
+      const mb=document.getElementById("mpBoth"); if(mb)mb.onclick=()=>{ stopAudio(); playWord("minimal_pairs",q.pair.w1,0.95,()=>{chainTimer=setTimeout(()=>playWord("minimal_pairs",q.pair.w2,0.95),360);}); };
+      const mn=document.getElementById("mpNext"); if(mn)mn.onclick=()=>{ stopAudio(); loadMpQ(); render(); setTimeout(()=>playWord("minimal_pairs",state.mpQ.word,state.mpRate),150); };
+    } else {
+      const d=BUILD_DRILLS[state.bIdx];
+      document.getElementById("bPlay").onclick=()=>playWord(d.sp,d.w,1.0);
+      document.getElementById("bSlow").onclick=()=>playWord(d.sp,d.w,0.7);
+      document.getElementById("bHintBtn").onclick=()=>{state.bHint=Math.min(2,state.bHint+1);playWord(d.sp,d.w,0.85);render();};
+      appEl.querySelectorAll("[data-blk]").forEach(b=>b.onclick=()=>{if(state.bChecked==="ok")return;if(state.bPicked.length<d.tokens.length){state.bPicked.push(b.dataset.blk);state.bChecked=null;render();}});
+      appEl.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{if(state.bChecked==="ok")return;const i=Number(b.dataset.slot);if(i<state.bPicked.length){state.bPicked.splice(i,1);state.bChecked=null;render();}});
+      document.getElementById("bUndo").onclick=()=>{if(state.bChecked==="ok")return;state.bPicked.pop();state.bChecked=null;render();};
+      document.getElementById("bCheck").onclick=()=>{
+        if(state.bChecked==="ok"){loadBuildQ(state.bIdx+1);render();setTimeout(()=>{const nd=BUILD_DRILLS[state.bIdx];playWord(nd.sp,nd.w,1.0);},150);return;}
+        if(state.bPicked.length<d.tokens.length){state.bHint=Math.max(1,state.bHint);render();return;}
+        const ok=d.tokens.every((t,i)=>state.bPicked[i]===t);
+        state.bChecked=ok?"ok":"bad";
+        playWord(d.sp,d.w,0.95); render();
+      };
+    }
+    return;
   }
 
-  appEl.innerHTML = html;
-  appEl.querySelectorAll("[data-vgrp]").forEach(b => b.addEventListener("click", () => {
-    stopAudio(true); state.verbGrp = b.dataset.vgrp; state.verbCardIdx = 0; sessionStorage.setItem("verbGrp", state.verbGrp); render();
-  }));
-  document.getElementById("vMaskCycleBtn").addEventListener("click", () => {
-    const order = ["none", "meaning", "forms"];
-    state.verbMask = order[(order.indexOf(state.verbMask) + 1) % order.length]; sessionStorage.setItem("verbMask", state.verbMask); render();
-  });
-  document.getElementById("vAudioCycleBtn").addEventListener("click", () => {
-    state.verbAudioMode = state.verbAudioMode === "en_ko" ? "en" : "en_ko"; sessionStorage.setItem("verbAudioMode", state.verbAudioMode); render();
-  });
-  document.getElementById("vViewBtn").addEventListener("click", () => {
-    stopAudio(true); state.verbView = state.verbView === "card" ? "list" : "card"; sessionStorage.setItem("verbView", state.verbView); render();
-  });
-  document.getElementById("autoPlayBtn").addEventListener("click", () => startAutoPlay(items));
-  appEl.querySelectorAll("[data-vplay]").forEach(b => b.addEventListener("click", () => {
-    const v = VERBS_DATA.find(x => x.id === b.dataset.vplay); if (v) playVerb(v);
-  }));
-  appEl.querySelectorAll("[data-vdone]").forEach(b => b.addEventListener("click", () => toggleVerbDone(b.dataset.vdone)));
-  const prevBtn = document.getElementById("vcPrev"), nextBtn = document.getElementById("vcNext");
-  if (prevBtn) prevBtn.addEventListener("click", () => { stopAudio(true); state.verbCardIdx = (state.verbCardIdx - 1 + items.length) % items.length; render(); });
-  if (nextBtn) nextBtn.addEventListener("click", () => { stopAudio(true); state.verbCardIdx = (state.verbCardIdx + 1) % items.length; render(); setTimeout(() => playVerb(items[state.verbCardIdx]), 120); });
-}
+  // Lessons 1-4: [복습?] → 1. 배우기 → 2. 듣고 고르기(2~3택) → 3. AI 3회 발음 통과
+  const items = catItems(l.cat);
+  const steps = [];
+  if(state.revList.length) steps.push({k:"review", lbl:`복습 (${state.revList.length})`});
+  steps.push({k:"learn", lbl:"1. 배우기"});
+  steps.push({k:"listen", lbl:"2. 듣고 고르기"});
+  steps.push({k:"speak", lbl:"3. AI 발음 통과"});
 
-// === 4. 퀴즈 ===
-function pickQuizQuestion() {
-  state.quizAnswered = null;
-  if (state.quizMode === "ipa") {
-    let pool = state.quizIpaCat === "전체" ? IPA_DATA : IPA_DATA.filter(x => x.cat === state.quizIpaCat);
-    if (state.quizOnlyWrong) pool = pool.filter(x => isWrong("ipa", x.id));
-    if (!pool.length) { state.quizCurrent = null; return; }
-    const target = pool[Math.floor(Math.random() * pool.length)];
-    const distractors = IPA_DATA.filter(x => x.id !== target.id && x.ko !== target.ko).sort(() => Math.random() - 0.5).slice(0, 3);
-    state.quizCurrent = { kind: "ipa", target, options: [target, ...distractors].sort(() => Math.random() - 0.5), word: target.words[0][0] };
-  } else if (state.quizMode === "mp") {
-    let pool = state.quizMpCat === "전체" ? MINIMAL_PAIRS : MINIMAL_PAIRS.filter(x => x.cat === state.quizMpCat);
-    if (state.quizOnlyWrong) pool = pool.filter(x => isWrong("mp", x.id));
-    if (!pool.length) { state.quizCurrent = null; return; }
-    const pair = pool[Math.floor(Math.random() * pool.length)];
-    const answerSide = Math.random() < 0.5 ? 1 : 2;
-    state.quizCurrent = { kind: "mp", target: pair, answerSide, answerWord: answerSide === 1 ? pair.w1 : pair.w2 };
-  } else {
-    let pool = state.quizVerbGrp === "전체" ? VERBS_DATA : VERBS_DATA.filter(x => x.grp === state.quizVerbGrp);
-    if (state.quizOnlyWrong) pool = pool.filter(x => isWrong("verb", x.id));
-    if (!pool.length) { state.quizCurrent = null; return; }
-    const target = pool[Math.floor(Math.random() * pool.length)];
-    const distractors = VERBS_DATA.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
-    state.quizCurrent = { kind: "verb", target, options: [target, ...distractors].sort(() => Math.random() - 0.5) };
-  }
-}
+  html += `<div class="stepper">${steps.map(s=>`<button class="step-pill ${state.step===s.k?"active":""} ${s.k==="review"&&state.step!==s.k?"review":""}" data-step="${s.k}">${s.lbl}</button>`).join("")}</div>`;
 
-function renderQuiz() {
-  const wantKind = state.quizMode === "ipa" ? "ipa" : (state.quizMode === "mp" ? "mp" : "verb");
-  if (!state.quizCurrent || state.quizCurrent.kind !== wantKind) pickQuizQuestion();
-
-  let html = `<div class="seg three">
-    <button class="${state.quizMode === "mp" ? "active" : ""}" data-qmode="mp">미니멀페어</button>
-    <button class="${state.quizMode === "ipa" ? "active" : ""}" data-qmode="ipa">발음기호</button>
-    <button class="${state.quizMode === "verbs" ? "active" : ""}" data-qmode="verbs">불규칙동사</button>
-  </div>`;
-
-  if (state.quizMode === "mp") {
-    html += `<div class="strip">
-      ${["전체", "모음", "자음"].map(c => {
-        const cnt = c === "전체" ? MINIMAL_PAIRS.length : MINIMAL_PAIRS.filter(x => x.cat === c).length;
-        return `<button class="chip ${state.quizMpCat === c ? "active" : ""}" data-qmpcat="${c}">${c} ${cnt}</button>`;
-      }).join("")}
-      <button class="chip ${state.quizOnlyWrong ? "active" : ""}" id="qWrongBtn">오답만</button>
-    </div>`;
-  } else if (state.quizMode === "ipa") {
-    html += `<div class="strip">
-      ${["전체", "단모음", "장모음", "이중모음", "자음"].map(c => `<button class="chip ${state.quizIpaCat === c ? "active" : ""}" data-qicat="${c}">${c}</button>`).join("")}
-      <button class="chip ${state.quizOnlyWrong ? "active" : ""}" id="qWrongBtn">오답만</button>
-    </div>
-    <div class="vtoolbar"><div class="vtoolbar-left">
-      <button class="pill-btn ${state.quizIpaDir === "sym2ko" ? "active" : ""}" data-qidir="sym2ko">기호 → 소리</button>
-      <button class="pill-btn ${state.quizIpaDir === "sound2sym" ? "active" : ""}" data-qidir="sound2sym">소리 → 기호</button>
-    </div></div>`;
-  } else {
-    html += `<div class="strip">
-      ${["전체", "AAA", "ABA", "ABB", "ABC"].map(g => `<button class="chip ${state.quizVerbGrp === g ? "active" : ""}" data-qvgrp="${g}">${g}</button>`).join("")}
-      <button class="chip ${state.quizOnlyWrong ? "active" : ""}" id="qWrongBtn">오답만</button>
-    </div>
-    <div class="vtoolbar"><div class="vtoolbar-left">
-      <button class="pill-btn ${state.quizVerbDir === "form2ko" ? "active" : ""}" data-qvdir="form2ko">3단변화 → 뜻</button>
-      <button class="pill-btn ${state.quizVerbDir === "ko2form" ? "active" : ""}" data-qvdir="ko2form">뜻 → 3단변화</button>
-    </div></div>`;
-  }
-
-  const q = state.quizCurrent;
-  if (!q) {
-    html += `<div class="card empty">저장된 오답이 없어요! 오답만 필터를 끄고 계속 풀어 보세요.</div>`;
-  } else if (q.kind === "mp") {
-    const p = q.target, ans = String(q.answerSide);
-    const scoreTxt = state.quizMpTotal > 0 ? ` · ${state.quizMpRight}/${state.quizMpTotal}` : "";
-    html += `<div class="quiz-box">
-      <div class="quiz-meta">미니멀페어 · ${p.cat} (${p.s1} vs ${p.s2})${scoreTxt}</div>
-      <div class="quiz-prompt" style="font-size:24px">잘 듣고 카드를 터치하세요!</div>
-      <div class="quiz-sub">반복 듣기를 켜면 맞힐 때까지 계속 들려줘요</div>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-        <button class="pill-btn primary" id="qListenBtn">🔊 한 번 듣기</button>
-        <button class="pill-btn ${state.quizMpLoop ? "repeating" : ""}" id="qLoopBtn">${state.quizMpLoop ? "■ 반복 정지" : "🔁 반복 듣기"}</button>
-        <button class="pill-btn ${state.quizMpRate === 0.7 ? "active" : ""}" id="qSlowBtn">0.7× 느리게</button>
+  if(state.step==="review"){
+    const item = state.revList[state.idx % state.revList.length];
+    const rep = getRep(item.id);
+    html += `<div class="stage-card">
+      <div class="stage-meta">이전 레슨 복습 · ${item.cat} (${(state.idx%state.revList.length)+1}/${state.revList.length})</div>
+      <div class="sym-hero">${item.sym}</div>
+      <div class="ko-hero">${item.ko}</div>
+      <div class="tip-hero">${item.coach}</div>
+      <div class="words-row">${item.words.map(([w,ko])=>`<button class="pill-btn" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}</div>
+      <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
+      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":`🎙️ 말해서 복습 통과 (${rep}/3)`}</button>
+      ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
+      <div class="nav-row">
+        <button class="pill-btn" id="nextRevBtn">다음 복습 →</button>
+        <button class="pill-btn primary" id="goLearnBtn">${l.num} 시작 →</button>
       </div>
-      <div class="mp-opts">
-        ${[1, 2].map(side => {
-          const w = side === 1 ? p.w1 : p.w2, s = side === 1 ? p.s1 : p.s2, k = side === 1 ? p.k1 : p.k2;
-          let cls = "mp-btn";
-          if (state.quizAnswered) { if (String(side) === ans) cls += " correct"; else if (String(side) === state.quizAnswered) cls += " wrong"; }
-          return `<button class="${cls}" data-qmpans="${side}" ${state.quizAnswered ? "disabled" : ""}>
-            <span class="mp-w">${w}</span><span class="mp-s">${s}</span><span class="mp-k">${k}</span>
+    </div>`;
+  } else if(state.step==="learn"){
+    const item = items[state.idx % items.length];
+    html += `<div class="stage-card">
+      <div class="stage-meta">${l.num} · ${l.title} · 배우기 (${(state.idx%items.length)+1}/${items.length})</div>
+      <div class="sym-hero">${item.sym}</div>
+      <div class="ko-hero">${item.ko}</div>
+      <div class="tip-hero">${item.tip}</div>
+      <div class="words-row">
+        ${item.words.map(([w,ko])=>`<button class="pill-btn primary" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}
+        <button class="pill-btn" data-wslow="${item.words[0][0]}">0.7× 천천히</button>
+      </div>
+      <div class="nav-row">
+        <button class="pill-btn" id="prevIdx">← 이전</button>
+        ${(state.idx%items.length)===items.length-1
+          ? `<button class="pill-btn accent" id="toListen">2. 듣고 고르기 시작 →</button>`
+          : `<button class="pill-btn primary" id="nextIdx">다음 기호 →</button>`}
+      </div>
+    </div>`;
+  } else if(state.step==="listen"){
+    if(!state.quizQ) makeListenQ(l);
+    const q = state.quizQ;
+    html += `<div class="stage-card">
+      <div class="stage-meta">${l.num} 듣고 고르기 · 배운 기호만 출제돼요!</div>
+      <div class="ko-hero" style="margin:10px 0 6px">어떤 발음기호의 소리일까요?</div>
+      <div class="tip-hero" style="margin-bottom:14px">단어를 듣고 아래 3개 중 맞는 기호를 눌러 주세요.</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="pill-btn primary" id="qHear">🔊 소리 듣기</button>
+        <button class="pill-btn" id="qSlow">0.7× 느리게</button>
+      </div>
+      <div class="choice-grid">
+        ${q.opts.map(o=>{
+          let cls="choice-btn";
+          if(state.quizAns){ if(o.id===q.target.id)cls+=" correct"; else if(o.id===state.quizAns)cls+=" wrong"; }
+          return `<button class="${cls}" data-qpick="${o.id}" ${state.quizAns?"disabled":""}>
+            <span class="choice-sym">${o.sym}</span>
+            <span class="choice-sub">${o.ko}</span>
           </button>`;
         }).join("")}
       </div>
-      ${state.quizAnswered ? `<div class="quiz-feedback">
-        ${state.quizAnswered === ans ? "정답이에요! 귀가 아주 좋네요 🎉" : `아쉬워요! 들린 단어는 <b>${q.answerWord}</b>였어요.`}
-        <div class="mp-compare">
-          <button class="pill-btn" id="mpCmpBoth">둘 다 비교 (${p.w1} → ${p.w2})</button>
-          <button class="pill-btn" id="mpPlayAns">다시 듣기 (${q.answerWord})</button>
-        </div>
-      </div><div style="margin-top:12px"><button class="pill-btn primary" id="qNextBtn" style="width:100%;justify-content:center">다음 문제 →</button></div>` : ""}
-    </div>`;
-  } else if (q.kind === "ipa") {
-    const t = q.target, isSound = state.quizIpaDir === "sound2sym";
-    html += `<div class="quiz-box">
-      <div class="quiz-meta">${t.cat}</div>
-      <div class="quiz-prompt">${isSound ? "🔊 소리 듣기" : t.sym}</div>
-      <div class="quiz-sub">${isSound ? "들리는 단어에 들어가는 기호를 고르세요" : "알맞은 한글 소리를 고르세요"}</div>
-      <button class="pill-btn" id="qListenBtn">🔊 예시 단어 듣기</button>
-      <div class="quiz-opts">
-        ${q.options.map(opt => {
-          let cls = "opt-btn";
-          if (state.quizAnswered) { if (opt.id === t.id) cls += " correct"; else if (opt.id === state.quizAnswered) cls += " wrong"; }
-          return `<button class="${cls}" data-qans="${opt.id}" ${state.quizAnswered ? "disabled" : ""}>${isSound ? opt.sym : opt.ko}</button>`;
-        }).join("")}
+      ${state.quizAns?`<div class="fb ${state.quizAns===q.target.id?"ok":"bad"}">
+        ${state.quizAns===q.target.id ? `정답이에요! 🎉 <b>${q.word}</b>에 들어가는 소리는 <b>${q.target.sym}</b>` : `아쉬워요! <b>${q.word}</b>는 <b>${q.target.sym} (${q.target.ko})</b>예요.`}
+      </div>`:""}
+      <div class="nav-row">
+        <button class="pill-btn" id="qNext">다음 문제 →</button>
+        <button class="pill-btn accent" id="toSpeak">3. AI 발음 통과 →</button>
       </div>
-      ${state.quizAnswered ? `<div class="quiz-feedback">${state.quizAnswered === t.id ? "정답이에요! 🎉" : "정답은 " + (isSound ? t.sym : t.ko)}<br>예시: ${t.words.map(([w, ko]) => w + "(" + ko + ")").join(", ")}</div>
-      <div style="margin-top:12px"><button class="pill-btn primary" id="qNextBtn" style="width:100%;justify-content:center">다음 문제 →</button></div>` : ""}
     </div>`;
   } else {
-    const t = q.target, isKo2Form = state.quizVerbDir === "ko2form";
-    html += `<div class="quiz-box">
-      <div class="quiz-meta">불규칙동사 · ${t.grp}</div>
-      <div class="quiz-prompt verb">${isKo2Form ? `${t.k1} · ${t.k2} · ${t.k3}` : `${t.v1} · ${t.v2} · ${t.v3}`}</div>
-      <div class="quiz-sub">${isKo2Form ? "알맞은 3단변화를 고르세요" : "알맞은 1:1 뜻을 고르세요"}</div>
-      <button class="pill-btn" id="qListenBtn">🔊 발음 듣기</button>
-      <div class="quiz-opts">
-        ${q.options.map(opt => {
-          let cls = "opt-btn";
-          if (state.quizAnswered) { if (opt.id === t.id) cls += " correct"; else if (opt.id === state.quizAnswered) cls += " wrong"; }
-          return `<button class="${cls}" data-qans="${opt.id}" ${state.quizAnswered ? "disabled" : ""}>${isKo2Form ? `${opt.v1} · ${opt.v2} · ${opt.v3}` : `${opt.k1} · ${opt.k2} · ${opt.k3}`}</button>`;
-        }).join("")}
+    const item = items[state.idx % items.length];
+    const rep = getRep(item.id);
+    const pass = isPassed(item.id);
+    html += `<div class="stage-card">
+      <div class="stage-meta">${l.num} AI 발음 통과 · (${(state.idx%items.length)+1}/${items.length})</div>
+      <div class="sym-hero">${item.sym}</div>
+      <div class="ko-hero">${item.ko}${pass?" · 통과!":""}</div>
+      <div class="words-row">
+        ${item.words.map(([w,ko])=>`<button class="pill-btn" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}
       </div>
-      ${state.quizAnswered ? `<div class="quiz-feedback">${state.quizAnswered === t.id ? "정답이에요! 🎉" : "다시 확인해 볼까요?"}<br>${t.v1} · ${t.v2} · ${t.v3} = ${t.k1} · ${t.k2} · ${t.k3}</div>
-      <div style="margin-top:12px"><button class="pill-btn primary" id="qNextBtn" style="width:100%;justify-content:center">다음 문제 →</button></div>` : ""}
+      <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
+      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중… (탭 종료)":(pass?"✓ AI 3/3 통과! 다시 연습":`🎙️ 말해서 AI 판정 (${rep}/3)`)}</button>
+      <p class="sub" style="margin-top:10px">AI가 3번 맞다고 들어 줘야 통과돼요. 못 넘으면 다음 레슨에서 복습하고 가요!</p>
+      ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
+      <div class="nav-row">
+        <button class="pill-btn" id="prevIdx">← 이전</button>
+        <button class="pill-btn" id="skipRevBtn">복습에 넣고 넘어가기</button>
+        <button class="pill-btn primary" id="nextIdx">다음 기호 →</button>
+      </div>
     </div>`;
   }
 
   appEl.innerHTML = html;
-  appEl.querySelectorAll("[data-qmode]").forEach(b => b.addEventListener("click", () => { stopAudio(true); state.quizMode = b.dataset.qmode; sessionStorage.setItem("quizMode", state.quizMode); state.quizCurrent = null; render(); }));
-  appEl.querySelectorAll("[data-qicat]").forEach(b => b.addEventListener("click", () => { state.quizIpaCat = b.dataset.qicat; state.quizCurrent = null; render(); }));
-  appEl.querySelectorAll("[data-qmpcat]").forEach(b => b.addEventListener("click", () => { state.quizMpCat = b.dataset.qmpcat; state.quizCurrent = null; render(); }));
-  appEl.querySelectorAll("[data-qidir]").forEach(b => b.addEventListener("click", () => { state.quizIpaDir = b.dataset.qidir; state.quizCurrent = null; render(); }));
-  appEl.querySelectorAll("[data-qvgrp]").forEach(b => b.addEventListener("click", () => { state.quizVerbGrp = b.dataset.qvgrp; state.quizCurrent = null; render(); }));
-  appEl.querySelectorAll("[data-qvdir]").forEach(b => b.addEventListener("click", () => { state.quizVerbDir = b.dataset.qvdir; state.quizCurrent = null; render(); }));
-  const wrongBtn = document.getElementById("qWrongBtn");
-  if (wrongBtn) wrongBtn.addEventListener("click", () => { state.quizOnlyWrong = !state.quizOnlyWrong; state.quizCurrent = null; render(); });
-  const listenBtn = document.getElementById("qListenBtn");
-  if (listenBtn && q) listenBtn.addEventListener("click", () => {
-    if (q.kind === "ipa") playIpaWord(q.word, 0.9);
-    else if (q.kind === "mp") playMpWord(q.answerWord, state.quizMpRate);
-    else playSegment(verbSpriteName(q.target.grp), q.target.id + "_en", 0.95);
+  appEl.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{ stopAudio(); state.step=b.dataset.step; state.idx=0; state.micFb=null; state.failCount=0; if(state.step==="listen")makeListenQ(l); render(); });
+  appEl.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>playWord("ipa_words",b.dataset.w,1.0));
+  appEl.querySelectorAll("[data-wslow]").forEach(b=>b.onclick=()=>playWord("ipa_words",b.dataset.wslow,0.7));
+  const pi=document.getElementById("prevIdx"); if(pi)pi.onclick=()=>{stopAudio();state.idx=(state.idx-1+items.length)%items.length;state.micFb=null;state.failCount=0;render();};
+  const ni=document.getElementById("nextIdx"); if(ni)ni.onclick=()=>{stopAudio();state.idx=(state.idx+1)%items.length;state.micFb=null;state.failCount=0;render();if(state.step==="learn")setTimeout(()=>playWord("ipa_words",items[state.idx].words[0][0],1.0),120);};
+  const tl=document.getElementById("toListen"); if(tl)tl.onclick=()=>{stopAudio();state.step="listen";state.idx=0;makeListenQ(l);render();setTimeout(()=>playWord("ipa_words",state.quizQ.word,1.0),120);};
+  const ts=document.getElementById("toSpeak"); if(ts)ts.onclick=()=>{stopAudio();state.step="speak";state.idx=0;state.micFb=null;state.failCount=0;render();};
+  const qh=document.getElementById("qHear"); if(qh)qh.onclick=()=>playWord("ipa_words",state.quizQ.word,1.0);
+  const qs=document.getElementById("qSlow"); if(qs)qs.onclick=()=>playWord("ipa_words",state.quizQ.word,0.7);
+  appEl.querySelectorAll("[data-qpick]").forEach(b=>b.onclick=()=>{
+    state.quizAns=b.dataset.qpick;
+    if(state.quizAns!==state.quizQ.target.id) addRev(state.quizQ.target.id);
+    render();
   });
-  const loopBtn = document.getElementById("qLoopBtn");
-  if (loopBtn && q && q.kind === "mp") loopBtn.addEventListener("click", () => toggleMpLoop(q.answerWord));
-  const slowBtn = document.getElementById("qSlowBtn");
-  if (slowBtn && q && q.kind === "mp") slowBtn.addEventListener("click", () => {
-    state.quizMpRate = state.quizMpRate === 0.7 ? 1.0 : 0.7; slowBtn.classList.toggle("active", state.quizMpRate === 0.7);
-    if (!state.quizMpLoop) playMpWord(q.answerWord, state.quizMpRate);
-  });
-  const cmpBtn = document.getElementById("mpCmpBoth");
-  if (cmpBtn && q && q.kind === "mp") cmpBtn.addEventListener("click", () => playMpBoth(q.target.w1, q.target.w2));
-  const playAnsBtn = document.getElementById("mpPlayAns");
-  if (playAnsBtn && q && q.kind === "mp") playAnsBtn.addEventListener("click", () => playMpWord(q.answerWord, state.quizMpRate));
-  appEl.querySelectorAll("[data-qmpans]").forEach(b => b.addEventListener("click", () => {
-    stopAudio(true); const pick = b.dataset.qmpans; state.quizAnswered = pick;
-    const isOk = pick === String(q.answerSide); state.quizMpTotal++; if (isOk) state.quizMpRight++;
-    setWrong("mp", q.target.id, !isOk);
-    if (!isOk) { addWeakSym(q.target.s1); addWeakSym(q.target.s2); }
-    render();
-  }));
-  appEl.querySelectorAll("[data-qans]").forEach(b => b.addEventListener("click", () => {
-    const pick = b.dataset.qans; state.quizAnswered = pick; const isOk = pick === q.target.id;
-    setWrong(q.kind, q.target.id, !isOk);
-    if (!isOk && q.kind === "ipa") addWeakSym(q.target.sym);
-    render();
-  }));
-  const nextBtn = document.getElementById("qNextBtn");
-  if (nextBtn) nextBtn.addEventListener("click", () => {
-    stopAudio(true); pickQuizQuestion(); render();
-    if (state.quizCurrent && state.quizCurrent.kind === "mp") {
-      setTimeout(() => { if (state.quizCurrent && state.quizCurrent.kind === "mp") playMpWord(state.quizCurrent.answerWord, state.quizMpRate); }, 150);
-    }
-  });
+  const qn=document.getElementById("qNext"); if(qn)qn.onclick=()=>{stopAudio();state.idx++;makeListenQ(l);render();setTimeout(()=>playWord("ipa_words",state.quizQ.word,1.0),120);};
+  const mb=document.getElementById("micBtn"); if(mb)mb.onclick=()=>runMic(state.step==="review"?state.revList[state.idx%state.revList.length]:items[state.idx%items.length]);
+  const nr=document.getElementById("nextRevBtn"); if(nr)nr.onclick=()=>{stopAudio();state.idx=(state.idx+1)%state.revList.length;state.micFb=null;state.failCount=0;render();};
+  const gl=document.getElementById("goLearnBtn"); if(gl)gl.onclick=()=>{stopAudio();state.step="learn";state.idx=0;state.micFb=null;render();};
+  const sr=document.getElementById("skipRevBtn"); if(sr)sr.onclick=()=>{ addRev(items[state.idx%items.length].id); stopAudio(); state.idx=(state.idx+1)%items.length; state.micFb=null; state.failCount=0; render(); };
 }
 
-function render() {
-  syncNav();
-  if (state.tab === "build") renderBuild();
-  else if (state.tab === "ipa") renderIPA();
-  else if (state.tab === "verbs") renderVerbs();
-  else renderQuiz();
-}
-
-
-/* ==== 슈퍼보카 Cloudflare Workers AI Whisper 마이크 채점 ==== */
-const STT_API = "https://supervoca-api.jnsarah.workers.dev/stt";
-let activeRecorder = null;
-let activeStream = null;
-let autoStopTimer = null;
-
-function normWord(s) {
-  return String(s || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
-}
-function levDist(a, b) {
-  const m = a.length, n = b.length;
-  if (!m) return n; if (!n) return m;
-  let prev = Array.from({length: n + 1}, (_, j) => j);
-  for (let i = 1; i <= m; i++) {
-    const cur = [i];
-    for (let j = 1; j <= n; j++) {
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    prev = cur;
-  }
-  return prev[n];
-}
-function pickAudioMime() {
-  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
-  const cands = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-  for (const c of cands) { try { if (MediaRecorder.isTypeSupported(c)) return c; } catch {} }
-  return "";
-}
-function cleanupMic() {
-  if (autoStopTimer) { clearTimeout(autoStopTimer); autoStopTimer = null; }
-  if (activeStream) { try { activeStream.getTracks().forEach(t => t.stop()); } catch {} activeStream = null; }
-  activeRecorder = null;
-}
-
-async function toggleIpaMic(id) {
-  if (state.micRecordingId === id && activeRecorder && activeRecorder.state === "recording") {
-    try { activeRecorder.stop(); } catch {}
-    return;
-  }
-  if (activeRecorder && activeRecorder.state === "recording") {
-    try { activeRecorder.stop(); } catch {}
-  }
-  stopAudio(true);
-
-  const item = IPA_DATA.find(x => x.id === id);
-  if (!item) return;
-
-  if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    state.micFeedback[id] = { cls: "bad", msg: "이 브라우저에서는 마이크 녹음이 지원되지 않아요. 사파리/크롬으로 열어 주세요!" };
-    render(); return;
-  }
-
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch (e) {
-    state.micFeedback[id] = { cls: "bad", msg: "마이크 권한이 거부되었어요. 브라우저 설정에서 마이크를 허용해 주세요!" };
-    render(); return;
-  }
-
-  activeStream = stream;
-  const mime = pickAudioMime();
-  let mr;
-  try { mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
-  catch { mr = new MediaRecorder(stream); }
-  activeRecorder = mr;
-  const chunks = [];
-  mr.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-  state.micRecordingId = id;
-  state.micFeedback[id] = { cls: "wait", msg: `예시 단어 <b>${item.words.map(w => w[0]).join(" / ")}</b> 중 하나를 또렷하게 말하세요! (최대 3초)` };
-  render();
-
-  mr.onstop = async () => {
-    const type = mr.mimeType || mime || "audio/mp4";
-    const ext = type.includes("webm") ? "webm" : (type.includes("ogg") ? "ogg" : "m4a");
-    cleanupMic();
-    state.micRecordingId = null;
-    const blob = new Blob(chunks, { type });
-    if (blob.size < 400) {
-      state.micFeedback[id] = { cls: "bad", msg: "소리가 너무 작게 녹음됐어요. 마이크 가까이에서 다시 말해 보세요!" };
-      render(); return;
-    }
-    state.micFeedback[id] = { cls: "wait", msg: "AI가 발음을 분석하는 중… ⏳" };
-    render();
-
-    try {
-      const fd = new FormData();
-      fd.append("file", blob, `ipa.${ext}`);
-      const res = await fetch(STT_API, { method: "POST", body: fd });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      const heardRaw = (data && data.text) || "";
-      const heard = normWord(heardRaw);
-      const heardTokens = heard.split(" ").filter(Boolean);
-      const targets = item.words.map(w => normWord(w[0]));
-
-      const matched = targets.some(t =>
-        heardTokens.some(tok => tok === t || (t.length >= 5 && levDist(tok, t) <= 1))
-      );
-
-      if (matched) {
-        const nextRep = Math.min(3, getIpaRep(id) + 1);
-        localStorage.setItem("ipa_rep_" + id, String(nextRep));
-        if (nextRep >= 3) localStorage.setItem("ipa_done_" + id, "1");
-        state.micFails[id] = 0;
-        state.micFeedback[id] = {
-          cls: "ok",
-          msg: nextRep >= 3
-            ? `정확해요! 🎉 들린 말: <b>${heardRaw}</b> — <b>3회 연속 통과!</b>`
-            : `좋아요! 들린 말: <b>${heardRaw}</b> (${nextRep}/3회 성공)`
-        };
-        updateProgress();
-      } else {
-        const fails = (state.micFails[id] || 0) + 1;
-        state.micFails[id] = fails;
-        openCoach.add(id);
-        let extra = "";
-        if (fails >= 2 && !isIpaReview(id)) {
-          localStorage.setItem("ipa_rev_" + id, "1");
-          extra = "<br>📌 2회 연속 아쉬워서 <b>복습 리스트에 자동 추가</b>했어요!";
-        }
-        state.micFeedback[id] = {
-          cls: "bad",
-          msg: `아쉬워요! 들린 말: <b>${heardRaw || "(인식 없음)"}</b><br>목표 단어: <b>${item.words.map(w => w[0]).join(" / ")}</b> — 아래 교정 지침을 보고 다시 해 보세요!${extra}`
-        };
-      }
-    } catch (err) {
-      state.micFeedback[id] = { cls: "bad", msg: "음성인식 서버 연결에 잠시 실패했어요. 잠깐 뒤 다시 눌러 주세요." };
-    }
-    render();
-  };
-
-  mr.start();
-  autoStopTimer = setTimeout(() => {
-    if (mr.state === "recording") { try { mr.stop(); } catch {} }
-  }, 3200);
-}
-
-updateProgress();
+function render(){ if(!state.lessonId) renderHome(); else renderLesson(); }
 render();
 </script>
 </body>
