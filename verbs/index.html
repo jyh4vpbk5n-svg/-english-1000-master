@@ -5,17 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>중학 필수 불규칙동사 3단변화</title>
 <style>
-:root{--ground:#F5F6F8;--card:#FFFFFF;--fill:#EFF1F4;--line:#E5E7EB;--text:#111214;--quiet:#5F646D;--faint:#8D949E;--key:#111214;--on-key:#FFFFFF;--accent:#2563EB;--accent-bg:#EFF6FF;--ok:#15803D;--ok-bg:#DCFCE7;--bad:#B91C1C;--bad-bg:#FEE2E2}
-@media(prefers-color-scheme:dark){:root{--ground:#0F1115;--card:#191C22;--fill:rgb(255 255 255/.08);--line:rgb(255 255 255/.10);--text:#F4F5F7;--quiet:#B0B6C0;--faint:#7E8490;--key:#F4F5F7;--on-key:#111214;--accent:#60A5FA;--accent-bg:rgb(96 165 250/.16);--ok:#4ADE80;--ok-bg:rgb(74 222 128/.16);--bad:#F87171;--bad-bg:rgb(248 113 113/.16)}}
+:root{--ground:#F5F6F8;--card:#FFFFFF;--fill:#EFF1F4;--line:#E5E7EB;--text:#111214;--quiet:#5F646D;--faint:#8D949E;--key:#111214;--on-key:#FFFFFF;--accent:#2563EB;--accent-bg:#EFF6FF;--ok:#15803D;--ok-bg:#DCFCE7;--bad:#B91C1C;--bad-bg:#FEE2E2;--amber:#B45309;--amber-bg:#FEF3C7}
+@media(prefers-color-scheme:dark){:root{--ground:#0F1115;--card:#191C22;--fill:rgb(255 255 255/.08);--line:rgb(255 255 255/.10);--text:#F4F5F7;--quiet:#B0B6C0;--faint:#7E8490;--key:#F4F5F7;--on-key:#111214;--accent:#60A5FA;--accent-bg:rgb(96 165 250/.16);--ok:#4ADE80;--ok-bg:rgb(74 222 128/.16);--bad:#F87171;--bad-bg:rgb(248 113 113/.16);--amber:#FCD34D;--amber-bg:rgb(252 211 77/.15)}}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--ground);color:var(--text);font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;appearance:none;transition:transform .1s ease}
 button:active{transform:scale(.97)}
-.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .title{margin:0;font-size:21px;font-weight:800;letter-spacing:-0.02em}
-.sub{margin:3px 0 0;font-size:13px;color:var(--quiet)}
-.score{padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--quiet);white-space:nowrap}
+.sub{margin:3px 0 0;font-size:12.5px;color:var(--quiet)}
+.badge{display:inline-block;font-size:11px;font-weight:700;background:var(--ok-bg);color:var(--ok);padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.score{padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--quiet);white-space:nowrap}
+
 .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
 .chip{min-height:38px;padding:0 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--quiet);white-space:nowrap;flex-shrink:0}
@@ -25,6 +27,7 @@ button:active{transform:scale(.97)}
 .pill.primary{background:var(--key);color:var(--on-key);border-color:transparent}
 .pill.active{background:var(--accent-bg);color:var(--accent);border-color:transparent}
 .pill.danger{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+
 .list{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
@@ -35,38 +38,105 @@ button:active{transform:scale(.97)}
 .sep{color:var(--faint);font-weight:400;margin:0 5px;font-size:14px}
 .ko{font-size:13.5px;color:var(--quiet);margin-top:4px}
 .note{font-size:11.5px;font-weight:700;color:var(--accent);margin-left:6px}
-.chk{width:38px;height:38px;border-radius:999px;border:1.5px solid var(--line);color:var(--faint);font-size:15px;font-weight:800;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
+.chk{width:38px;height:38px;border-radius:999px;border:1.5px solid var(--line);color:var(--faint);font-size:13px;font-weight:800;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
 .chk.on{background:var(--ok);border-color:var(--ok);color:#FFFFFF}
+.chk.rev{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .masked .blur{display:inline-block;background:var(--line);color:transparent;border-radius:6px;padding:0 6px;user-select:none}
-.big{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:38px 20px 28px;text-align:center}
-.big-forms{font-size:29px;font-weight:800;letter-spacing:-0.02em;margin:12px 0}
-.big-ko{font-size:19px;font-weight:600;color:var(--quiet);margin-bottom:10px}
-.big-nav{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;margin-top:20px}
+
+.big{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 18px 24px;text-align:center}
+.big-forms{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:10px 0}
+.big-ko{font-size:18px;font-weight:600;color:var(--quiet);margin-bottom:8px}
+.big-nav{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;margin-top:18px}
+
+.dots{display:flex;gap:8px;justify-content:center;margin:14px 0 12px}
+.dot{width:34px;height:34px;border-radius:999px;background:var(--fill);font-size:13.5px;font-weight:800;color:var(--quiet);display:inline-flex;align-items:center;justify-content:center}
+.dot.on{background:var(--ok);color:#FFFFFF}
+.mic-btn{
+  min-height:48px;padding:0 22px;border-radius:999px;background:var(--accent);color:#FFFFFF;
+  font-size:14.5px;font-weight:800;display:inline-flex;align-items:center;gap:7px;
+}
+.mic-btn.recording{background:var(--bad);animation:pulse 1s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}70%{box-shadow:0 0 0 11px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.fb{margin-top:12px;padding:12px 14px;border-radius:14px;font-size:13.5px;line-height:1.5;text-align:left}
+.fb.ok{background:var(--ok-bg);color:var(--ok)}
+.fb.bad{background:var(--bad-bg);color:var(--bad)}
+.fb.wait{background:var(--fill);color:var(--quiet);text-align:center}
+
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--fill);padding:4px;border-radius:14px;margin-bottom:10px}
+.seg button{min-height:38px;border-radius:10px;font-size:12.5px;font-weight:700;color:var(--quiet)}
+.seg button.active{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.type-input{
+  width:100%;max-width:300px;min-height:52px;padding:0 16px;margin:14px auto 10px;display:block;
+  border-radius:14px;border:2px solid var(--line);background:var(--ground);color:var(--text);
+  font:inherit;font-size:20px;font-weight:800;text-align:center;outline:none;
+}
+.type-input:focus{border-color:var(--accent);background:var(--card)}
+.type-input.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.type-input.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.opts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
+.opt{min-height:52px;padding:10px 14px;border-radius:14px;background:var(--fill);font-size:15px;font-weight:600;border:2px solid transparent}
+.opt.correct{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+
+.nav{
+  position:fixed;left:0;right:0;bottom:0;
+  background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);
+  padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;z-index:30;
+}
+.nav button{min-height:50px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:600;color:var(--quiet)}
+.nav button.active{background:var(--fill);color:var(--text);font-weight:700}
+.nav-ico{font-size:17px;line-height:1}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div>
-      <h1 class="title">불규칙동사 3단변화</h1>
-      <p class="sub">중학 필수 91개 · 예문 없이 단순 암기 전용</p>
+      <h1 class="title">불규칙동사 3단변화<span class="badge">AI 판정</span></h1>
+      <p class="sub">중학 필수 91개 · 외웠는지 테스트 &amp; AI 3회 따라 읽기</p>
     </div>
     <div class="score" id="score">0/91</div>
   </header>
   <main id="app"></main>
 </div>
 
+<nav class="nav">
+  <button type="button" data-tab="learn" class="active"><span class="nav-ico">🔁</span><span>변화표</span></button>
+  <button type="button" data-tab="speak"><span class="nav-ico">🎙️</span><span>AI 따라읽기</span></button>
+  <button type="button" data-tab="quiz"><span class="nav-ico">✅</span><span>암기 테스트</span></button>
+  <button type="button" data-tab="review"><span class="nav-ico">📌</span><span>복습 코너</span></button>
+</nav>
+
 <script>
 const SPRITES = {"verbs_aaa_aba": {"cut_en": [0.02, 1.978], "cut_ko": [2.028, 5.748], "put_en": [5.798, 7.792], "put_ko": [7.842, 10.685], "hit_en": [10.735, 12.832], "hit_ko": [12.882, 16.449], "hurt_en": [16.499, 18.597], "hurt_ko": [18.647, 22.609], "let_en": [22.659, 24.613], "let_ko": [24.663, 28.538], "set_en": [28.588, 30.786], "set_ko": [30.836, 34.542], "cost_en": [34.592, 36.904], "cost_ko": [36.954, 41.124], "shut_en": [41.174, 43.419], "shut_ko": [43.469, 46.606], "read_en": [46.656, 48.842], "read_ko": [48.892, 51.774], "quit_en": [51.824, 53.902], "quit_ko": [53.952, 58.135], "come_en": [58.185, 60.321], "come_ko": [60.371, 63.659], "become_en": [63.709, 66.279], "become_ko": [66.329, 69.908], "run_en": [69.958, 72.241], "run_ko": [72.291, 76.033]}, "verbs_abb": {"buy_en": [0.02, 1.934], "buy_ko": [1.984, 5.681], "bring_en": [5.731, 7.816], "bring_ko": [7.866, 11.592], "build_en": [11.642, 13.717], "build_ko": [13.767, 16.73], "catch_en": [16.78, 18.962], "catch_ko": [19.012, 22.077], "feel_en": [22.127, 24.269], "feel_ko": [24.319, 28.209], "fight_en": [28.259, 30.536], "fight_ko": [30.586, 34.483], "find_en": [34.533, 36.87], "find_ko": [36.92, 39.847], "get_en": [39.897, 41.875], "get_ko": [41.925, 44.75], "have_en": [44.8, 46.85], "have_ko": [46.9, 50.618], "hear_en": [50.668, 52.698], "hear_ko": [52.748, 55.493], "hold_en": [55.543, 57.697], "hold_ko": [57.747, 60.812], "keep_en": [60.862, 62.984], "keep_ko": [63.034, 66.978], "lead_en": [67.028, 69.215], "lead_ko": [69.265, 72.756], "leave_en": [72.806, 75.136], "leave_ko": [75.186, 78.901], "lend_en": [78.951, 81.115], "lend_ko": [81.165, 85.358], "lose_en": [85.408, 87.894], "lose_ko": [87.944, 90.699], "make_en": [90.749, 92.884], "make_ko": [92.934, 96.703], "mean_en": [96.753, 98.952], "mean_ko": [99.002, 102.919], "meet_en": [102.969, 105.088], "meet_ko": [105.138, 108.852], "pay_en": [108.902, 111.213], "pay_ko": [111.263, 115.563], "say_en": [115.613, 117.821], "say_ko": [117.871, 121.391], "sell_en": [121.441, 123.787], "sell_ko": [123.837, 127.537], "send_en": [127.587, 129.856], "send_ko": [129.906, 133.358], "shoot_en": [133.408, 135.706], "shoot_ko": [135.756, 139.474], "sit_en": [139.524, 141.753], "sit_ko": [141.803, 144.795], "sleep_en": [144.845, 147.217], "sleep_ko": [147.267, 151.246], "spend_en": [151.296, 153.677], "spend_ko": [153.727, 157.03], "stand_en": [157.08, 159.504], "stand_ko": [159.554, 163.193], "stick_en": [163.243, 165.521], "stick_ko": [165.571, 169.651], "teach_en": [169.701, 171.815], "teach_ko": [171.865, 176.08], "tell_en": [176.13, 178.239], "tell_ko": [178.289, 181.809], "think_en": [181.859, 183.96], "think_ko": [184.01, 188.045], "understand_en": [188.095, 191.092], "understand_ko": [191.142, 195.071], "win_en": [195.121, 197.366], "win_ko": [197.416, 201.174], "feed_en": [201.224, 203.391], "feed_ko": [203.441, 206.806], "hang_en": [206.856, 208.981], "hang_ko": [209.031, 212.786], "lay_en": [212.836, 215.05], "lay_ko": [215.1, 217.942], "light_en": [217.992, 220.004], "light_ko": [220.054, 224.085], "shine_en": [224.135, 226.74], "shine_ko": [226.79, 230.789], "smell_en": [230.839, 233.222], "smell_ko": [233.272, 237.409]}, "verbs_abc": {"be_en": [0.02, 2.603], "be_ko": [2.653, 6.186], "begin_en": [6.236, 8.838], "begin_ko": [8.888, 13.198], "bite_en": [13.248, 15.196], "bite_ko": [15.246, 18.776], "blow_en": [18.826, 21.153], "blow_ko": [21.203, 24.956], "break_en": [25.006, 27.391], "break_ko": [27.441, 30.963], "choose_en": [31.013, 33.524], "choose_ko": [33.574, 37.078], "do_en": [37.128, 39.202], "do_ko": [39.252, 42.594], "draw_en": [42.644, 45.052], "draw_ko": [45.102, 48.857], "drink_en": [48.907, 51.132], "drink_ko": [51.182, 54.732], "drive_en": [54.782, 57.173], "drive_ko": [57.223, 61.227], "eat_en": [61.277, 63.208], "eat_ko": [63.258, 66.123], "fall_en": [66.173, 68.555], "fall_ko": [68.605, 72.587], "fly_en": [72.637, 75.044], "fly_ko": [75.094, 78.707], "forget_en": [78.757, 81.299], "forget_ko": [81.349, 84.219], "forgive_en": [84.269, 87.013], "forgive_ko": [87.063, 91.066], "freeze_en": [91.116, 93.683], "freeze_ko": [93.733, 97.172], "give_en": [97.222, 99.471], "give_ko": [99.521, 103.098], "go_en": [103.148, 105.174], "go_ko": [105.224, 108.883], "grow_en": [108.933, 111.069], "grow_ko": [111.119, 114.983], "hide_en": [115.033, 117.261], "hide_ko": [117.311, 120.776], "know_en": [120.826, 123.029], "know_ko": [123.079, 126.612], "lie_en": [126.662, 128.889], "lie_ko": [128.939, 131.994], "ride_en": [132.044, 134.376], "ride_ko": [134.426, 137.965], "ring_en": [138.015, 140.297], "ring_ko": [140.347, 144.304], "rise_en": [144.354, 146.811], "rise_ko": [146.861, 150.25], "see_en": [150.3, 152.655], "see_ko": [152.705, 156.281], "shake_en": [156.331, 158.792], "shake_ko": [158.842, 162.649], "show_en": [162.699, 165.155], "show_ko": [165.205, 169.383], "sing_en": [169.433, 171.896], "sing_ko": [171.946, 175.788], "sink_en": [175.838, 178.083], "sink_ko": [178.133, 181.891], "speak_en": [181.941, 184.372], "speak_ko": [184.422, 187.942], "steal_en": [187.992, 190.482], "steal_ko": [190.532, 194.447], "swim_en": [194.497, 196.966], "swim_ko": [197.016, 201.231], "take_en": [201.281, 203.391], "take_ko": [203.441, 207.493], "throw_en": [207.543, 209.773], "throw_ko": [209.823, 213.589], "wake_en": [213.639, 215.972], "wake_ko": [216.022, 219.544], "wear_en": [219.594, 221.946], "wear_ko": [221.996, 224.8], "write_en": [224.85, 227.101], "write_ko": [227.151, 230.454]}};
 const VERBS = [{"id": "cut", "grp": "AAA", "v1": "cut", "v2": "cut", "v3": "cut", "pron": "컷 · 컷 · 컷", "k1": "자르다", "k2": "잘랐다", "k3": "자른"}, {"id": "put", "grp": "AAA", "v1": "put", "v2": "put", "v3": "put", "pron": "풋 · 풋 · 풋", "k1": "놓다", "k2": "놓았다", "k3": "놓은"}, {"id": "hit", "grp": "AAA", "v1": "hit", "v2": "hit", "v3": "hit", "pron": "힛 · 힛 · 힛", "k1": "치다", "k2": "쳤다", "k3": "친"}, {"id": "hurt", "grp": "AAA", "v1": "hurt", "v2": "hurt", "v3": "hurt", "pron": "허트 · 허트 · 허트", "k1": "다치다", "k2": "다쳤다", "k3": "다친"}, {"id": "let", "grp": "AAA", "v1": "let", "v2": "let", "v3": "let", "pron": "렛 · 렛 · 렛", "k1": "허락하다", "k2": "허락했다", "k3": "허락한"}, {"id": "set", "grp": "AAA", "v1": "set", "v2": "set", "v3": "set", "pron": "셋 · 셋 · 셋", "k1": "두다", "k2": "두었다", "k3": "둔"}, {"id": "cost", "grp": "AAA", "v1": "cost", "v2": "cost", "v3": "cost", "pron": "코스트 · 코스트 · 코스트", "k1": "비용이 들다", "k2": "비용이 들었다", "k3": "비용이 든"}, {"id": "shut", "grp": "AAA", "v1": "shut", "v2": "shut", "v3": "shut", "pron": "셧 · 셧 · 셧", "k1": "닫다", "k2": "닫았다", "k3": "닫은"}, {"id": "read", "grp": "AAA", "v1": "read", "v2": "read", "v3": "read", "pron": "리드 · 레드 · 레드 (발음 주의!)", "k1": "읽다", "k2": "읽었다", "k3": "읽은"}, {"id": "quit", "grp": "AAA", "v1": "quit", "v2": "quit", "v3": "quit", "pron": "큇 · 큇 · 큇", "k1": "그만두다", "k2": "그만두었다", "k3": "그만둔"}, {"id": "come", "grp": "ABA", "v1": "come", "v2": "came", "v3": "come", "pron": "컴 · 케임 · 컴", "k1": "오다", "k2": "왔다", "k3": "온"}, {"id": "become", "grp": "ABA", "v1": "become", "v2": "became", "v3": "become", "pron": "비컴 · 비케임 · 비컴", "k1": "되다", "k2": "되었다", "k3": "된"}, {"id": "run", "grp": "ABA", "v1": "run", "v2": "ran", "v3": "run", "pron": "런 · 랜 · 런", "k1": "달리다", "k2": "달렸다", "k3": "달린"}, {"id": "buy", "grp": "ABB", "v1": "buy", "v2": "bought", "v3": "bought", "pron": "바이 · 보트 · 보트", "k1": "사다", "k2": "샀다", "k3": "산"}, {"id": "bring", "grp": "ABB", "v1": "bring", "v2": "brought", "v3": "brought", "pron": "브링 · 브로트 · 브로트", "k1": "가져오다", "k2": "가져왔다", "k3": "가져온"}, {"id": "build", "grp": "ABB", "v1": "build", "v2": "built", "v3": "built", "pron": "빌드 · 빌트 · 빌트", "k1": "짓다", "k2": "지었다", "k3": "지은"}, {"id": "catch", "grp": "ABB", "v1": "catch", "v2": "caught", "v3": "caught", "pron": "캐치 · 코트 · 코트", "k1": "잡다", "k2": "잡았다", "k3": "잡은"}, {"id": "feel", "grp": "ABB", "v1": "feel", "v2": "felt", "v3": "felt", "pron": "필 · 펠트 · 펠트", "k1": "느끼다", "k2": "느꼈다", "k3": "느낀"}, {"id": "fight", "grp": "ABB", "v1": "fight", "v2": "fought", "v3": "fought", "pron": "파이트 · 포트 · 포트", "k1": "싸우다", "k2": "싸웠다", "k3": "싸운"}, {"id": "find", "grp": "ABB", "v1": "find", "v2": "found", "v3": "found", "pron": "파인드 · 파운드 · 파운드", "k1": "찾다", "k2": "찾았다", "k3": "찾은"}, {"id": "get", "grp": "ABB", "v1": "get", "v2": "got", "v3": "got", "pron": "겟 · 갓 · 갓", "k1": "얻다", "k2": "얻었다", "k3": "얻은"}, {"id": "have", "grp": "ABB", "v1": "have", "v2": "had", "v3": "had", "pron": "해브 · 해드 · 해드", "k1": "가지다", "k2": "가졌다", "k3": "가진"}, {"id": "hear", "grp": "ABB", "v1": "hear", "v2": "heard", "v3": "heard", "pron": "히어 · 허드 · 허드", "k1": "듣다", "k2": "들었다", "k3": "들은"}, {"id": "hold", "grp": "ABB", "v1": "hold", "v2": "held", "v3": "held", "pron": "홀드 · 헬드 · 헬드", "k1": "잡다", "k2": "잡았다", "k3": "잡은"}, {"id": "keep", "grp": "ABB", "v1": "keep", "v2": "kept", "v3": "kept", "pron": "킵 · 켑트 · 켑트", "k1": "유지하다", "k2": "유지했다", "k3": "유지한"}, {"id": "lead", "grp": "ABB", "v1": "lead", "v2": "led", "v3": "led", "pron": "리드 · 레드 · 레드", "k1": "이끌다", "k2": "이끌었다", "k3": "이끈"}, {"id": "leave", "grp": "ABB", "v1": "leave", "v2": "left", "v3": "left", "pron": "리브 · 레프트 · 레프트", "k1": "떠나다", "k2": "떠났다", "k3": "떠난"}, {"id": "lend", "grp": "ABB", "v1": "lend", "v2": "lent", "v3": "lent", "pron": "렌드 · 렌트 · 렌트", "k1": "빌려주다", "k2": "빌려주었다", "k3": "빌려준"}, {"id": "lose", "grp": "ABB", "v1": "lose", "v2": "lost", "v3": "lost", "pron": "루즈 · 로스트 · 로스트", "k1": "잃다", "k2": "잃었다", "k3": "잃은"}, {"id": "make", "grp": "ABB", "v1": "make", "v2": "made", "v3": "made", "pron": "메이크 · 메이드 · 메이드", "k1": "만들다", "k2": "만들었다", "k3": "만든"}, {"id": "mean", "grp": "ABB", "v1": "mean", "v2": "meant", "v3": "meant", "pron": "민 · 멘트 · 멘트", "k1": "의미하다", "k2": "의미했다", "k3": "의미한"}, {"id": "meet", "grp": "ABB", "v1": "meet", "v2": "met", "v3": "met", "pron": "밋 · 멧 · 멧", "k1": "만나다", "k2": "만났다", "k3": "만난"}, {"id": "pay", "grp": "ABB", "v1": "pay", "v2": "paid", "v3": "paid", "pron": "페이 · 페이드 · 페이드", "k1": "지불하다", "k2": "지불했다", "k3": "지불한"}, {"id": "say", "grp": "ABB", "v1": "say", "v2": "said", "v3": "said", "pron": "세이 · 세드 · 세드", "k1": "말하다", "k2": "말했다", "k3": "말한"}, {"id": "sell", "grp": "ABB", "v1": "sell", "v2": "sold", "v3": "sold", "pron": "셀 · 솔드 · 솔드", "k1": "팔다", "k2": "팔았다", "k3": "판"}, {"id": "send", "grp": "ABB", "v1": "send", "v2": "sent", "v3": "sent", "pron": "센드 · 센트 · 센트", "k1": "보내다", "k2": "보냈다", "k3": "보낸"}, {"id": "shoot", "grp": "ABB", "v1": "shoot", "v2": "shot", "v3": "shot", "pron": "슛 · 샷 · 샷", "k1": "쏘다", "k2": "쏘았다", "k3": "쏜"}, {"id": "sit", "grp": "ABB", "v1": "sit", "v2": "sat", "v3": "sat", "pron": "싯 · 샛 · 샛", "k1": "앉다", "k2": "앉았다", "k3": "앉은"}, {"id": "sleep", "grp": "ABB", "v1": "sleep", "v2": "slept", "v3": "slept", "pron": "슬립 · 슬렙트 · 슬렙트", "k1": "자다", "k2": "잤다", "k3": "잔"}, {"id": "spend", "grp": "ABB", "v1": "spend", "v2": "spent", "v3": "spent", "pron": "스펜드 · 스펜트 · 스펜트", "k1": "쓰다", "k2": "썼다", "k3": "쓴"}, {"id": "stand", "grp": "ABB", "v1": "stand", "v2": "stood", "v3": "stood", "pron": "스탠드 · 스투드 · 스투드", "k1": "서다", "k2": "섰다", "k3": "선"}, {"id": "stick", "grp": "ABB", "v1": "stick", "v2": "stuck", "v3": "stuck", "pron": "스틱 · 스턱 · 스턱", "k1": "붙이다", "k2": "붙였다", "k3": "붙인"}, {"id": "teach", "grp": "ABB", "v1": "teach", "v2": "taught", "v3": "taught", "pron": "티치 · 토트 · 토트", "k1": "가르치다", "k2": "가르쳤다", "k3": "가르친"}, {"id": "tell", "grp": "ABB", "v1": "tell", "v2": "told", "v3": "told", "pron": "텔 · 톨드 · 톨드", "k1": "말하다", "k2": "말했다", "k3": "말한"}, {"id": "think", "grp": "ABB", "v1": "think", "v2": "thought", "v3": "thought", "pron": "씽크 · 쏘트 · 쏘트", "k1": "생각하다", "k2": "생각했다", "k3": "생각한"}, {"id": "understand", "grp": "ABB", "v1": "understand", "v2": "understood", "v3": "understood", "pron": "언더스탠드 · 언더스투드 · 언더스투드", "k1": "이해하다", "k2": "이해했다", "k3": "이해한"}, {"id": "win", "grp": "ABB", "v1": "win", "v2": "won", "v3": "won", "pron": "윈 · 원 · 원", "k1": "이기다", "k2": "이겼다", "k3": "이긴"}, {"id": "feed", "grp": "ABB", "v1": "feed", "v2": "fed", "v3": "fed", "pron": "피드 · 페드 · 페드", "k1": "먹이다", "k2": "먹였다", "k3": "먹인"}, {"id": "hang", "grp": "ABB", "v1": "hang", "v2": "hung", "v3": "hung", "pron": "행 · 헝 · 헝", "k1": "걸다", "k2": "걸었다", "k3": "건"}, {"id": "lay", "grp": "ABB", "v1": "lay", "v2": "laid", "v3": "laid", "pron": "레이 · 레이드 · 레이드", "k1": "놓다", "k2": "놓았다", "k3": "놓은"}, {"id": "light", "grp": "ABB", "v1": "light", "v2": "lit", "v3": "lit", "pron": "라이트 · 릿 · 릿", "k1": "불을 켜다", "k2": "불을 켰다", "k3": "불을 켠"}, {"id": "shine", "grp": "ABB", "v1": "shine", "v2": "shone", "v3": "shone", "pron": "샤인 · 숀 · 숀", "k1": "빛나다", "k2": "빛났다", "k3": "빛난"}, {"id": "smell", "grp": "ABB", "v1": "smell", "v2": "smelt", "v3": "smelt", "pron": "스멜 · 스멜트 · 스멜트", "k1": "냄새 맡다", "k2": "냄새 맡았다", "k3": "냄새 맡은"}, {"id": "be", "grp": "ABC", "v1": "be", "v2": "was/were", "v3": "been", "pron": "비 · 워즈/워 · 빈", "k1": "이다", "k2": "이었다", "k3": "이었던"}, {"id": "begin", "grp": "ABC", "v1": "begin", "v2": "began", "v3": "begun", "pron": "비긴 · 비갠 · 비건", "k1": "시작하다", "k2": "시작했다", "k3": "시작한"}, {"id": "bite", "grp": "ABC", "v1": "bite", "v2": "bit", "v3": "bitten", "pron": "바이트 · 빗 · 비튼", "k1": "물다", "k2": "물었다", "k3": "문"}, {"id": "blow", "grp": "ABC", "v1": "blow", "v2": "blew", "v3": "blown", "pron": "블로우 · 블루 · 블로운", "k1": "불다", "k2": "불었다", "k3": "분"}, {"id": "break", "grp": "ABC", "v1": "break", "v2": "broke", "v3": "broken", "pron": "브레이크 · 브로크 · 브로큰", "k1": "깨다", "k2": "깼다", "k3": "깬"}, {"id": "choose", "grp": "ABC", "v1": "choose", "v2": "chose", "v3": "chosen", "pron": "추즈 · 초즈 · 초즌", "k1": "고르다", "k2": "골랐다", "k3": "고른"}, {"id": "do", "grp": "ABC", "v1": "do", "v2": "did", "v3": "done", "pron": "두 · 디드 · 던", "k1": "하다", "k2": "했다", "k3": "한"}, {"id": "draw", "grp": "ABC", "v1": "draw", "v2": "drew", "v3": "drawn", "pron": "드로 · 드루 · 드론", "k1": "그리다", "k2": "그렸다", "k3": "그린"}, {"id": "drink", "grp": "ABC", "v1": "drink", "v2": "drank", "v3": "drunk", "pron": "드링크 · 드랭크 · 드렁크", "k1": "마시다", "k2": "마셨다", "k3": "마신"}, {"id": "drive", "grp": "ABC", "v1": "drive", "v2": "drove", "v3": "driven", "pron": "드라이브 · 드로브 · 드리븐", "k1": "운전하다", "k2": "운전했다", "k3": "운전한"}, {"id": "eat", "grp": "ABC", "v1": "eat", "v2": "ate", "v3": "eaten", "pron": "잇 · 에이트 · 이튼", "k1": "먹다", "k2": "먹었다", "k3": "먹은"}, {"id": "fall", "grp": "ABC", "v1": "fall", "v2": "fell", "v3": "fallen", "pron": "폴 · 펠 · 폴른", "k1": "떨어지다", "k2": "떨어졌다", "k3": "떨어진"}, {"id": "fly", "grp": "ABC", "v1": "fly", "v2": "flew", "v3": "flown", "pron": "플라이 · 플루 · 플로운", "k1": "날다", "k2": "날았다", "k3": "난"}, {"id": "forget", "grp": "ABC", "v1": "forget", "v2": "forgot", "v3": "forgotten", "pron": "포겟 · 포갓 · 포가튼", "k1": "잊다", "k2": "잊었다", "k3": "잊은"}, {"id": "forgive", "grp": "ABC", "v1": "forgive", "v2": "forgave", "v3": "forgiven", "pron": "포기브 · 포게이브 · 포기븐", "k1": "용서하다", "k2": "용서했다", "k3": "용서한"}, {"id": "freeze", "grp": "ABC", "v1": "freeze", "v2": "froze", "v3": "frozen", "pron": "프리즈 · 프로즈 · 프로즌", "k1": "얼다", "k2": "얼었다", "k3": "언"}, {"id": "give", "grp": "ABC", "v1": "give", "v2": "gave", "v3": "given", "pron": "기브 · 게이브 · 기븐", "k1": "주다", "k2": "주었다", "k3": "준"}, {"id": "go", "grp": "ABC", "v1": "go", "v2": "went", "v3": "gone", "pron": "고 · 웬트 · 곤", "k1": "가다", "k2": "갔다", "k3": "간"}, {"id": "grow", "grp": "ABC", "v1": "grow", "v2": "grew", "v3": "grown", "pron": "그로우 · 그루 · 그로운", "k1": "자라다", "k2": "자랐다", "k3": "자란"}, {"id": "hide", "grp": "ABC", "v1": "hide", "v2": "hid", "v3": "hidden", "pron": "하이드 · 히드 · 히든", "k1": "숨다", "k2": "숨었다", "k3": "숨은"}, {"id": "know", "grp": "ABC", "v1": "know", "v2": "knew", "v3": "known", "pron": "노우 · 뉴 · 노운", "k1": "알다", "k2": "알았다", "k3": "안"}, {"id": "lie", "grp": "ABC", "v1": "lie", "v2": "lay", "v3": "lain", "pron": "라이 · 레이 · 레인", "k1": "눕다", "k2": "누웠다", "k3": "누운"}, {"id": "ride", "grp": "ABC", "v1": "ride", "v2": "rode", "v3": "ridden", "pron": "라이드 · 로드 · 리든", "k1": "타다", "k2": "탔다", "k3": "탄"}, {"id": "ring", "grp": "ABC", "v1": "ring", "v2": "rang", "v3": "rung", "pron": "링 · 랭 · 렁", "k1": "울리다", "k2": "울렸다", "k3": "울린"}, {"id": "rise", "grp": "ABC", "v1": "rise", "v2": "rose", "v3": "risen", "pron": "라이즈 · 로즈 · 리즌", "k1": "오르다", "k2": "올랐다", "k3": "오른"}, {"id": "see", "grp": "ABC", "v1": "see", "v2": "saw", "v3": "seen", "pron": "시 · 소 · 신", "k1": "보다", "k2": "보았다", "k3": "본"}, {"id": "shake", "grp": "ABC", "v1": "shake", "v2": "shook", "v3": "shaken", "pron": "셰이크 · 슉 · 셰이큰", "k1": "흔들다", "k2": "흔들었다", "k3": "흔든"}, {"id": "show", "grp": "ABC", "v1": "show", "v2": "showed", "v3": "shown", "pron": "쇼 · 쇼드 · 숀", "k1": "보여주다", "k2": "보여주었다", "k3": "보여준"}, {"id": "sing", "grp": "ABC", "v1": "sing", "v2": "sang", "v3": "sung", "pron": "싱 · 생 · 성", "k1": "노래하다", "k2": "노래했다", "k3": "노래한"}, {"id": "sink", "grp": "ABC", "v1": "sink", "v2": "sank", "v3": "sunk", "pron": "싱크 · 생크 · 성크", "k1": "가라앉다", "k2": "가라앉았다", "k3": "가라앉은"}, {"id": "speak", "grp": "ABC", "v1": "speak", "v2": "spoke", "v3": "spoken", "pron": "스피크 · 스포크 · 스포큰", "k1": "말하다", "k2": "말했다", "k3": "말한"}, {"id": "steal", "grp": "ABC", "v1": "steal", "v2": "stole", "v3": "stolen", "pron": "스틸 · 스톨 · 스톨른", "k1": "훔치다", "k2": "훔쳤다", "k3": "훔친"}, {"id": "swim", "grp": "ABC", "v1": "swim", "v2": "swam", "v3": "swum", "pron": "스윔 · 스왐 · 스웜", "k1": "수영하다", "k2": "수영했다", "k3": "수영한"}, {"id": "take", "grp": "ABC", "v1": "take", "v2": "took", "v3": "taken", "pron": "테이크 · 툭 · 테이큰", "k1": "가져가다", "k2": "가져갔다", "k3": "가져간"}, {"id": "throw", "grp": "ABC", "v1": "throw", "v2": "threw", "v3": "thrown", "pron": "스로 · 스루 · 스로운", "k1": "던지다", "k2": "던졌다", "k3": "던진"}, {"id": "wake", "grp": "ABC", "v1": "wake", "v2": "woke", "v3": "woken", "pron": "웨이크 · 워크 · 워큰", "k1": "깨다", "k2": "깼다", "k3": "깬"}, {"id": "wear", "grp": "ABC", "v1": "wear", "v2": "wore", "v3": "worn", "pron": "웨어 · 워 · 원", "k1": "입다", "k2": "입었다", "k3": "입은"}, {"id": "write", "grp": "ABC", "v1": "write", "v2": "wrote", "v3": "written", "pron": "라이트 · 로트 · 리튼", "k1": "쓰다", "k2": "썼다", "k3": "쓴"}];
+const STT_API = "https://supervoca-api.jnsarah.workers.dev/stt";
 const appEl = document.getElementById("app");
 const audioObjs = {};
 const FILES = { verbs_aaa_aba:"audio/verbs_aaa_aba_v2.mp3", verbs_abb:"audio/verbs_abb_v2.mp3", verbs_abc:"audio/verbs_abc_v2.mp3" };
 let stopT=null, chainT=null, tok=0;
-const state = { grp:"AAA", view:"list", idx:0, mode:"en_ko", mask:"none", playing:null, auto:null, aIdx:0 };
 
-function isDone(id){ return localStorage.getItem("v_done_"+id)==="1"; }
-function toggleDone(id){ if(isDone(id))localStorage.removeItem("v_done_"+id); else localStorage.setItem("v_done_"+id,"1"); render(); }
+const state = {
+  tab:"learn", grp:"AAA", idx:0, mode:"en_ko", mask:"none",
+  playing:null, auto:null, aIdx:0,
+  recording:false, micFb:null, failCount:0,
+  qMode:"mix", qGrp:"전체", qOnlyWrong:false, qCur:null, qAns:null, qTyped:"", qRight:0, qTotal:0,
+};
+
+function getRep(id){ return Number(localStorage.getItem("v_ai_rep_"+id)||0); }
+function setRep(id,n){
+  localStorage.setItem("v_ai_rep_"+id, String(n));
+  if(n>=3){ localStorage.setItem("v_ai_pass_"+id,"1"); localStorage.removeItem("v_rev_"+id); }
+}
+function isPass(id){ return localStorage.getItem("v_ai_pass_"+id)==="1"; }
+function isRev(id){ return localStorage.getItem("v_rev_"+id)==="1"; }
+function addRev(id){ localStorage.setItem("v_rev_"+id,"1"); }
+function isQWrong(id){ return localStorage.getItem("v_qw_"+id)==="1"; }
+function setQWrong(id,f){ if(f)localStorage.setItem("v_qw_"+id,"1"); else localStorage.removeItem("v_qw_"+id); }
+
 function spName(g){ return (g==="AAA"||g==="ABA")?"verbs_aaa_aba":(g==="ABB"?"verbs_abb":"verbs_abc"); }
 function getA(n){ if(!audioObjs[n]){const a=new Audio();a.preload="auto";a.src=FILES[n];audioObjs[n]=a;} return audioObjs[n]; }
 function stop(){ tok++; if(stopT){clearInterval(stopT);stopT=null;} if(chainT){clearTimeout(chainT);chainT=null;} Object.values(audioObjs).forEach(a=>{try{a.pause();}catch{}}); state.auto=null; state.playing=null; }
@@ -99,61 +169,254 @@ function startAuto(items){
   }; step();
 }
 
-function render(){
-  document.getElementById("score").textContent = `${VERBS.filter(v=>isDone(v.id)).length}/${VERBS.length}`;
-  const items = state.grp==="전체"?VERBS:VERBS.filter(v=>v.grp===state.grp);
-  const mc = state.mask!=="none"?"masked":"";
-  const hF = state.mask==="forms", hK = state.mask==="meaning";
-  let html = `<div class="strip">${["AAA","ABA","ABB","ABC","전체"].map(g=>`<button class="chip ${state.grp===g?"active":""}" data-g="${g}">${g} ${g==="전체"?VERBS.length:VERBS.filter(v=>v.grp===g).length}</button>`).join("")}</div>`;
-  html += `<div class="bar">
-    <div style="display:flex;gap:6px">
-      <button class="pill ${state.auto?"danger":"primary"}" id="autoBtn">${state.auto?"■ 정지":"▶ 연속 듣기"}</button>
-      <button class="pill ${state.mask!=="none"?"active":""}" id="maskBtn">${state.mask==="none"?"가리기":(state.mask==="meaning"?"뜻 가림":"변화 가림")}</button>
-      <button class="pill" id="modeBtn">${state.mode==="en_ko"?"영어+뜻":"영어만"}</button>
-    </div>
-    <button class="pill ${state.view==="card"?"active":""}" id="viewBtn">${state.view==="card"?"목록 보기":"카드 보기"}</button>
-  </div>`;
+// Mic (Cloudflare Workers AI Whisper — strict 3-rep pass!)
+let mr=null, stream=null, recTimer=null;
+function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z\s]/g," ").replace(/\s+/g," ").trim(); }
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m)return n; if(!n)return m;
+  let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}
+  return p[n];
+}
+function pickMime(){
+  if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return"";
+  for(const t of ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"]){try{if(MediaRecorder.isTypeSupported(t))return t;}catch{}}
+  return"";
+}
+function cleanMic(){ if(recTimer){clearTimeout(recTimer);recTimer=null;} if(stream){try{stream.getTracks().forEach(t=>t.stop());}catch{}stream=null;} mr=null; }
+function matchesVerb(heard, v){
+  const tokens = norm(heard).split(" ").filter(Boolean);
+  if(!tokens.length) return false;
+  // Special handling for read (read red red) & be (be was were been)
+  const expected = v.id==="read"
+    ? [["read"], ["red","read"], ["red","read"]]
+    : (v.id==="be" ? [["be"], ["was","were"], ["been"]] : [[norm(v.v1)], [norm(v.v2)], [norm(v.v3)]]);
+  let hits = 0;
+  expected.forEach(group => {
+    if(tokens.some(tk => group.some(g => tk===g || (g.length>=4 && lev(tk,g)<=1)))) hits++;
+  });
+  // Require at least 2 distinct/expected forms recognized (lenient for Whisper collapsing AAA like "cut cut cut")
+  if(v.grp==="AAA"){
+    return tokens.some(tk => expected[0].some(g => tk===g || (g.length>=3 && lev(tk,g)<=1)));
+  }
+  return hits >= 2;
+}
+async function runMic(v){
+  if(state.recording && mr && mr.state==="recording"){ try{mr.stop();}catch{} return; }
+  stop();
+  if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    state.micFb={cls:"bad",msg:"사파리/크롬으로 열어 주셔야 마이크 채점이 돼요!"}; render(); return;
+  }
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch{ state.micFb={cls:"bad",msg:"마이크 권한을 허용해 주세요."}; render(); return; }
+  const mime=pickMime();
+  try{ mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream); } catch{ mr=new MediaRecorder(stream); }
+  const chunks=[]; mr.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};
+  state.recording=true; state.micFb={cls:"wait",msg:`<b>${v.v1}, ${v.v2}, ${v.v3}</b> 세 형태를 또렷하게 말하세요!`}; render();
+  mr.onstop = async ()=>{
+    const type=mr.mimeType||mime||"audio/mp4";
+    const ext=type.includes("webm")?"webm":(type.includes("ogg")?"ogg":"m4a");
+    cleanMic(); state.recording=false;
+    const blob=new Blob(chunks,{type});
+    if(blob.size<400){ state.micFb={cls:"bad",msg:"소리가 너무 작았어요. 다시 말해 주세요!"}; render(); return; }
+    state.micFb={cls:"wait",msg:"AI가 듣고 판정 중… ⏳"}; render();
+    try{
+      const fd=new FormData(); fd.append("file",blob,`v.${ext}`);
+      const res=await fetch(STT_API,{method:"POST",body:fd});
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      const data=await res.json();
+      const heard=(data&&data.text)||"";
+      if(matchesVerb(heard, v)){
+        const nr=Math.min(3, getRep(v.id)+1); setRep(v.id, nr); state.failCount=0;
+        state.micFb={cls:"ok",msg:nr>=3?`정확해요! 🎉 들린 말: <b>${heard}</b> — <b>AI 3/3 통과!</b>`:`좋아요! 들린 말: <b>${heard}</b> (${nr}/3 성공)`};
+      } else {
+        state.failCount=(state.failCount||0)+1;
+        let extra="";
+        if(state.failCount>=3){ addRev(v.id); extra="<br>📌 <b>3번 도전해서 안 잡혔어요!</b> 자동으로 <b>복습 코너</b>에 넣어 두었어요."; }
+        else extra=`<br><span style="font-size:12.5px;opacity:.85">(연속 ${state.failCount}/3회 도전 — 3회째에도 안 맞으면 복습 코너로 이동해요)</span>`;
+        state.micFb={cls:"bad",msg:`아쉬워요! 들린 말: <b>${heard||"(인식 없음)"}</b><br>정답: <b>${v.v1}, ${v.v2}, ${v.v3}</b>${extra}`};
+      }
+    }catch{ state.micFb={cls:"bad",msg:"음성인식 서버 연결이 불안정해요. 잠깐 뒤 다시 눌러 주세요."}; }
+    render();
+  };
+  mr.start();
+  recTimer=setTimeout(()=>{if(mr&&mr.state==="recording")try{mr.stop();}catch{}},4200);
+}
 
-  if(state.view==="card"){
-    if(state.idx>=items.length)state.idx=0;
-    const v=items[state.idx], done=isDone(v.id);
-    html += `<div class="big ${mc}" data-vid="${v.id}">
-      <div style="font-size:12.5px;color:var(--quiet)">${v.grp} · ${state.idx+1}/${items.length}</div>
-      <div class="big-forms">${v.v1}<span class="sep">—</span><span class="${hF?"blur":""}">${v.v2}</span><span class="sep">—</span><span class="${hF?"blur":""}">${v.v3}</span></div>
-      <div class="big-ko"><span class="${hK?"blur":""}">${v.k1} · ${v.k2} · ${v.k3}</span></div>
-      <div style="font-size:13px;color:var(--faint);margin-bottom:16px">${v.id==="read"?"리드 · 레드 · 레드 (발음 주의!)":(hF?"듣기를 눌러 확인":v.pron)}</div>
-      <button class="pill ${done?"active":""}" data-done="${v.id}">${done?"✓ 외웠어요":"외움 표시"}</button>
-      <div class="big-nav">
-        <button class="pill" id="pBtn" style="justify-content:center">← 이전</button>
-        <button class="pill primary" data-play="${v.id}" style="justify-content:center">🔊 듣기</button>
-        <button class="pill" id="nBtn" style="justify-content:center">다음 →</button>
+// Nav
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{
+  stop(); state.tab=b.dataset.tab; state.idx=0; state.micFb=null; state.failCount=0; render(); window.scrollTo({top:0,behavior:"instant"});
+});
+
+function pickQuiz(){
+  let pool = state.qGrp==="전체"?VERBS:VERBS.filter(v=>v.grp===state.qGrp);
+  if(state.qOnlyWrong) pool = pool.filter(v=>isQWrong(v.id));
+  if(!pool.length){ state.qCur=null; state.qAns=null; state.qTyped=""; return; }
+  const t = pool[Math.floor(Math.random()*pool.length)];
+  const kinds = ["match_f2k","match_k2f","write_v2","write_v3","write_v1"];
+  const kind = state.qMode==="mix" ? kinds[Math.floor(Math.random()*kinds.length)] : (state.qMode==="match" ? (Math.random()<0.5?"match_f2k":"match_k2f") : state.qMode);
+  const d = VERBS.filter(v=>v.id!==t.id).sort(()=>Math.random()-0.5).slice(0,3);
+  state.qCur = { target:t, kind, opts:[t,...d].sort(()=>Math.random()-0.5) };
+  state.qAns = null; state.qTyped = "";
+}
+function checkTypedAnswer(val, expected){
+  const u = norm(val);
+  if(!u) return false;
+  // allow "was" or "were" or "was/were" for be
+  const allowed = expected.split("/").map(x=>norm(x));
+  return allowed.includes(u);
+}
+
+function render(){
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));
+  const passed = VERBS.filter(v=>isPass(v.id)).length;
+  const revCnt = VERBS.filter(v=>isRev(v.id) && !isPass(v.id)).length;
+  document.getElementById("score").textContent = `AI통과 ${passed}/91${revCnt?` · 복습 ${revCnt}`:""}`;
+
+  if(state.tab==="learn"){
+    const items = state.grp==="전체"?VERBS:VERBS.filter(v=>v.grp===state.grp);
+    const mc = state.mask!=="none"?"masked":"";
+    const hF = state.mask==="forms", hK = state.mask==="meaning";
+    let html = `<div class="strip">${["AAA","ABA","ABB","ABC","전체"].map(g=>`<button class="chip ${state.grp===g?"active":""}" data-g="${g}">${g} ${g==="전체"?VERBS.length:VERBS.filter(v=>v.grp===g).length}</button>`).join("")}</div>`;
+    html += `<div class="bar">
+      <div style="display:flex;gap:6px">
+        <button class="pill ${state.auto?"danger":"primary"}" id="autoBtn">${state.auto?"■ 정지":"▶ 연속 듣기"}</button>
+        <button class="pill ${state.mask!=="none"?"active":""}" id="maskBtn">${state.mask==="none"?"가리기":(state.mask==="meaning"?"뜻 가림":"변화 가림")}</button>
+        <button class="pill" id="modeBtn">${state.mode==="en_ko"?"영어+뜻":"영어만"}</button>
       </div>
-    </div>`;
-  } else {
-    html += `<div class="list ${mc}">`;
+    </div><div class="list ${mc}">`;
     items.forEach(v=>{
-      const done=isDone(v.id);
-      html += `<div class="row ${done?"done":""} ${state.playing===v.id?"playing":""}" data-vid="${v.id}">
+      const p=isPass(v.id), r=isRev(v.id)&&!p, rep=getRep(v.id);
+      html += `<div class="row ${p?"done":""} ${state.playing===v.id?"playing":""}" data-vid="${v.id}">
         <button class="row-tap" data-play="${v.id}">
           <div class="forms">${v.v1}<span class="sep">·</span><span class="${hF?"blur":""}">${v.v2}</span><span class="sep">·</span><span class="${hF?"blur":""}">${v.v3}</span>${v.id==="read"?`<span class="note">리드·레드·레드</span>`:""}</div>
           <div class="ko"><span class="${hK?"blur":""}">${v.k1} · ${v.k2} · ${v.k3}</span></div>
         </button>
-        <button class="chk ${done?"on":""}" data-done="${v.id}">${done?"✓":""}</button>
+        <div class="chk ${p?"on":(r?"rev":"")}" title="AI 3회 따라 읽기 통과 표시">${p?"✓":(r?"!":`${rep}/3`)}</div>
       </div>`;
     });
     html += `</div>`;
+    appEl.innerHTML = html;
+    appEl.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{stop();state.grp=b.dataset.g;render();});
+    document.getElementById("autoBtn").onclick=()=>startAuto(items);
+    document.getElementById("maskBtn").onclick=()=>{const o=["none","meaning","forms"];state.mask=o[(o.indexOf(state.mask)+1)%3];render();};
+    document.getElementById("modeBtn").onclick=()=>{state.mode=state.mode==="en_ko"?"en":"en_ko";render();};
+    appEl.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>{const v=VERBS.find(x=>x.id===b.dataset.play);if(v)playVerb(v);});
+  } else if(state.tab==="speak" || state.tab==="review"){
+    const isRv = state.tab==="review";
+    const items = isRv ? VERBS.filter(v=>isRev(v.id)&&!isPass(v.id)) : (state.grp==="전체"?VERBS:VERBS.filter(v=>v.grp===state.grp));
+    let html = isRv ? "" : `<div class="strip">${["AAA","ABA","ABB","ABC","전체"].map(g=>`<button class="chip ${state.grp===g?"active":""}" data-g="${g}">${g}</button>`).join("")}</div>`;
+    if(!items.length){
+      html += `<div class="big"><div class="big-ko" style="margin:12px 0">복습 코너가 깨끗해요! 🎉</div><p class="sub">퀴즈나 AI 따라읽기에서 3번 틀리면 자동으로 이곳에 모여요.</p></div>`;
+      appEl.innerHTML = html; return;
+    }
+    if(state.idx>=items.length) state.idx=0;
+    const v=items[state.idx], rep=getRep(v.id), pass=isPass(v.id);
+    html += `<div class="big">
+      <div style="font-size:12.5px;color:var(--quiet)">${isRv?"📌 복습 코너 · ":""}${v.grp} · ${state.idx+1}/${items.length}</div>
+      <div class="big-forms">${v.v1} — ${v.v2} — ${v.v3}</div>
+      <div class="big-ko">${v.k1} · ${v.k2} · ${v.k3}</div>
+      <div style="font-size:13px;color:var(--faint);margin-bottom:14px">${v.id==="read"?"리드 · 레드 · 레드 (발음 주의!)":v.pron}</div>
+      <button class="pill primary" id="spHear">🔊 원어민 듣기</button>
+      <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
+      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":(pass?"✓ AI 3/3 통과! 다시 연습":`🎙️ 3단변화 말하기 (${rep}/3)`)}</button>
+      <p class="sub" style="margin-top:8px">AI가 3번 맞다고 들어야 통과돼요. 3번 틀리면 복습 코너로 이동해요!</p>
+      ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
+      <div class="big-nav">
+        <button class="pill" id="spPrev" style="justify-content:center">← 이전</button>
+        <button class="pill" id="spRev" style="justify-content:center">복습에 추가</button>
+        <button class="pill primary" id="spNext" style="justify-content:center">다음 →</button>
+      </div>
+    </div>`;
+    appEl.innerHTML = html;
+    appEl.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{stop();state.grp=b.dataset.g;state.idx=0;state.micFb=null;state.failCount=0;render();});
+    document.getElementById("spHear").onclick=()=>playVerb(v);
+    document.getElementById("micBtn").onclick=()=>runMic(v);
+    document.getElementById("spPrev").onclick=()=>{stop();state.idx=(state.idx-1+items.length)%items.length;state.micFb=null;state.failCount=0;render();};
+    document.getElementById("spRev").onclick=()=>{addRev(v.id);stop();state.idx=(state.idx+1)%items.length;state.micFb=null;state.failCount=0;render();};
+    document.getElementById("spNext").onclick=()=>{stop();state.idx=(state.idx+1)%items.length;state.micFb=null;state.failCount=0;render();};
+  } else {
+    if(!state.qCur) pickQuiz();
+    let html = `<div class="strip">
+      ${[["mix","🎲 랜덤 섞기"],["match","의미 매치"],["write_v2","과거 쓰기"],["write_v3","과거분사 쓰기"],["write_v1","원형 쓰기"]].map(([k,lbl])=>
+        `<button class="chip ${state.qMode===k?"active":""}" data-qmode="${k}">${lbl}</button>`
+      ).join("")}
+    </div>
+    <div class="strip">
+      ${["전체","AAA","ABA","ABB","ABC"].map(g=>`<button class="chip ${state.qGrp===g?"active":""}" data-qg="${g}">${g}</button>`).join("")}
+      <button class="chip ${state.qOnlyWrong?"active":""}" id="qwBtn">오답만</button>
+    </div>`;
+    if(!state.qCur){
+      html += `<div class="big"><div class="big-ko">저장된 오답이 없어요! 🎉</div></div>`;
+    } else {
+      const t=state.qCur.target, k=state.qCur.kind;
+      const isWrite = k.startsWith("write_");
+      const meta = `${t.grp}${state.qTotal?` · ${state.qRight}/${state.qTotal}`:""}`;
+      if(isWrite){
+        const promptTitle = k==="write_v2" ? `${t.v1}  ·  [ ? ]  ·  ${t.v3}` : (k==="write_v3" ? `${t.v1}  ·  ${t.v2}  ·  [ ? ]` : `[ ? ]  ·  ${t.v2}  ·  ${t.v3}`);
+        const askLabel = k==="write_v2" ? `과거형(2번째)을 직접 써 보세요` : (k==="write_v3" ? `과거분사(3번째)를 직접 써 보세요` : `원형(1번째)을 직접 써 보세요`);
+        const expected = k==="write_v2" ? t.v2 : (k==="write_v3" ? t.v3 : t.v1);
+        const inpCls = state.qAns ? (state.qAns==="ok"?"type-input ok":"type-input bad") : "type-input";
+        html += `<div class="big">
+          <div style="font-size:12.5px;color:var(--quiet)">${meta} · ${askLabel}</div>
+          <div class="big-forms" style="font-size:25px">${promptTitle}</div>
+          <div class="big-ko">${t.k1} · ${t.k2} · ${t.k3}</div>
+          <button class="pill" id="qHear">🔊 발음 듣기</button>
+          <input id="typeAns" class="${inpCls}" placeholder="영어 스펠링 입력" autocomplete="off" autocapitalize="none" spellcheck="false" value="${state.qTyped.replace(/"/g,"&quot;")}" ${state.qAns?"readonly":""}>
+          <div style="display:flex;gap:8px;justify-content:center">
+            <button class="pill primary" id="typeSubmit" style="min-width:140px;justify-content:center">${state.qAns?"다음 문제 →":"정답 확인"}</button>
+          </div>
+          ${state.qAns?`<div class="fb ${state.qAns==="ok"?"ok":"bad"}">
+            ${state.qAns==="ok"?`정답이에요! 🎉 <b>${t.v1} · ${t.v2} · ${t.v3}</b>`:`아쉬워요! 정답은 <b>${expected}</b> (${t.v1} · ${t.v2} · ${t.v3})<br>복습 코너에 자동 추가됐어요!`}
+          </div>`:""}
+        </div>`;
+      } else {
+        const isK2F = k==="match_k2f";
+        html += `<div class="big">
+          <div style="font-size:12.5px;color:var(--quiet)">${meta} · 의미 매치</div>
+          <div class="big-forms" style="font-size:24px">${isK2F?`${t.k1} · ${t.k2} · ${t.k3}`:`${t.v1} · ${t.v2} · ${t.v3}`}</div>
+          <button class="pill" id="qHear">🔊 발음 듣기</button>
+          <div class="opts">
+            ${state.qCur.opts.map(o=>{
+              let c="opt"; if(state.qAns){ if(o.id===t.id)c+=" correct"; else if(o.id===state.qAns)c+=" wrong"; }
+              return `<button class="${c}" data-ans="${o.id}" ${state.qAns?"disabled":""}>${isK2F?`${o.v1} · ${o.v2} · ${o.v3}`:`${o.k1} · ${o.k2} · ${o.k3}`}</button>`;
+            }).join("")}
+          </div>
+          ${state.qAns?`<div class="fb ${state.qAns===t.id?"ok":"bad"}">
+            ${state.qAns===t.id?"정답이에요! 🎉":`아쉬워요! <b>${t.v1} · ${t.v2} · ${t.v3}</b> = ${t.k1} · ${t.k2} · ${t.k3} (복습 코너에 자동 추가됐어요!)`}
+          </div><div style="margin-top:12px"><button class="pill primary" id="qNext" style="width:100%;justify-content:center">다음 문제 →</button></div>`:""}
+        </div>`;
+      }
+    }
+    appEl.innerHTML = html;
+    appEl.querySelectorAll("[data-qmode]").forEach(b=>b.onclick=()=>{state.qMode=b.dataset.qmode;pickQuiz();render();});
+    appEl.querySelectorAll("[data-qg]").forEach(b=>b.onclick=()=>{state.qGrp=b.dataset.qg;pickQuiz();render();});
+    document.getElementById("qwBtn").onclick=()=>{state.qOnlyWrong=!state.qOnlyWrong;pickQuiz();render();};
+    const qh=document.getElementById("qHear"); if(qh)qh.onclick=()=>playVerb(state.qCur.target);
+    appEl.querySelectorAll("[data-ans]").forEach(b=>b.onclick=()=>{
+      const pick=b.dataset.ans; state.qAns=pick; const ok=pick===state.qCur.target.id;
+      state.qTotal++; if(ok) state.qRight++;
+      setQWrong(state.qCur.target.id, !ok);
+      if(!ok) addRev(state.qCur.target.id);
+      render();
+    });
+    const ti=document.getElementById("typeAns"), ts=document.getElementById("typeSubmit");
+    const submitType=()=>{
+      if(state.qAns){ pickQuiz(); render(); setTimeout(()=>{const ni=document.getElementById("typeAns");if(ni)ni.focus();},60); return; }
+      const val = ti?ti.value:""; state.qTyped=val;
+      const t=state.qCur.target, k=state.qCur.kind;
+      const exp = k==="write_v2"?t.v2:(k==="write_v3"?t.v3:t.v1);
+      const ok = checkTypedAnswer(val, exp);
+      state.qAns = ok?"ok":"bad";
+      state.qTotal++; if(ok) state.qRight++;
+      setQWrong(t.id, !ok);
+      if(!ok) addRev(t.id);
+      playVerb(t); render();
+    };
+    if(ts) ts.onclick=submitType;
+    if(ti) ti.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); submitType(); } });
+    const qn=document.getElementById("qNext"); if(qn)qn.onclick=()=>{pickQuiz();render();};
   }
-  appEl.innerHTML = html;
-  appEl.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{stop();state.grp=b.dataset.g;state.idx=0;render();});
-  document.getElementById("autoBtn").onclick=()=>startAuto(items);
-  document.getElementById("maskBtn").onclick=()=>{const o=["none","meaning","forms"];state.mask=o[(o.indexOf(state.mask)+1)%3];render();};
-  document.getElementById("modeBtn").onclick=()=>{state.mode=state.mode==="en_ko"?"en":"en_ko";render();};
-  document.getElementById("viewBtn").onclick=()=>{stop();state.view=state.view==="card"?"list":"card";render();};
-  appEl.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>{const v=VERBS.find(x=>x.id===b.dataset.play);if(v)playVerb(v);});
-  appEl.querySelectorAll("[data-done]").forEach(b=>b.onclick=()=>toggleDone(b.dataset.done));
-  const pb=document.getElementById("pBtn"), nb=document.getElementById("nBtn");
-  if(pb)pb.onclick=()=>{stop();state.idx=(state.idx-1+items.length)%items.length;render();};
-  if(nb)nb.onclick=()=>{stop();state.idx=(state.idx+1)%items.length;render();setTimeout(()=>playVerb(items[state.idx]),120);};
 }
 render();
 </script>
