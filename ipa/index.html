@@ -59,7 +59,16 @@ button:active{transform:scale(.97)}
 
 .stage-card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 18px;text-align:center}
 .stage-meta{font-size:12.5px;color:var(--quiet);margin-bottom:8px}
-.sym-hero{font-size:58px;font-weight:800;letter-spacing:-0.04em;line-height:1.05;margin:8px 0 6px}
+.sym-hero{font-family:"Charis SIL","Noto Sans","Helvetica Neue",system-ui,sans-serif;font-size:56px;font-weight:600;letter-spacing:0.06em;line-height:1.15;margin:10px 0 8px}
+.br{font-weight:300;color:var(--faint);display:inline-block}
+.br.l{margin-right:0.20em}
+.br.r{margin-left:0.20em}
+.say-target{
+  display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:16px;
+  background:var(--accent-bg);border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);
+  color:var(--accent);font-size:15px;font-weight:700;margin:8px 0 12px;
+}
+.say-target b{font-size:22px;font-weight:800;letter-spacing:0.01em}
 .ko-hero{font-size:20px;font-weight:700;color:var(--text);margin-bottom:10px}
 .tip-hero{font-size:14px;color:var(--quiet);line-height:1.55;max-width:460px;margin:0 auto 16px}
 .words-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
@@ -68,6 +77,7 @@ button:active{transform:scale(.97)}
   font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
 }
 .pill-btn.primary{background:var(--key);color:var(--on-key)}
+.pill-btn.soft{background:var(--accent-bg);color:var(--accent)}
 .pill-btn.accent{background:var(--accent);color:#FFFFFF}
 .pill-btn.ok{background:var(--ok-bg);color:var(--ok)}
 .pill-btn.bad{background:var(--bad-bg);color:var(--bad)}
@@ -96,7 +106,7 @@ button:active{transform:scale(.97)}
   min-height:82px;padding:12px 8px;border-radius:18px;background:var(--fill);
   border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
 }
-.choice-sym{font-size:28px;font-weight:800}
+.choice-sym{font-family:"Charis SIL","Noto Sans","Helvetica Neue",system-ui,sans-serif;font-size:27px;font-weight:600;letter-spacing:0.04em}
 .choice-sub{font-size:12px;color:var(--quiet);font-weight:600}
 .choice-btn.correct{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
 .choice-btn.correct .choice-sub{color:var(--ok)}
@@ -104,13 +114,13 @@ button:active{transform:scale(.97)}
 .choice-btn.wrong .choice-sub{color:var(--bad)}
 
 .slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}
-.slot{min-width:60px;height:56px;padding:0 12px;border-radius:15px;border:2px dashed var(--line);background:var(--ground);font-size:22px;font-weight:800;color:var(--faint);display:inline-flex;align-items:center;justify-content:center}
+.slot{min-width:60px;height:56px;padding:0 12px;border-radius:15px;border:2px dashed var(--line);background:var(--ground);font-family:"Charis SIL","Noto Sans",system-ui,sans-serif;font-size:21px;font-weight:600;letter-spacing:0.04em;color:var(--faint);display:inline-flex;align-items:center;justify-content:center}
 .slot.filled{border-style:solid;border-color:var(--key);background:var(--card);color:var(--text)}
 .slot.hinted{border-style:dashed;border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
 .slot.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
 .slot.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
 .bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 16px}
-.blk{min-width:58px;height:50px;padding:0 13px;border-radius:14px;background:var(--fill);font-size:20px;font-weight:800}
+.blk{min-width:60px;height:50px;padding:0 14px;border-radius:14px;background:var(--fill);font-family:"Charis SIL","Noto Sans",system-ui,sans-serif;font-size:20px;font-weight:600;letter-spacing:0.04em}
 
 .nav-row{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
 .nav-row button{flex:1;justify-content:center}
@@ -137,7 +147,7 @@ button:active{transform:scale(.97)}
 }
 .cell.pass{border-color:var(--ok);background:color-mix(in srgb,var(--ok-bg) 45%,var(--card))}
 .cell.rev{border-color:var(--bad);background:color-mix(in srgb,var(--bad-bg) 45%,var(--card))}
-.cell-sym{font-size:20px;font-weight:800;line-height:1.1}
+.cell-sym{font-family:"Charis SIL","Noto Sans","Helvetica Neue",system-ui,sans-serif;font-size:20px;font-weight:600;letter-spacing:0.04em;line-height:1.2}
 .cell-ko{font-size:10.5px;color:var(--quiet);line-height:1.2}
 .cell-w{font-size:10px;color:var(--faint);font-weight:600}
 </style>
@@ -171,6 +181,17 @@ const LESSONS = [
 
 const appEl = document.getElementById("app");
 const homeBtn = document.getElementById("homeBtn");
+
+// Format IPA symbol with airy, lighter brackets so [i] never looks crushed!
+function fmtSym(s){
+  const m = String(s||"").match(/^\[(.*)\]$/);
+  if(!m) return s;
+  return `<span class="br l">[</span>${m[1]}<span class="br r">]</span>`;
+}
+function targetWordForRep(item, rep){
+  const ws = item.words;
+  return ws[rep % ws.length]; // [word, ko]
+}
 
 // Persistence
 function getRep(id){ return Number(localStorage.getItem("ipa_l_rep_"+id)||0); }
@@ -240,7 +261,8 @@ async function runMic(item){
   const mime = pickMime();
   try{ mr = mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream); } catch{ mr=new MediaRecorder(stream); }
   const chunks=[]; mr.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};
-  state.recording=true; state.micFb={cls:"wait",msg:`<b>${item.words.map(w=>w[0]).join(" / ")}</b> 중 하나를 또렷하게 말하세요!`}; render();
+  const tw = targetWordForRep(item, getRep(item.id));
+  state.recording=true; state.micFb={cls:"wait",msg:`<b>${tw[0]}</b> (${tw[1]}) 라고 또렷하게 말하세요!`}; render();
   mr.onstop = async ()=>{
     const type=mr.mimeType||mime||"audio/mp4";
     const ext=type.includes("webm")?"webm":(type.includes("ogg")?"ogg":"m4a");
@@ -255,12 +277,13 @@ async function runMic(item){
       const data=await res.json();
       const heardRaw=(data&&data.text)||"";
       const tokens=norm(heardRaw).split(" ").filter(Boolean);
-      const targets=item.words.map(w=>norm(w[0]));
-      const ok=targets.some(t=>tokens.some(tk=>tk===t||(t.length>=5&&lev(tk,t)<=1)));
+      const tNorm=norm(tw[0]);
+      const ok=tokens.some(tk=>tk===tNorm||(tNorm.length>=5&&lev(tk,tNorm)<=1));
       if(ok){
         const nr=Math.min(3, getRep(item.id)+1);
-        setRep(item.id, nr);
-        state.micFb={cls:"ok",msg: nr>=3 ? `정확해요! 🎉 들린 말: <b>${heardRaw}</b> — <b>AI 3/3 통과!</b>` : `좋아요! 들린 말: <b>${heardRaw}</b> (${nr}/3 성공)`};
+        setRep(item.id, nr); state.failCount=0;
+        const nextTw = targetWordForRep(item, nr);
+        state.micFb={cls:"ok",msg: nr>=3 ? `정확해요! 🎉 들린 말: <b>${heardRaw}</b> — <b>AI 3/3 통과!</b>` : `좋아요! 들린 말: <b>${heardRaw}</b> (${nr}/3 성공) → 다음은 <b>'${nextTw[0]}'</b>!`};
       } else {
         state.failCount=(state.failCount||0)+1;
         let extra="";
@@ -388,7 +411,7 @@ function renderChart(){
     list.forEach(x=>{
       const p=isPassed(x.id), r=isRev(x.id)&&!p;
       html += `<button class="cell ${p?"pass":(r?"rev":"")}" data-cw="${x.words[0][0]}">
-        <span class="cell-sym">${x.sym}</span>
+        <span class="cell-sym">${fmtSym(x.sym)}</span>
         <span class="cell-ko">${x.ko}</span>
         <span class="cell-w">${x.words[0][0]}</span>
       </button>`;
@@ -415,12 +438,13 @@ function renderReviewCorner(){
   const rep = getRep(item.id);
   appEl.innerHTML = `<div class="stage-card">
     <div class="stage-meta">📌 복습 코너 · ${item.cat} (${(state.idx%list.length)+1}/${list.length})</div>
-    <div class="sym-hero">${item.sym}</div>
+    <div class="sym-hero">${fmtSym(item.sym)}</div>
     <div class="ko-hero">${item.ko}</div>
     <div class="tip-hero">${item.coach}</div>
-    <div class="words-row">${item.words.map(([w,ko])=>`<button class="pill-btn" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}</div>
+    <div class="say-target">지금 말할 단어: <b>${targetWordForRep(item, rep)[0]}</b> (${targetWordForRep(item, rep)[1]})</div>
+    <div class="words-row"><button class="pill-btn soft" data-w="${targetWordForRep(item, rep)[0]}">🔊 '${targetWordForRep(item, rep)[0]}' 듣기</button></div>
     <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
-    <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":`🎙️ 말해서 AI 통과 (${rep}/3)`}</button>
+    <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":`🎙️ '${targetWordForRep(item, rep)[0]}' 말하기 (${rep}/3)`}</button>
     <p class="sub" style="margin-top:10px">AI가 3번 맞다고 들어 주면 복습 코너에서 자동으로 졸업해요!</p>
     ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
     <div class="nav-row">
@@ -489,7 +513,7 @@ function renderLesson(){
           }).join("")}
         </div>
         ${state.bHint>=1?`<div class="fb warn"><b>힌트:</b> '${d.ko}' — ${d.hint}${state.bHint>=2?`<br><b>2단계:</b> ${revIdx+1}번째 블록은 <b>${d.tokens[revIdx]}</b> (철자: <b>${d.w}</b>)`:""}</div>`:""}
-        <div class="bank">${state.bBank.map(s=>`<button class="blk" data-blk="${s}">${s}</button>`).join("")}</div>
+        <div class="bank">${state.bBank.map(s=>`<button class="blk" data-blk="${s}">${fmtSym(s)}</button>`).join("")}</div>
         <div class="nav-row">
           <button class="pill-btn" id="bUndo">← 지우기</button>
           <button class="pill-btn primary" id="bCheck">${state.bChecked==="ok"?"다음 단어 →":"정답 확인"}</button>
@@ -546,12 +570,13 @@ function renderLesson(){
     const rep = getRep(item.id);
     html += `<div class="stage-card">
       <div class="stage-meta">이전 레슨 복습 · ${item.cat} (${(state.idx%state.revList.length)+1}/${state.revList.length})</div>
-      <div class="sym-hero">${item.sym}</div>
+      <div class="sym-hero">${fmtSym(item.sym)}</div>
       <div class="ko-hero">${item.ko}</div>
       <div class="tip-hero">${item.coach}</div>
-      <div class="words-row">${item.words.map(([w,ko])=>`<button class="pill-btn" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}</div>
+      <div class="say-target">지금 말할 단어: <b>${targetWordForRep(item, rep)[0]}</b> (${targetWordForRep(item, rep)[1]})</div>
+      <div class="words-row"><button class="pill-btn soft" data-w="${targetWordForRep(item, rep)[0]}">🔊 '${targetWordForRep(item, rep)[0]}' 듣기</button></div>
       <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
-      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":`🎙️ 말해서 복습 통과 (${rep}/3)`}</button>
+      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중…":`🎙️ '${targetWordForRep(item, rep)[0]}' 말하기 (${rep}/3)`}</button>
       ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
       <div class="nav-row">
         <button class="pill-btn" id="nextRevBtn">다음 복습 →</button>
@@ -562,11 +587,11 @@ function renderLesson(){
     const item = items[state.idx % items.length];
     html += `<div class="stage-card">
       <div class="stage-meta">${l.num} · ${l.title} · 배우기 (${(state.idx%items.length)+1}/${items.length})</div>
-      <div class="sym-hero">${item.sym}</div>
+      <div class="sym-hero">${fmtSym(item.sym)}</div>
       <div class="ko-hero">${item.ko}</div>
       <div class="tip-hero">${item.tip}</div>
       <div class="words-row">
-        ${item.words.map(([w,ko])=>`<button class="pill-btn primary" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}
+        ${item.words.map(([w,ko])=>`<button class="pill-btn soft" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}
         <button class="pill-btn" data-wslow="${item.words[0][0]}">0.7× 천천히</button>
       </div>
       <div class="nav-row">
@@ -592,7 +617,7 @@ function renderLesson(){
           let cls="choice-btn";
           if(state.quizAns){ if(o.id===q.target.id)cls+=" correct"; else if(o.id===state.quizAns)cls+=" wrong"; }
           return `<button class="${cls}" data-qpick="${o.id}" ${state.quizAns?"disabled":""}>
-            <span class="choice-sym">${o.sym}</span>
+            <span class="choice-sym">${fmtSym(o.sym)}</span>
             <span class="choice-sub">${o.ko}</span>
           </button>`;
         }).join("")}
@@ -609,15 +634,17 @@ function renderLesson(){
     const item = items[state.idx % items.length];
     const rep = getRep(item.id);
     const pass = isPassed(item.id);
+    const tw = targetWordForRep(item, rep);
     html += `<div class="stage-card">
       <div class="stage-meta">${l.num} AI 발음 통과 · (${(state.idx%items.length)+1}/${items.length})</div>
-      <div class="sym-hero">${item.sym}</div>
+      <div class="sym-hero">${fmtSym(item.sym)}</div>
       <div class="ko-hero">${item.ko}${pass?" · 통과!":""}</div>
+      <div class="say-target">지금 말할 단어: <b>${tw[0]}</b> (${tw[1]})</div>
       <div class="words-row">
-        ${item.words.map(([w,ko])=>`<button class="pill-btn" data-w="${w}">🔊 ${w} (${ko})</button>`).join("")}
+        <button class="pill-btn soft" data-w="${tw[0]}">🔊 '${tw[0]}' 듣고 따라 말하기</button>
       </div>
       <div class="dots">${[1,2,3].map(n=>`<span class="dot ${rep>=n?"on":""}">${n}</span>`).join("")}</div>
-      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중… (탭 종료)":(pass?"✓ AI 3/3 통과! 다시 연습":`🎙️ 말해서 AI 판정 (${rep}/3)`)}</button>
+      <button class="mic-btn ${state.recording?"recording":""}" id="micBtn">${state.recording?"■ 듣는 중… (탭 종료)":(pass?"✓ AI 3/3 통과! 다시 연습":`🎙️ '${tw[0]}' 말하기 (${rep}/3)`)}</button>
       <p class="sub" style="margin-top:10px">AI가 3번 맞다고 들어 줘야 통과돼요. 못 넘으면 다음 레슨에서 복습하고 가요!</p>
       ${state.micFb?`<div class="fb ${state.micFb.cls}">${state.micFb.msg}</div>`:""}
       <div class="nav-row">
