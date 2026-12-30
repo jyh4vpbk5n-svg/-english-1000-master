@@ -240,11 +240,33 @@ function stopAudio(){
   tok++; if(stopT){clearInterval(stopT);stopT=null;}
   Object.values(audios).forEach(a=>{try{a.pause();}catch{}});
 }
-function play(sp, key, rate=1.0, cb=null){
-  const seg = SPRITES[sp] && SPRITES[sp][key]; if(!seg){ if(cb)cb(); return; }
-  const [st,en] = seg; const my = ++tok;
+let actx=null, activeSrc=null;
+const bufs={}, bufProms={};
+function getACtx(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return null;
+  if(!actx) actx = new AC();
+  if(actx.state==="suspended"){ try{ actx.resume(); }catch{} }
+  return actx;
+}
+function loadBuf(sp){
+  if(bufs[sp]) return Promise.resolve(bufs[sp]);
+  if(bufProms[sp]) return bufProms[sp];
+  const ctx = getACtx();
+  if(!ctx) return Promise.resolve(null);
+  bufProms[sp] = fetch(FILES[sp]).then(r=>r.arrayBuffer()).then(ab=>new Promise((res,rej)=>{
+    ctx.decodeAudioData(ab, res, rej);
+  })).then(buf=>{ bufs[sp]=buf; return buf; }).catch(()=>{ delete bufProms[sp]; return null; });
+  return bufProms[sp];
+}
+function stopAll(){
   if(stopT){clearInterval(stopT);stopT=null;}
+  if(activeSrc){try{activeSrc.stop();activeSrc.disconnect();}catch{} activeSrc=null;}
   Object.values(audios).forEach(a=>{try{a.pause();}catch{}});
+}
+function playFallback(sp, key, rate=1.0, cb=null, my=tok){
+  const seg = SPRITES[sp] && SPRITES[sp][key]; if(!seg){ if(cb)cb(); return; }
+  const [st,en] = seg;
   if(!audios[sp]){ const a=new Audio(); a.preload="auto"; a.src=FILES[sp]; audios[sp]=a; }
   const a = audios[sp]; a.playbackRate = rate;
   const go=()=>{
@@ -252,10 +274,38 @@ function play(sp, key, rate=1.0, cb=null){
     const p=a.play(); if(p&&p.catch)p.catch(()=>{});
     stopT=setInterval(()=>{
       if(my!==tok){clearInterval(stopT);stopT=null;return;}
-      if(a.currentTime>=en-0.015||a.ended){clearInterval(stopT);stopT=null;try{a.pause();}catch{}if(cb)cb();}
-    },35);
+      if(a.currentTime>=en-0.05||a.ended){clearInterval(stopT);stopT=null;try{a.pause();}catch{}if(cb)cb();}
+    },16);
   };
   if(a.readyState>=1)go(); else{a.addEventListener("loadedmetadata",go,{once:true});try{a.load();}catch{}}
+}
+function play(sp, key, rate=1.0, cb=null){
+  const seg = SPRITES[sp] && SPRITES[sp][key]; if(!seg){ if(cb)cb(); return; }
+  const [st,en] = seg;
+  const dur = Math.max(0.05, (en - st) - 0.04);
+  const my = ++tok;
+  stopAll();
+  const ctx = getACtx();
+  if(!ctx){ playFallback(sp, key, rate, cb, my); return; }
+  loadBuf(sp).then(buf=>{
+    if(my!==tok) return;
+    if(!buf){ playFallback(sp, key, rate, cb, my); return; }
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.playbackRate.value = rate;
+    const g = ctx.createGain();
+    const now = ctx.currentTime;
+    const playDur = dur / rate;
+    g.gain.setValueAtTime(1, now);
+    if(playDur > 0.03){
+      g.gain.setValueAtTime(1, now + playDur - 0.02);
+      g.gain.linearRampToValueAtTime(0, now + playDur);
+    }
+    s.connect(g); g.connect(ctx.destination);
+    activeSrc = s;
+    s.onended = ()=>{ if(activeSrc===s) activeSrc=null; if(my===tok && cb) cb(); };
+    s.start(0, st, dur);
+  });
 }
 
 // Mic
