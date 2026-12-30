@@ -412,6 +412,13 @@
   .tip b{color:var(--purple)}
   .sbtn{border:2px solid #EFE5FF;background:#FBF7FF;color:#7B6BD6;border-radius:999px;padding:8px 13px;font-weight:800}
   .sbtn:active{transform:scale(.96)}
+  /* 듣기 3버튼 줄: 🔊 듣기 · 🐢 천천히 · 🔁 반복 */
+  .listen.lrow{align-items:center;gap:6px;margin-top:8px}
+  .ltag{flex:0 0 auto;min-width:36px;text-align:center;font-size:11px;font-weight:800;
+    color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:4px 7px;line-height:1.3}
+  .listen.lrow .sbtn{flex:1 1 0;min-width:0;padding:9px 4px;font-size:12.5px;white-space:nowrap;text-align:center}
+  .sbtn.repbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .sbtn.slowbtn.on{background:var(--green);border-color:var(--green);color:#fff}
   .mstep{border:2px solid var(--line);border-radius:20px;background:linear-gradient(180deg,#fff,#FFFCF8)}
   .mstep.done{border-color:#BFF2E2;background:linear-gradient(180deg,#F2FFFA,#E8FFF7)}
   .mhead .n{border:2px solid var(--line);background:#FFF8F0}
@@ -705,6 +712,42 @@
   .recDate span{display:block;font-size:10px;color:var(--muted);font-weight:700;margin-top:1px}
   .recDate.on{background:var(--accent);border-color:var(--accent)}
   .recDate.on b,.recDate.on span{color:#fff}
+  .recDate.empty span{color:#B7B1C4}
+  .recDate.on.empty span{color:#fff}
+  .recDate.empty b{color:var(--muted)}
+  .recDate.on.empty b{color:#fff}
+  .recWindow{margin-top:8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .recWindow .recDate{scroll-snap-align:start}
+  .recWeekCap{margin-top:10px;font-size:11.5px;font-weight:700;color:var(--muted)}
+  .recOlder{margin-top:10px}
+  .recOlder .recDates{margin-top:5px}
+  /* 날짜별 전체 듣기 바 */
+  .recPlay{margin:10px 0 4px;padding:11px 11px 10px;border:1.5px solid var(--line);border-radius:16px;
+    background:linear-gradient(180deg,#FFFDF8,#FBF8FF)}
+  .recPlayRow{display:flex;gap:6px;align-items:stretch}
+  .recPlayRow .recMain{flex:1 1 auto;min-width:0;padding:10px 8px;font-size:13px;border-radius:12px}
+  .recPlayRow .recTog{flex:1 1 auto;min-width:0;padding:9px 6px;font-size:12px;white-space:nowrap}
+  .recPlayRow .recTog.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .recPlayRow #recPlaySlow.on{background:var(--green);border-color:var(--green)}
+  .recPlayRow .recMain.playing{background:linear-gradient(135deg,#FF8A8A,#FF6B8B)!important;box-shadow:0 4px 0 #E05578,0 10px 18px rgba(255,120,150,.22)!important}
+  .seg3{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .seg3 button{border:1.5px solid var(--line);background:var(--card);border-radius:11px;padding:8px 6px;
+    font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;font-family:inherit}
+  .seg3 button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .recPlay .seg3{margin-top:7px}
+  .recProg{height:5px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:8px}
+  .recProg>i{display:block;height:100%;width:0;background:var(--green);transition:width .2s;border-radius:999px}
+  .recProg.off{display:none}
+  .recPlayNow{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45;word-break:keep-all}
+  .recPlayNow:empty{display:none}
+  .recPlayNow .recNowN{font-family:'JetBrains Mono',monospace;font-weight:800;color:var(--accent)}
+  .recPlayNow b{color:var(--ink);font-weight:900}
+  .recPlayNow .recNowK{font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 7px;margin-left:3px;white-space:nowrap}
+  .recPlayNow.done .recNowDone{color:var(--green);font-weight:800}
+  .recRow{transition:background .2s}
+  .recRow.playing{margin:0 -9px;padding:12px 9px;border-radius:14px;border-top-color:transparent;
+    background:linear-gradient(90deg,#EDF1FF,#FFF7FB)}
+  .recRow.playing .recWord{color:var(--accent)}
   .seg2{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:6px}
   .seg2 button{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:11px 6px;
     font-size:12.5px;font-weight:800;color:var(--muted);cursor:pointer;font-family:inherit}
@@ -714,6 +757,7 @@
   .recTop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .recWord{font-size:17px;font-weight:900;letter-spacing:-.02em}
   .recSnd{margin-left:auto;font-size:11px;padding:6px 9px;white-space:nowrap}
+  .recSlow{margin-left:0;font-size:11px;padding:6px 9px;white-space:nowrap}
   .recIpa{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);margin-top:2px;font-weight:700}
   .recMean{font-size:13.5px;font-weight:800;margin-top:3px;line-height:1.4}
   .recSent{font-size:12.5px;color:var(--ink);opacity:.86;margin-top:3px;line-height:1.45;word-break:keep-all}
@@ -840,16 +884,16 @@
   </div>
 </div>
 
-<script src="data.js?v=20261229a"></script>
-<script src="ipa.js?v=20261208c"></script>
-<script src="speech.js?v=20261208e"></script>
-<script src="conv.js?v=20261206c"></script>
-<script src="dict.js?v=20261206c"></script>
-<script src="grammar.js?v=20261206c"></script>
-<script src="reading.js?v=20261206c"></script>
-<script src="audio_sprites.js?v=20261229a"></script>
-<script src="usage-stats.js?v=20261218b"></script>
-<script src="study-logger.js?v=20261230a"></script>
+<script src="data.js?v=20261230b"></script>
+<script src="ipa.js?v=20261230b"></script>
+<script src="speech.js?v=20261230b"></script>
+<script src="conv.js?v=20261230b"></script>
+<script src="dict.js?v=20261230b"></script>
+<script src="grammar.js?v=20261230b"></script>
+<script src="reading.js?v=20261230b"></script>
+<script src="audio_sprites.js?v=20261230b"></script>
+<script src="usage-stats.js?v=20261230b"></script>
+<script src="study-logger.js?v=20261230b"></script>
 <script>
 /* ================= 기본 ================= */
 const V = window.VOCAB_DATA, G = window.GRAMMAR_DATA, RD = window.READING_DATA, SP = window.AUDIO_SPRITES;
@@ -898,19 +942,27 @@ const state = {
 let muted = () => !state.sound;
 const players = {};
 let playToken = 0;
-function stopAllAudio(){
+function stopAllAudioOnly(){
   playToken++;
   Object.values(players).forEach(a => {
     try{ clearTimeout(a._stop); cancelAnimationFrame(a._raf); a.ontimeupdate = null; a.pause(); }catch(e){}
   });
 }
+/* 소리 정지 버튼·마이크 시작 등: 반복·연속 재생 엔진도 함께 멈춘다 */
+function stopAllAudio(){
+  cancelPlayJob({silent:true});
+  stopAllAudioOnly();
+  refreshPlayUI();
+}
 function playKey(key, rate=1, onDone){
+  /* 다른 소리를 누르면 켜져 있던 반복·연속 재생은 깔끔하게 멈춘다 (엔진이 부르는 재생은 예외) */
+  if (!jobCalling) cancelPlayJob();
   if (muted()) { if(onDone) onDone(); return; }
   const m = SP[key]; if(!m){ if(onDone) onDone(); return; }
   const [file, start, dur] = m;
   let a = players[file];
   if(!a){ a = new Audio("audio/"+file); a.preload="auto"; players[file]=a; }
-  stopAllAudio();
+  stopAllAudioOnly();
   const my = playToken;
   const seekStart = Math.max(0, start - 0.30);   /* 앞 무음을 넉넉히: 아이폰 오디오 깨우느라 첫소리가 먹히지 않게 */
   const endAt = start + dur + 0.25;
@@ -1069,7 +1121,8 @@ function playSfx(name){
   try{ done = SFX_PLAY[name] ? (SFX_PLAY[name]() !== false) : false; }catch(e){ done = false; }
   if (!done){
     const fb = SFX_FALLBACK[name];
-    if (fb){ try{ playKey(fb); }catch(e){} }
+    /* 효과음 대체 재생이 켜져 있던 반복·연속 재생을 끊지 않게 엔진 호출로 표시 */
+    if (fb){ try{ jobCalling = true; try{ playKey(fb); } finally { jobCalling = false; } }catch(e){} }
   }
 }
 function sfx(ok){ playSfx(ok ? "ok" : "no"); }
@@ -1080,7 +1133,7 @@ function readChime(n){
 /* ---- 새 단어 자동 읽기 (단어 → 1초 쉼 → 예문) ---- */
 const AUTO_GAP_MS = 1000;   /* 단어 발음이 끝나고 예문이 나오기까지의 쉼 */
 let autoSeq = 0, autoTimer = null;
-function cancelAuto(){ autoSeq++; clearTimeout(autoTimer); }
+function cancelAuto(){ autoSeq++; clearTimeout(autoTimer); clearTimeout(window._autoT); }
 function autoReadWord(it){
   if (!it || muted()) return;
   autoSeq++;
@@ -1098,6 +1151,132 @@ function readAgain(key, rate){ cancelAuto(); playKey(key, rate || 1); }
 /* 🐢 천천히 듣기: 1장(따라말하기)·3장(문장 조립)이 같은 느린 속도로 재생한다 */
 const SLOW_RATE = 0.75;
 function playSlow(key, rate){ cancelAuto(); playKey(key, rate || SLOW_RATE); }
+
+/* ============ 🔁 반복 재생·연속 재생 엔진 ============
+   - kind:"loop"  카드의 표현/단어 또는 예문 하나를 계속 반복 (🔁 반복 버튼)
+   - kind:"list"  날짜별 기록의 학습 목록을 처음부터 끝까지 연속 재생 (▶️ 전체 듣기)
+   둘 다 한 번에 하나만 돌고, 다른 소리 버튼·화면 이동·다음 문제을 만나면 깔끔하게 멈춘다. */
+const REPEAT_GAP_MS = 1500;          /* 한 번 읽은 뒤 따라 말할 수 있는 쉼 */
+const lastRate = {};                 /* 키별 마지막 재생 속도 — 🔁 반복은 그 속도로 시작한다 */
+let playJob = null;
+let playJobTimer = null;
+let playJobSeq = 0;
+let jobCalling = false;              /* 엔진이 부르는 playKey는 반복을 끊지 않는다 */
+
+function isLoopingKey(key){ return !!(playJob && playJob.kind === "loop" && playJob.key === key); }
+function repeatIsSlow(key){ return isLoopingKey(key) && playJob.rate < 1; }
+
+function cancelPlayJob(opts){
+  if (playJob){
+    clearTimeout(playJobTimer); playJobTimer = null;
+    if (playJob.watch) clearTimeout(playJob.watch);
+    /* 날짜별 전체 듣기가 다른 소리 버튼·화면 이동으로 끊기면 현재 항목 하이라이트도 지운다 */
+    if (playJob.kind === "list"){ try{ recHighlight(null, -1); }catch(e){} }
+  }
+  playJob = null;
+  playJobSeq++;
+  if (!(opts && opts.silent)) refreshPlayUI();
+}
+/* 화면을 옮기기 전에 반복·연속 재생과 오디오를 모두 멈춘다 */
+function stopPlayback(){
+  cancelPlayJob({silent:true});
+  stopAllAudioOnly();
+  refreshPlayUI();
+}
+function refreshPlayUI(){
+  try{ refreshRepeatButtons(); }catch(e){}
+  try{ refreshRecBar(); }catch(e){}
+}
+function refreshRepeatButtons(){
+  const view = document.getElementById("view");
+  if (!view) return;
+  view.querySelectorAll("[data-repkey]").forEach(function(b){
+    const key = b.getAttribute("data-repkey");
+    const on = isLoopingKey(key);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = on ? "⏹ 반복 중" : "🔁 반복";
+  });
+  view.querySelectorAll("[data-slowkey]").forEach(function(b){
+    b.classList.toggle("on", repeatIsSlow(b.getAttribute("data-slowkey")));
+  });
+}
+function startKeyRepeat(key, rate){
+  if (!key) return;
+  cancelAuto();
+  if (muted()){ toast("소리가 꺼져 있어요. ⚙ 설정에서 소리를 켜 주세요"); return; }
+  cancelPlayJob({silent:true});
+  stopAllAudioOnly();
+  const job = { kind: "loop", key: key, rate: rate || 1, watch: null };
+  playJob = job;
+  loopRun(job);
+  refreshPlayUI();
+}
+function loopRun(job){
+  if (playJob !== job) return;
+  if (muted()){ stopPlayback(); return; }
+  clearTimeout(playJobTimer); playJobTimer = null;
+  if (job.watch){ clearTimeout(job.watch); job.watch = null; }
+  let done = false;
+  const next = function(){
+    if (done || playJob !== job) return;
+    done = true;
+    if (job.watch){ clearTimeout(job.watch); job.watch = null; }
+    playJobTimer = setTimeout(function(){
+      if (playJob === job) loopRun(job);
+    }, REPEAT_GAP_MS);
+  };
+  jobCalling = true;
+  try { playKey(job.key, job.rate, next); } catch(e){ jobCalling = false; next(); return; }
+  jobCalling = false;
+  if (done) return;
+  const dur = (SP && SP[job.key]) ? SP[job.key][2] : 1.2;
+  /* 재생이 실패해 onDone이 오지 않아도 다음 차례로 넘어가게 하는 안전장치 */
+  job.watch = setTimeout(function(){
+    if (playJob !== job || done) return;
+    done = true;
+    try{ stopAllAudioOnly(); }catch(e){}
+    playJobTimer = setTimeout(function(){ if (playJob === job) loopRun(job); }, REPEAT_GAP_MS);
+  }, Math.max(2500, ((dur || 1.2) / (job.rate || 1)) * 1000 + 3500));
+}
+function stopRepeat(){
+  cancelAuto();
+  cancelPlayJob({silent:true});
+  stopAllAudioOnly();
+  refreshPlayUI();
+}
+function toggleRepeat(key){
+  if (isLoopingKey(key)){ stopRepeat(); return; }
+  startKeyRepeat(key, lastRate[key] || 1);
+}
+/* 🔊 듣기: 같은 대상이 반복 중이면 그 속도로 이어서 반복, 아니면 한 번 재생(다른 반복은 멈춤) */
+function listenOrLoop(key){
+  cancelAuto();
+  lastRate[key] = 1;
+  if (isLoopingKey(key)){ startKeyRepeat(key, 1); return; }
+  playKey(key, 1);
+}
+/* 🐢 천천히: 같은 대상이 반복 중이면 천천히로 이어서 반복, 아니면 천천히 한 번 재생 */
+function slowOrLoop(key){
+  cancelAuto();
+  lastRate[key] = SLOW_RATE;
+  if (isLoopingKey(key)){ startKeyRepeat(key, SLOW_RATE); return; }
+  playKey(key, SLOW_RATE);
+}
+function listenBtnHtml(key, label){
+  return `<button class="sbtn" onclick="listenOrLoop('${key}')">🔊 ${label}</button>`;
+}
+function slowBtnHtml(key){
+  return `<button class="sbtn slowbtn${repeatIsSlow(key) ? " on" : ""}" data-slowkey="${key}" onclick="slowOrLoop('${key}')">🐢 천천히</button>`;
+}
+function repeatBtnHtml(key){
+  const on = isLoopingKey(key);
+  return `<button class="sbtn repbtn${on ? " on" : ""}" data-repkey="${key}" aria-pressed="${on ? "true" : "false"}" onclick="toggleRepeat('${key}')">${on ? "⏹ 반복 중" : "🔁 반복"}</button>`;
+}
+/* 카드의 듣기 줄: [단어/표현] 🔊 듣기 · 🐢 천천히 · 🔁 반복 */
+function listenRowHtml(tag, key, label){
+  return `<div class="listen lrow"><span class="ltag">${tag}</span>${listenBtnHtml(key, label)}${slowBtnHtml(key)}${repeatBtnHtml(key)}</div>`;
+}
 
 /* ================= 저장 ================= */
 function masteredIds(lvl){
@@ -1370,38 +1549,262 @@ function recSummary(){
   const s = Object.keys(v.s).length, w = Object.keys(v.w).length;
   return (s || w) ? ("오늘 " + s + "단어 학습 · 오답 " + w + "개 · 날짜별로 보기") : "공부한 단어와 오답을 날짜별로 모아 봐요";
 }
+/* 최근 30일(오늘 ~ 29일 전)은 날짜 칩을 항상 보여 주고, 그보다 오래된 기록도 localStorage에서
+   지우지 않고 "그 이전 기록" 칩으로 이어서 보여 준다. sb2_log_YYYY-MM-DD 를 지우는 코드는
+   없으므로 기록은 최소 30일(REC_KEEP_DAYS) 이상, 실제로는 계속 보관된다. */
+const REC_WINDOW_DAYS = 30;        /* 오늘 포함 30일(한 달) 날짜 선택 범위 */
+const REC_OLD_CHIP_LIMIT = 40;
+const REC_KEEP_DAYS = 30;          /* 저장은 잘라 내지 않는다 — 최소 한 달 이상 유지 */
+const REC_MID_GAP_MS = 700;          /* 단어 → 예문 사이 */
+const REC_ITEM_GAP_MS = 1200;        /* 한 항목을 다 읽고 다음 항목까지 */
+function recWindowDates(){
+  const out = [];
+  for (let k = 0; k < REC_WINDOW_DAYS; k++) out.push(addDays(-k));
+  return out;
+}
+function recOlderDates(win){
+  const seen = {};
+  (win || []).forEach(function(d){ seen[d] = 1; });
+  const t = today();
+  return logDates().filter(function(d){ return d <= t && !seen[d]; }).slice(0, REC_OLD_CHIP_LIMIT);
+}
 function recDatesAll(){
-  const a = logDates(), t = today();
-  if (a.indexOf(t) < 0) a.unshift(t);
-  return a;
+  const win = recWindowDates();
+  return win.concat(recOlderDates(win));
 }
 function recDayLabel(d){
   if (d === today()) return "오늘";
   if (d === addDays(-1)) return "어제";
-  return d.slice(5).replace("-", ".");
+  /* 해를 넘기는 30일 범위(12월 → 1월)에서는 앞에 연도 두 자리를 붙인다 */
+  return d.slice(0, 4) === today().slice(0, 4) ? d.slice(5).replace("-", ".") : d.slice(2).replace(/-/g, ".");
 }
-/* 날짜별 학습·오답 리스트 */
-function renderRecords(){
-  const dates = recDatesAll();
-  const d = dates.indexOf(state.recDate) >= 0 ? state.recDate : dates[0];
-  state.recDate = d;
+function recTabKey(){ return state.recTab === "w" ? "w" : "s"; }
+function recItemsFor(d, wrong){
   const log = dayLog(d);
-  const wrong = state.recTab === "w";
   const src = wrong ? log.w : log.s;
   let items = Object.keys(src).map(function(id){
     const it = idToItem(id);
     return it ? { it: it, n: wrong ? (+src[id] || 1) : 1 } : null;
   }).filter(Boolean);
   if (wrong) items.sort(function(a, b){ return b.n - a.n; });
+  return items;
+}
+
+/* ---- 날짜별 전체 듣기 (▶️ 전체 듣기 · 🔁 전체 반복 · 🐢 천천히 · 표현+예문/단어만) ---- */
+const recPlay = {
+  loop: false,
+  slow: ls.get("rec_play_slow") === "1",
+  mode: ls.get("rec_play_mode") === "word" ? "word" : "both",
+  done: ""
+};
+function recJob(){ return (playJob && playJob.kind === "list") ? playJob : null; }
+function recSteps(items){
+  const out = [];
+  items.forEach(function(it, i){
+    out.push({ i: i, key: "w_" + it.id, tail: recPlay.mode === "both" ? "mid" : "item" });
+    if (recPlay.mode === "both") out.push({ i: i, key: "s_" + it.id, tail: "item" });
+  });
+  return out;
+}
+function recHighlight(job, idx, scroll){
+  const list = document.getElementById("recList");
+  if (!list) return;
+  list.querySelectorAll(".recRow").forEach(function(el){
+    const on = idx >= 0 && (+el.getAttribute("data-ri")) === idx;
+    el.classList.toggle("playing", on);
+    if (on && scroll && el.scrollIntoView){ try{ el.scrollIntoView({block:"center", behavior:"smooth"}); }catch(e){} }
+  });
+}
+function recRefresh(){
+  const bar = document.getElementById("recPlayBar"); if (!bar) return;
+  const job = recJob();
+  const playing = !!job;
+  const main = document.getElementById("recPlayMain");
+  if (main){ main.textContent = playing ? "⏹ 멈춤" : "▶️ 전체 듣기"; main.classList.toggle("playing", playing); }
+  const lb = document.getElementById("recPlayLoop");
+  if (lb){ lb.textContent = recPlay.loop ? "🔁 반복 중" : "🔁 전체 반복"; lb.classList.toggle("on", !!recPlay.loop); }
+  const sb = document.getElementById("recPlaySlow");
+  if (sb){ sb.textContent = recPlay.slow ? "🐢 천천히 ✓" : "🐢 천천히"; sb.classList.toggle("on", !!recPlay.slow); }
+  const mb = document.getElementById("recModeBoth"), mw = document.getElementById("recModeWord");
+  if (mb) mb.classList.toggle("on", recPlay.mode !== "word");
+  if (mw) mw.classList.toggle("on", recPlay.mode === "word");
+  const prog = document.getElementById("recProg"), fill = document.getElementById("recProgFill");
+  if (prog) prog.classList.toggle("off", !playing);
+  if (fill && playing) fill.style.width = Math.round((job.pos + 1) / Math.max(1, job.steps.length) * 100) + "%";
+  const now = document.getElementById("recPlayNow");
+  if (now){
+    if (playing){
+      const it = job.items[job.itemIdx] || {}, st = job.steps[job.pos] || {};
+      const isSent = String(st.key || "").indexOf("s_") === 0;
+      const kind = isSent ? "예문" : (it._conv ? "표현" : "단어");
+      now.innerHTML = `<span class="recNowN">${job.itemIdx + 1} / ${job.items.length}</span> <b>${escHtml(it.word || "")}</b> <span class="recNowK">${kind} 읽는 중</span>`;
+      now.classList.add("on"); now.classList.remove("done");
+    } else if (recPlay.done && recPlay.done === (state.recDate + "|" + recTabKey())){
+      now.innerHTML = `<span class="recNowDone">✓ 전체 듣기 끝 · 다시 들으려면 ▶️ 전체 듣기</span>`;
+      now.classList.add("done"); now.classList.remove("on");
+    } else {
+      now.innerHTML = ""; now.classList.remove("on", "done");
+    }
+  }
+}
+function refreshRecBar(){ recRefresh(); }
+function recStart(fromItem){
+  const wrong = state.recTab === "w";
+  const items = recItemsFor(state.recDate, wrong).map(function(x){ return x.it; });
+  if (!items.length) return;
+  if (muted()){ toast("소리가 꺼져 있어요. ⚙ 설정에서 소리를 켜 주세요"); return; }
+  cancelAuto();
+  cancelPlayJob({silent:true});
+  stopAllAudioOnly();
+  const steps = recSteps(items);
+  let pos = 0;
+  if (fromItem != null && fromItem > 0){
+    let found = -1;
+    for (let i = 0; i < steps.length; i++){ if (steps[i].i === fromItem){ found = i; break; } }
+    if (found >= 0) pos = found;
+  }
+  const job = { kind: "list", date: state.recDate, tab: recTabKey(), items: items, steps: steps,
+    pos: pos, itemIdx: steps[pos].i, watch: null };
+  playJob = job;
+  recPlay.done = "";
+  recHighlight(job, job.itemIdx, true);
+  recRefresh();
+  recRun(job);
+}
+function recRun(job){
+  if (playJob !== job) return;
+  if (muted()){ recStop(); return; }
+  if (job.pos >= job.steps.length){
+    if (recPlay.loop){ job.pos = 0; }
+    else { recFinish(job); return; }
+  }
+  const st = job.steps[job.pos];
+  job.itemIdx = st.i;
+  recHighlight(job, st.i, true);
+  recRefresh();
+  const rate = recPlay.slow ? SLOW_RATE : 1;
+  const gapAfter = st.tail === "mid" ? REC_MID_GAP_MS : REC_ITEM_GAP_MS;
+  let done = false;
+  const next = function(){
+    if (done || playJob !== job) return;
+    done = true;
+    if (job.watch){ clearTimeout(job.watch); job.watch = null; }
+    playJobTimer = setTimeout(function(){
+      if (playJob !== job) return;
+      job.pos++;
+      recRun(job);
+    }, gapAfter);
+  };
+  jobCalling = true;
+  try { playKey(st.key, rate, next); } catch(e){ jobCalling = false; next(); }
+  jobCalling = false;
+  if (done) return;
+  const dur = (SP && SP[st.key]) ? SP[st.key][2] : 1.2;
+  /* 음성 파일이 없거나 재생이 실패해 onDone이 오지 않아도 건너뛰고 다음으로 넘어간다 */
+  job.watch = setTimeout(function(){
+    if (playJob !== job || done) return;
+    done = true;
+    try{ stopAllAudioOnly(); }catch(e){}
+    playJobTimer = setTimeout(function(){
+      if (playJob !== job) return;
+      job.pos++;
+      recRun(job);
+    }, gapAfter);
+  }, Math.max(2500, ((dur || 1.2) / rate) * 1000 + 3500));
+}
+function recFinish(job){
+  recPlay.done = job.date + "|" + job.tab;
+  cancelPlayJob({silent:true});
+  stopAllAudioOnly();
+  recHighlight(null, -1);
+  recRefresh();
+}
+function recStop(){
+  cancelPlayJob({silent:true});
+  stopAllAudioOnly();
+  recHighlight(null, -1);
+  recRefresh();
+}
+function recPlayToggle(){
+  if (recJob()){ recStop(); return; }
+  recStart(0);
+}
+function recLoopToggle(){
+  recPlay.loop = !recPlay.loop;
+  if (!recJob() && recPlay.loop){ recStart(0); return; }
+  recRefresh();
+}
+function recSlowToggle(){
+  recPlay.slow = !recPlay.slow;
+  try{ ls.set("rec_play_slow", recPlay.slow ? "1" : "0"); }catch(e){}
+  const job = recJob();
+  if (job){ recStart(job.itemIdx); return; }
+  recRefresh();
+}
+function recModeSet(m){
+  const mode = m === "word" ? "word" : "both";
+  if (recPlay.mode === mode) return;
+  recPlay.mode = mode;
+  try{ ls.set("rec_play_mode", mode); }catch(e){}
+  const job = recJob();
+  if (job){ recStart(job.itemIdx); return; }
+  recRefresh();
+}
+function recPickDate(d){
+  if (String(d) === String(state.recDate)) return;
+  if (recJob()) recStop();
+  cancelAuto(); stopAllAudioOnly();
+  state.recDate = d; recPlay.done = "";
+  renderRecords();
+}
+function recPickTab(t){
+  const k = t === "w" ? "w" : "s";
+  if (recTabKey() === k) return;
+  if (recJob()) recStop();
+  cancelAuto(); stopAllAudioOnly();
+  state.recTab = k; recPlay.done = "";
+  renderRecords();
+}
+function recPlayBarHtml(items){
+  if (!items.length) return "";
+  return `<div class="recPlay" id="recPlayBar">
+    <div class="recPlayRow">
+      <button class="btn primary recMain" id="recPlayMain" onclick="recPlayToggle()">▶️ 전체 듣기</button>
+      <button class="sbtn recTog" id="recPlayLoop" onclick="recLoopToggle()">🔁 전체 반복</button>
+      <button class="sbtn recTog" id="recPlaySlow" onclick="recSlowToggle()">🐢 천천히</button>
+    </div>
+    <div class="seg3 recMode">
+      <button id="recModeBoth" onclick="recModeSet('both')">표현+예문</button>
+      <button id="recModeWord" onclick="recModeSet('word')">단어/표현만</button>
+    </div>
+    <div class="recProg off" id="recProg"><i id="recProgFill"></i></div>
+    <div class="recPlayNow" id="recPlayNow"></div>
+  </div>`;
+}
+/* 날짜별 학습·오답 리스트 */
+function renderRecords(){
+  const win = recWindowDates();
+  const older = recOlderDates(win);
+  const all = win.concat(older);
+  const d = all.indexOf(state.recDate) >= 0 ? state.recDate : win[0];
+  state.recDate = d;
+  const log = dayLog(d);
+  const tabKey = recTabKey();
+  const wrong = tabKey === "w";
+  const items = recItemsFor(d, wrong);
   const sN = Object.keys(log.s).length, wN = Object.keys(log.w).length;
-  const row = function(x){
+  const job = recJob();
+  const playingHere = !!(job && job.date === d && job.tab === tabKey);
+  const row = function(x, i){
     const it = x.it, ip = ipaOf(it.word);
-    return `<div class="recRow">
+    const on = playingHere && job.itemIdx === i;
+    return `<div class="recRow${on ? " playing" : ""}" data-ri="${i}">
       <div class="recTop">
         <b class="recWord">${escHtml(it.word)}</b>
         ${it._conv ? '<span class="badge b">표현</span>' : ""}
         ${wrong ? `<span class="badge r">${x.n}번</span>` : ""}
-        <button class="sbtn recSnd" onclick="snd('w_${it.id}')">🔊 다시 듣기</button>
+        <button class="sbtn recSnd" onclick="listenOrLoop('w_${it.id}')">🔊 다시 듣기</button>
+        <button class="sbtn recSlow" onclick="slowOrLoop('w_${it.id}')">🐢 천천히</button>
       </div>
       ${ip ? `<div class="recIpa">[${escHtml(ip)}]</div>` : ""}
       <div class="recMean">${escHtml(it.meaning)}</div>
@@ -1410,25 +1813,39 @@ function renderRecords(){
       ${wrong ? `<div class="recAct"><button class="sbtn" onclick="mustAdd('${it.id}');toast('필수 복습에 담았어요');renderRecords()">🔁 복습에 담기</button></div>` : ""}
     </div>`;
   };
+  const chip = function(x){
+    const lg = dayLog(x);
+    const n = Object.keys(lg.s).length + Object.keys(lg.w).length;
+    return `<button class="recDate ${x === d ? "on" : ""}${n ? "" : " empty"}" onclick="recPickDate('${x}')">
+      <b>${recDayLabel(x)}</b><span>${n ? n + "개" : "없음"}</span></button>`;
+  };
   document.getElementById("view").innerHTML = backBtn() + `
     <div class="panel">
       <div class="row"><b style="font-family:Jua;font-size:19px">🗓 날짜별 기록</b><span class="badge b">${recDayLabel(d)}</span></div>
-      <div class="mini" style="margin-top:4px">공부한 단어와 틀린 단어를 날짜별로 모아 두었어요. 🔊로 다시 듣고 복습해요.</div>
-      <div class="recDates">${dates.slice(0, 40).map(function(x){
-        const lg = dayLog(x);
-        const n = Object.keys(lg.s).length + Object.keys(lg.w).length;
-        return `<button class="recDate ${x === d ? "on" : ""}" onclick="state.recDate='${x}';renderRecords()">
-          <b>${recDayLabel(x)}</b><span>${n ? n + "개" : "-"}</span></button>`;
-      }).join("")}</div>
+      <div class="mini" style="margin-top:4px">최근 30일(한 달) 기록을 날짜로 골라 처음부터 끝까지 이어 들을 수 있어요.</div>
+      <div class="recWeekCap">최근 30일 · 가로로 넘겨서 날짜를 골라요</div>
+      <div class="recDates recWindow">${win.map(chip).join("")}</div>
+      ${older.length ? `<div class="recOlder"><span class="mini">그 이전 기록 · 30일이 지난 기록도 그대로 보관돼요</span><div class="recDates">${older.map(chip).join("")}</div></div>` : ""}
     </div>
     <div class="panel">
       <div class="seg2">
-        <button class="${wrong ? "" : "on"}" onclick="state.recTab='s';renderRecords()">학습한 단어 ${sN}</button>
-        <button class="${wrong ? "on" : ""}" onclick="state.recTab='w';renderRecords()">오답 단어 ${wN}</button>
+        <button class="${wrong ? "" : "on"}" onclick="recPickTab('s')">학습한 단어 ${sN}</button>
+        <button class="${wrong ? "on" : ""}" onclick="recPickTab('w')">오답 단어 ${wN}</button>
       </div>
-      ${items.length ? items.map(row).join("") : `<div class="recEmpty">${wrong ? "이 날은 오답 기록이 없어요 🎉" : "이 날은 아직 학습 기록이 없어요"}</div>`}
+      ${recPlayBarHtml(items)}
+      <div id="recList">${items.length ? items.map(row).join("") : `<div class="recEmpty">${wrong ? "이 날은 오답 기록이 없어요 🎉" : "이 날은 학습 기록이 없어요"}</div>`}</div>
       ${wrong && mustList().length ? `<div class="btnrow"><button class="btn primary" onclick="startReview()">필수 복습 시작 (${mustList().length})</button></div>` : ""}
     </div>`;
+  recRefresh();
+  /* 선택한 날짜 칩이 가로 스크롤 밖에 있어도 보이게 가운데로 맞춰 준다 */
+  const strip = document.querySelector(".recWindow");
+  const sel = strip ? strip.querySelector(".recDate.on") : null;
+  if (strip && sel){
+    try{
+      const sr = strip.getBoundingClientRect(), cr = sel.getBoundingClientRect();
+      if (cr.left < sr.left || cr.right > sr.right) strip.scrollLeft += (cr.left - sr.left) - (strip.clientWidth - cr.width) / 2;
+    }catch(e){}
+  }
 }
 function blockIndex(lvl){
   const n = (RD[lvl] && RD[lvl].length) || 17;
@@ -3951,6 +4368,7 @@ function gotoPage(n){
   if (n > 2 && !M.wordDone) return;
   if ((M.pg || 1) === n) return;
   M.pg = n;
+  stopPlayback();
   cancelAuto();
   saveMission();
   playSfx("page");
@@ -4054,11 +4472,8 @@ function renderWords(){
       </div>
       <div class="sent">${tapWords(it.sentence, it.word)}</div>
       <div class="ko">${it.ko}</div>
-      <div class="listen">
-        <button class="sbtn" onclick="readAgain('w_${it.id}')">🔊 단어</button>
-        <button class="sbtn" onclick="readAgain('s_${it.id}')">🔊 예문</button>
-        <button class="sbtn" onclick="playSlow('s_${it.id}')">🐢 천천히</button>
-      </div>
+      ${listenRowHtml("단어", "w_"+it.id, "단어 듣기")}
+      ${listenRowHtml("예문", "s_"+it.id, "예문 듣기")}
       <div class="tip"><b>뉘앙스 포인트</b><br>${it.tip}</div>
       <div class="mission">${wordStep}
         ${state.coach && state.coach.kind !== "sentence" ? coachBox() : ""}
@@ -4084,7 +4499,7 @@ function renderWords(){
       <div class="mini" style="margin-top:4px">뜻에 맞는 단어를 글자 순서대로 눌러 보세요.</div>
       <div class="answer ${M.wBad?"shake":""}" data-kind="w" onclick="answerBgTap('w')">${wAns||'<span class="mini" style="padding:6px">아래 글자를 순서대로 눌러 보세요 · 끌어다 놓아도 돼요</span>'}</div>
       <div class="tiles">${M.wordDone?"":wordTiles}</div>
-      <div class="listen"><button class="sbtn" onclick="readAgain('w_${it.id}')">🔊 다시 듣기</button></div>
+      <div class="listen"><button class="sbtn" onclick="listenOrLoop('w_${it.id}')">🔊 다시 듣기</button>${slowBtnHtml("w_"+it.id)}${repeatBtnHtml("w_"+it.id)}</div>
       ${M.wordDone?`<div class="fb ok">정답이에요! 단어 조립 완성 🎉</div>`:""}
       <div class="btnrow">
         <button class="btn ghost" style="flex:0 0 96px" onclick="gotoPage(1)">← 1장</button>
@@ -4106,8 +4521,9 @@ function renderWords(){
       <div class="answer ${M.sBad?"shake":""}" data-kind="s" onclick="answerBgTap('s')">${sAns||'<span class="mini" style="padding:6px">아래 조각을 순서대로 눌러 보세요 · 끌어다 놓아도 돼요</span>'}</div>
       <div class="tiles">${M.sentDone?"":sentTiles}</div>
       <div class="listen">
-        <button class="sbtn" onclick="readAgain('s_${it.id}')">🔊 다시 듣기</button>
-        <button class="sbtn" onclick="playSlow('s_${it.id}')">🐢 천천히</button>
+        <button class="sbtn" onclick="listenOrLoop('s_${it.id}')">🔊 다시 듣기</button>
+        ${slowBtnHtml("s_"+it.id)}
+        ${repeatBtnHtml("s_"+it.id)}
       </div>
       ${M.sentDone?`<div class="fb ok">문장 완성! 이제 외웠어요를 눌러요 🎉</div>`:""}
       <div class="btnrow">
@@ -4358,6 +4774,7 @@ function moveInAnswer(kind, from, k){
   document.addEventListener("pointercancel", function(e){ if (drag && e.pointerId === drag.pointerId) cleanup(); }, true);
 })();
 function nextWord(){
+  stopPlayback();
   cancelAuto();
   const pool = wordPool(state.level);
   const done = doneWordIdsToday(state.level);
@@ -5596,7 +6013,7 @@ function renderConv(){
         <button class="mic ${listeningWord ? "rec" : ""}" onclick="startListen('word')">${listeningWord ? (listenStop ? "⏹ 다 읽었어요 (누르면 채점)" : "⏳ 채점 중…") : (wordPassed(M) ? "🎤 한 번 더 읽기" : "🎤 표현 읽기")}</button>
         <div class="heard">${listeningWord ? (listenStop ? "읽는 중… 다 읽었으면 마이크 버튼을 다시 눌러 주세요" : "채점하고 있어요…") : (state.heard ? "인식: <b>" + escHtml(state.heard) + "</b>" : "마이크를 누르고 표현을 읽어 보세요")}</div>
       ` : `
-        <div class="listen"><button class="sbtn" onclick="snd('w_${it.id}')">🔊 표현 듣기</button><button class="sbtn" onclick="snd('w_${it.id}',0.78)">🐢 천천히</button></div>
+        <div class="listen"><button class="sbtn" onclick="listenOrLoop('w_${it.id}')">🔊 표현 듣기</button>${slowBtnHtml("w_"+it.id)}</div>
         <button class="mic" style="background:linear-gradient(135deg,var(--amber),#FFB84D)" onclick="fallbackRead('word')">표현 따라 읽었어요 (${M.wordReads}/3)</button>`}
     </div>`;
 
@@ -5611,9 +6028,10 @@ function renderConv(){
       <div class="mini" style="margin-top:4px">뜻에 맞게 표현 조각을 순서대로 눌러 보세요.</div>
       <div class="answer ${M.wBad ? "shake" : ""}" data-kind="w" onclick="answerBgTap('w')">${wAns || '<span class="mini" style="padding:6px">아래 조각을 순서대로 눌러 보세요 · 끌어다 놓아도 돼요</span>'}</div>
       <div class="tiles">${M.wordDone ? "" : wTiles}</div>
+      <div class="listen"><button class="sbtn" onclick="listenOrLoop('w_${it.id}')">🔊 다시 듣기</button>${slowBtnHtml("w_"+it.id)}${repeatBtnHtml("w_"+it.id)}</div>
       ${M.wordDone ? '<div class="fb ok">표현 완성! 🎉</div>' : ""}
       <div class="btnrow">
-        <button class="btn ghost" style="flex:0 0 96px" onclick="state.mission.pg=1;renderConv()">← 1장</button>
+        <button class="btn ghost" style="flex:0 0 96px" onclick="stopPlayback();state.mission.pg=1;renderConv()">← 1장</button>
         <button class="btn ${mastered ? "green" : "primary"}" ${M.wordDone ? "" : "disabled"} onclick="markConv('${it.id}')">${mastered ? "익혔어요 ✓" : "익혔어요"}</button>
       </div>
       <div class="gnote">${M.wordDone ? "다음 표현으로 넘어가요." : "조각을 모두 놓으면 익혔어요 버튼이 열려요."}</div>
@@ -5631,15 +6049,12 @@ function renderConv(){
       <div class="cmean">${escHtml(it.meaning)}</div>
       <div class="csent">${tapWords(it.sentence, it.phrase.split(" ")[0])}</div>
       <div class="ko">${escHtml(it.ko)}</div>
-      <div class="listen">
-        <button class="sbtn" onclick="readAgain('w_${it.id}')">🔊 표현</button>
-        <button class="sbtn" onclick="readAgain('s_${it.id}')">🔊 예문</button>
-        <button class="sbtn" onclick="playSlow('s_${it.id}')">🐢 천천히</button>
-      </div>
+      ${listenRowHtml("표현", "w_"+it.id, "표현 듣기")}
+      ${listenRowHtml("예문", "s_"+it.id, "예문 듣기")}
       <div class="tip"><b>이럴 때 써요</b><br>${escHtml(it.tip)}</div>
       <div class="mission">${wordStep}</div>
       <div class="btnrow">
-        <button class="btn primary" ${ready ? "" : "disabled"} onclick="state.mission.pg=2;renderConv()">2장 · 표현 조립 →</button>
+        <button class="btn primary" ${ready ? "" : "disabled"} onclick="stopPlayback();state.mission.pg=2;renderConv()">2장 · 표현 조립 →</button>
       </div>
       <div class="gnote">${ready ? "좋아요! 이제 조각으로 표현을 만들어 봐요." : "표현 읽기 3번을 마치면 다음 장이 열려요."}</div>
     </div>`}`;
@@ -5674,6 +6089,7 @@ function markConv(id){
   if (done >= total) setTimeout(function(){ convComplete(done); }, 240);
 }
 function nextConv(){
+  stopPlayback();
   cancelAuto();
   state.mission = null; state.heard = ""; state.autoKey = ""; state.convItem = null;
   const plan = convPool(convLv());
@@ -5789,6 +6205,7 @@ function answerScene(k){
     <div class="btnrow"><button class="btn primary" onclick="nextSceneQ()">${S.i + 1 >= sc.qs.length ? "결과 보기" : "다음 문제 →"}</button></div>`;
 }
 function nextSceneQ(){
+  stopPlayback();
   const S = state.scene; const sc = sceneById(S.id);
   if (S.i + 1 >= sc.qs.length){
     const score = Math.round(S.correct / sc.qs.length * 100);
@@ -5878,7 +6295,8 @@ function renderReview(){
     <div class="panel">
       <div class="row"><span class="badge r">필수 복습</span><span class="mini">${R.i + 1} / ${R.items.length}</span></div>
       <div class="word" style="font-size:32px;margin-top:8px">${escHtml(it.word)}</div>
-      <div class="mini">${escHtml(it.pos || "")} <button class="sbtn" style="padding:3px 8px;font-size:11px" onclick="snd('w_${it.id}')">🔊 듣기</button></div>
+      <div class="mini">${escHtml(it.pos || "")}</div>
+      ${listenRowHtml("단어", "w_"+it.id, "듣기")}
       <div class="mini" style="margin:8px 0 2px">뜻을 고르세요</div>
       ${R.opts.map(function(o, i){ return `<button class="opt" onclick="answerReview(${i})">${i + 1}. ${escHtml(o)}</button>`; }).join("")}
       <div id="rfb"></div>
@@ -5901,6 +6319,7 @@ function answerReview(k){
     <div class="btnrow"><button class="btn primary" onclick="nextReview()">다음 →</button></div>`;
 }
 function nextReview(){
+  stopPlayback();
   const R = state.rev; R.i++; R.answered = false; R.opts = null; R.ans = null;
   renderReview();
 }
@@ -5960,7 +6379,7 @@ function answerCheckpoint(k){
   document.getElementById("cfb").innerHTML = `<div class="fb ${ok ? "ok" : "no"}">${ok ? "정답이에요!" : "아쉬워요 · 정답은 " + escHtml(q.opts[q.ans])}</div>
     <div class="btnrow"><button class="btn primary" onclick="nextCheckpoint()">다음 →</button></div>`;
 }
-function nextCheckpoint(){ const T = state.cp; T.i++; T.answered = false; renderCheckpoint(); }
+function nextCheckpoint(){ stopPlayback(); const T = state.cp; T.i++; T.answered = false; renderCheckpoint(); }
 function renderCheckpointResult(){
   const T = state.cp;
   const score = Math.round(T.correct / T.items.length * 100);
@@ -6325,6 +6744,7 @@ function homeHtml(){
 
 /* ================= 라우터 ================= */
 function go(view){
+  stopPlayback();
   state.view = view;
   if (SL) SL.setView(view, { level: state.level, convLv: convLv(), sceneId: (state.scene && state.scene.id) || "" });
   state.pos = view === "words" ? resumeWordPos(state.level) : 0;
@@ -6505,6 +6925,10 @@ if (window.UsageStats) {
 }
 if (!curTrack()){ state.level = studyLv(); state.view = "welcome"; }
 render();
+/* 화면을 떠나거나 앱이 가려지면 반복·연속 재생 오디오를 확실히 정지 */
+window.addEventListener("pagehide", function(){ try{ stopPlayback(); }catch(e){} });
+window.addEventListener("beforeunload", function(){ try{ stopPlayback(); }catch(e){} });
+document.addEventListener("visibilitychange", function(){ if (document.hidden){ try{ stopPlayback(); }catch(e){} } });
 </script>
 </body>
 </html>
