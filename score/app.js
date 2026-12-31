@@ -713,7 +713,10 @@ function endPointer(e) {
     const ti = tapInfo; tapInfo = null;
     const dt = performance.now() - ti.t;
     if (!ti.moved && dt < 500) {
-      const r = stage.getBoundingClientRect(); const fx = (ti.x - r.left) / r.width;
+      const el = document.elementFromPoint(ti.x, ti.y);
+      const holderEl = el && el.closest ? el.closest('.page-holder') : null;
+      const r = holderEl ? holderEl.getBoundingClientRect() : stage.getBoundingClientRect();
+      const fx = (ti.x - r.left) / r.width;
       if (fx < 0.25) stepDir(-1); else if (fx > 0.75) stepDir(1); else toggleUI();
     }
   }
@@ -1093,12 +1096,15 @@ function imslpJsonp(url, timeout = 8000) {
 }
 async function imslpSearch(q) {
   const base = 'https://imslp.org/api.php?action=query&list=search&srlimit=10&format=json&srsearch=' + encodeURIComponent(q);
+  // 1) MediaWiki API via JSONP (IMSLP does not send Access-Control-Allow-Origin, so plain fetch is blocked by CORS)
+  try { const j = await imslpJsonp(base); if (j && j.query) return j.query.search || []; } catch (e) { /* fall through */ }
+  // 2) MediaWiki API via fetch with origin=* (works on networks/proxies that add CORS headers)
   try {
     const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 6000);
     const r = await fetch(base + '&origin=*', { signal: ctrl.signal }); clearTimeout(tm);
     if (r.ok) { const j = await r.json(); if (j && j.query) return j.query.search || []; }
-  } catch (e) { /* CORS or network → JSONP fallback */ }
-  try { const j = await imslpJsonp(base); if (j && j.query) return j.query.search || []; return []; } catch (e) { return null; }
+  } catch (e) { /* blocked or offline → fallback card */ }
+  return null;
 }
 function imslpUpdateLinks() {
   const q = $id('imslpQ').value.trim(); const inst = $id('imslpInst').value;
@@ -1221,7 +1227,7 @@ function syncTools() {
 function wireUI() {
   // library
   $id('btnAddScore').addEventListener('click', () => $id('fileInput').click());
-  $id('fileInput').addEventListener('change', async (e) => { const fl = e.target.files; e.target.value = ''; await importFiles(fl); });
+  $id('fileInput').addEventListener('change', async (e) => { const fl = Array.from(e.target.files || []); e.target.value = ''; await importFiles(fl); });
   $id('btnRestoreJson').addEventListener('click', () => $id('jsonInput').click());
   $id('jsonInput').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await restoreBackupFile(f); });
   $id('btnImslpOpen').addEventListener('click', () => { openModal('modalImslp'); imslpRenderChips(); imslpUpdateLinks(); setTimeout(() => $id('imslpQ').focus(), 80); runImslpSearch(); });
@@ -1378,7 +1384,8 @@ async function bleSearch() {
 /* ------------------------------ init ------------------------------ */
 function registerSW() {
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW register failed', e)); });
+    const go = () => navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW register failed', e));
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
   }
 }
 
