@@ -1140,7 +1140,10 @@ async function runImslpSearch(qRaw) {
   box.innerHTML = '';
   for (const item of res) {
     const title = item.title || ''; const link = 'https://imslp.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_'));
-    const snip = (item.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    const rawSnip = (item.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    let snip = rawSnip.replace(/\|?File Name \d+=PMLP\S+/g, '').replace(/\|+/g, ' · ').trim();
+    if (!snip || /^#REDIRECT/i.test(snip)) snip = 'IMSLP 작품 페이지 — 열어서 PDF를 내려받으세요';
+    snip = snip.slice(0, 110);
     const row = document.createElement('div'); row.className = 'imslp-item';
     const t = document.createElement('div'); t.className = 't'; t.textContent = title;
     const s = document.createElement('div'); s.className = 's'; s.textContent = snip || 'IMSLP 작품 페이지';
