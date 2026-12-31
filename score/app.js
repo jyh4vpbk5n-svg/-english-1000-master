@@ -72,7 +72,9 @@ async function getAnn(scoreId, p) {
   annCache.set(key, ann); return ann;
 }
 const saveTimers = new Map();
+let sharePngCache = null;
 function saveAnn(key) {
+  sharePngCache = null;
   const ann = annCache.get(key); if (!ann) return;
   clearTimeout(saveTimers.get(key));
   saveTimers.set(key, setTimeout(async () => {
@@ -121,10 +123,20 @@ async function getImageBitmap(score, p) {
   if (imgBitmaps.has(key)) { const v = imgBitmaps.get(key); imgBitmaps.delete(key); imgBitmaps.set(key, v); return v.bmp; }
   const rec = await dbGet('files', key);
   if (!rec) throw new Error('파일을 찾을 수 없습니다: ' + key);
-  const bmp = await createImageBitmap(rec.blob);
+  const bmp = await loadImageBlob(rec.blob);
   imgBitmaps.set(key, { bmp });
   while (imgBitmaps.size > 24) { const k = imgBitmaps.keys().next().value; const o = imgBitmaps.get(k); imgBitmaps.delete(k); try { o.bmp.close(); } catch (e) {} }
   return bmp;
+}
+/* createImageBitmap with fallback for older iPadOS Safari (HTMLImageElement) */
+async function loadImageBlob(blob) {
+  if (window.createImageBitmap) { try { return await createImageBitmap(blob); } catch (e) { /* fallback below */ } }
+  return await new Promise((res, rej) => {
+    const url = URL.createObjectURL(blob); const img = new Image();
+    img.onload = () => { res(img); setTimeout(() => URL.revokeObjectURL(url), 10000); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이미지 파일을 읽을 수 없습니다')); };
+    img.decoding = 'async'; img.src = url;
+  });
 }
 function getDims(score, p) {
   const d = score.pageDims && score.pageDims[p];
@@ -298,7 +310,7 @@ async function importImages(files) {
   toast(`이미지 ${files.length}장 가져오는 중…`, 4000);
   const dims = []; let firstCanvas = null;
   for (const f of files) {
-    const bmp = await createImageBitmap(f); dims.push({ w: bmp.width, h: bmp.height });
+    const bmp = await loadImageBlob(f); dims.push({ w: bmp.width, h: bmp.height });
     if (!firstCanvas) {
       const tw = 320, th = Math.round(tw * bmp.height / bmp.width);
       firstCanvas = document.createElement('canvas'); firstCanvas.width = tw; firstCanvas.height = th;
@@ -339,7 +351,7 @@ async function seedDemo() {
         const blob = await r.blob();
         await dbPut('files', { key: id + ':' + i, scoreId: id, idx: i, blob });
         if (i === 0) {
-          const bmp = await createImageBitmap(blob); const tw = 320; const th = Math.round(tw * bmp.height / bmp.width);
+          const bmp = await loadImageBlob(blob); const tw = 320; const th = Math.round(tw * bmp.height / bmp.width);
           const c = document.createElement('canvas'); c.width = tw; c.height = th; c.getContext('2d').drawImage(bmp, 0, 0, tw, th);
           thumb = await makeThumbFromCanvas(c); try { bmp.close(); } catch (e) {}
         }
@@ -619,7 +631,7 @@ function layerByEntry(idx) { return S.layers.find((l) => l.entryIdx === idx); }
 /* ------------------------------ pointer input ------------------------------ */
 const stage = $id('stage');
 const ptrs = new Map();
-let draw = null, erasing = null, pinch = null, tapInfo = null;
+let draw = null, erasing = null, pinch = null, tapInfo = null, pan = null;
 
 function normalizedFromEvent(e, layer) {
   const r = layer.holder.getBoundingClientRect();
@@ -670,6 +682,7 @@ stage.addEventListener('pointerdown', (e) => {
     return;
   }
   tapInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+  pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
 });
 
 stage.addEventListener('pointermove', (e) => {
@@ -693,6 +706,16 @@ stage.addEventListener('pointermove', (e) => {
     return;
   }
   if (erasing && e.pointerId === erasing.pointerId) { e.preventDefault(); eraseAt(erasing.layer, e.clientX, e.clientY); return; }
+  if (pan && e.pointerId === pan.id && tapInfo) {
+    const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+      tapInfo.moved = true;
+      if (stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight) {
+        stage.scrollLeft = pan.sl - dx; stage.scrollTop = pan.st - dy; e.preventDefault();
+      }
+    }
+    return;
+  }
   if (tapInfo && tapInfo.id === e.pointerId) {
     if (Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) > 12) tapInfo.moved = true;
   }
@@ -709,6 +732,7 @@ function endPointer(e) {
     return;
   }
   if (erasing && e.pointerId === erasing.pointerId) { erasing = null; return; }
+  if (pan && e.pointerId === pan.id) pan = null;
   if (tapInfo && tapInfo.id === e.pointerId) {
     const ti = tapInfo; tapInfo = null;
     const dt = performance.now() - ti.t;
@@ -723,7 +747,10 @@ function endPointer(e) {
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
-function abortDraw() { draw = null; erasing = null; }
+function abortDraw() { draw = null; erasing = null; pan = null; }
+/* iOS Safari: block system pinch-zoom / double-tap zoom on the score viewer */
+document.addEventListener('gesturestart', (e) => { if (S.screen === 'viewer' || !$id('modalBackdrop').classList.contains('hidden')) e.preventDefault(); }, { passive: false });
+stage.addEventListener('dblclick', (e) => e.preventDefault());
 
 function startPinch() {
   const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch'); if (ts.length < 2) return;
@@ -888,21 +915,44 @@ function updatePedalUI() {
   }
   const db = $id('pedalDebounce'); if (db) { db.value = String(pedal.debounce); $id('pedalDebounceVal').textContent = pedal.debounce + 'ms'; }
   const hs = $id('pedalHalfSync'); if (hs) hs.checked = !!pedal.halfSync;
-  const ble = $id('bleStatus'); if (ble && !ble.dataset.touched) {
-    ble.textContent = ('bluetooth' in navigator) ? '이 브라우저는 Web Bluetooth를 지원합니다.' : '이 브라우저에서는 Web Bluetooth를 지원하지 않습니다.';
-    $id('bleGuide').textContent = ('bluetooth' in navigator)
+  const ble = $id('bleStatus');
+  const hasBLE = ('bluetooth' in navigator);
+  const bleBtn = $id('btnBle');
+  if (bleBtn) {
+    bleBtn.disabled = !hasBLE;
+    bleBtn.textContent = hasBLE ? '🔍 블루투스 기기 검색' : '이 브라우저는 Web Bluetooth 미지원';
+  }
+  if (ble && !ble.dataset.touched) {
+    ble.textContent = hasBLE ? '이 브라우저는 Web Bluetooth를 지원합니다.' : '기기 블루투스 설정에서 페달을 연결하면 키보드 모드로 바로 작동합니다.';
+    $id('bleGuide').textContent = hasBLE
       ? '페달을 검색해 볼 수 있어요. 대부분의 HID 페달은 GATT 서비스가 없어 "키보드"로만 동작하므로, 기기 블루투스 설정에서 연결한 뒤 위 테스트 창에서 키가 들어오는지 확인하세요.'
-      : '기기 블루투스 설정에서 페달을 연결하면 키보드 모드로 바로 작동합니다. 연결 후 위 테스트 창에서 키 신호를 확인하세요.';
+      : '아이패드/아이폰 Safari는 Web Bluetooth를 지원하지 않지만, 블루투스 페달은 키보드로 인식되어 위의 키 매핑대로 똑같이 동작합니다. 설정 → Bluetooth에서 페달을 연결한 뒤 위 테스트 창에서 키 신호를 확인하세요.';
   }
 }
 
 /* ------------------------------ practice tools ------------------------------ */
 let audioCtx = null;
+let audioUnlocked = false;
 function ac() {
   if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; audioCtx = new C(); }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (audioCtx.state !== 'running') { try { audioCtx.resume(); } catch (e) {} }
   return audioCtx;
 }
+/* iOS Safari: AudioContext must be created/resumed inside a user gesture and unlocked with a silent buffer */
+function unlockAudio() {
+  try {
+    const ctx = ac();
+    if (!audioUnlocked) {
+      const b = ctx.createBuffer(1, 1, 22050); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0);
+      audioUnlocked = true;
+    }
+    if (ctx.state !== 'running') ctx.resume();
+  } catch (e) {}
+}
+['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => window.addEventListener(ev, function once() {
+  unlockAudio(); window.removeEventListener(ev, once);
+}, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && audioCtx && audioCtx.state !== 'running') { try { audioCtx.resume(); } catch (e) {} } });
 const metro = { playing: false, bpm: 80, beats: 4, vol: 0.6, timer: null, nextTime: 0, beatIdx: 0, taps: [] };
 
 function metroClick(t, accent) {
@@ -922,7 +972,7 @@ function metroTick() {
   }
 }
 function metroStart() {
-  if (metro.playing) return; ac(); metro.playing = true; metro.beatIdx = 0; metro.nextTime = ac().currentTime + 0.08;
+  if (metro.playing) return; unlockAudio(); metro.playing = true; metro.beatIdx = 0; metro.nextTime = ac().currentTime + 0.08;
   metro.timer = setInterval(metroTick, 25); metroTick();
   $id('metroToggle').textContent = '■ 정지'; $id('metroToggle').classList.remove('primary');
 }
@@ -949,7 +999,7 @@ function buildToneButtons() {
 function toggleTone(n) {
   stopTone();
   if (tune.name === n.name) { tune.name = null; return; }
-  const ctx = ac(); const o = ctx.createOscillator(); const g = ctx.createGain();
+  unlockAudio(); const ctx = ac(); const o = ctx.createOscillator(); const g = ctx.createGain();
   o.type = 'sine'; o.frequency.value = noteFreq(n);
   g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(Math.max(0.001, tune.vol * 0.6), ctx.currentTime + 0.06);
   o.connect(g); g.connect(ctx.destination); o.start();
@@ -1010,10 +1060,19 @@ function shareText() {
   const ent = currentEntry(); const memo = $id('shareMemo').value.trim();
   return [memo, `「${ent.score.title}」 ${ent.p + 1}쪽`, `트리니티스코어 ${APP_URL}`].filter(Boolean).join('\n');
 }
+function shareCacheKey() { const ent = currentEntry(); return ent ? ent.score.id + ':' + ent.p : ''; }
+async function prepareSharePng() {
+  const ent = currentEntry(); if (!ent) return null;
+  const key = shareCacheKey();
+  if (sharePngCache && sharePngCache.key === key) return sharePngCache.blob;
+  const c = await composePageCanvas(ent, 1600); const blob = await canvasToBlob(c, 'image/png');
+  if (shareCacheKey() === key) sharePngCache = { key, blob };
+  return blob;
+}
 async function sharePagePng() {
   const ent = currentEntry(); if (!ent) return;
   setShareStatus('이미지를 만드는 중…');
-  const c = await composePageCanvas(ent, 1600); const blob = await canvasToBlob(c, 'image/png');
+  const blob = await prepareSharePng();
   const fname = `트리니티스코어_${ent.score.title.replace(/[\\/:*?"<>|]/g, '_')}_p${ent.p + 1}.png`;
   const file = new File([blob], fname, { type: 'image/png' });
   const r = await shareFiles([file], `트리니티스코어 - ${ent.score.title}`, shareText());
@@ -1261,12 +1320,13 @@ function wireUI() {
   $id('btnHalf').addEventListener('click', () => { S.half = !S.half; if (S.half) S.viewMode = 'single'; updateChrome(); renderStage(); toast(S.half ? '하프 페이지: 위쪽에 다음 페이지, 아래쪽에 지금 페이지가 보여요' : '하프 페이지 꺼짐', 2200); });
   $id('btnPedal').addEventListener('click', () => { updatePedalUI(); renderPedalLog(); openModal('modalPedal'); });
   $id('btnPractice').addEventListener('click', () => { const p = $id('practicePanel'); p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) { p.classList.remove('collapsed'); if (!p.dataset.built) { buildToneButtons(); p.dataset.built = '1'; } } });
-  $id('btnShareOpen').addEventListener('click', () => { setShareStatus(''); openModal('modalShare'); });
+  $id('btnShareOpen').addEventListener('click', () => { setShareStatus(''); openModal('modalShare'); prepareSharePng().catch(() => {}); });
   $id('btnMore').addEventListener('click', () => {
     const ent = currentEntry();
     $$('#themeRow .chip').forEach((c) => c.classList.toggle('on', c.dataset.theme === S.theme));
     $id('chkAwake').checked = S.awake;
-    $id('moreAbout').textContent = `트리니티스코어 (TrinityScore) · ${ent ? ent.score.title : ''} · ${S.entries.length}쪽 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`;
+    $id('moreAbout').textContent = `트리니티스코어 (TrinityScore) · ${ent ? ent.score.title : ''} · ${S.entries.length}쪽 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
+      + (('wakeLock' in navigator) ? '' : ' · 이 브라우저(iOS Safari)는 화면 꺼짐 방지(Wake Lock)를 지원하지 않아요. iPad 설정 → 디스플레이 및 밝기 → 자동 잠금을 「안 함」으로 두면 연주 중 화면이 꺼지지 않아요.');
     openModal('modalMore');
   });
   $id('uiHandle').addEventListener('click', () => { S.uiHidden = false; $id('viewer').classList.remove('ui-hidden'); });

@@ -1,5 +1,5 @@
 /* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 */
-const CACHE = 'trinityscore-v3';
+const CACHE = 'trinityscore-v4';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
