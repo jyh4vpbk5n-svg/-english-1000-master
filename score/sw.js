@@ -1,7 +1,7 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v8: 저장 전 제목·분류·작곡가 입력 모달 + 페이지 조정 100~200% 확대·확대 잠금) */
-const CACHE = 'trinityscore-v8';
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v9: 스마트 여백 자르기(잉크 경계 크롭)·여백 자동 맞추기/조절 슬라이더 + 전체 화면(악보만) + 떠 있는 화살표·쪽 점 정리) */
+const CACHE = 'trinityscore-v9';
 const ASSETS = [
-  './', 'index.html', 'styles.css?v=8', 'app.js?v=8', 'manifest.json',
+  './', 'index.html', 'styles.css?v=9', 'app.js?v=9', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'demo/page1.png', 'demo/page2.png', 'demo/page3.png'

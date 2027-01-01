@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#FAF7F0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="트리니티스코어">
 <meta name="format-detection" content="telephone=no">
 <title>트리니티스코어 — TrinityScore</title>
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-startup-image" href="icon-512.png">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body class="theme-cream">
 
@@ -56,6 +56,7 @@
   <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-gesture" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M8.4 14.2a4.6 4.6 0 0 0 7.2 0"/></symbol>
   <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 4.5L7.5 12l7.5 7.5"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 4.5l7.5 7.5L9 19.5"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17.5V5l10-2v12.5"/><circle cx="6.4" cy="17.6" r="2.6"/><circle cx="16.4" cy="15.6" r="2.6"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.8" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.7M8.5 21.2h7"/></symbol>
@@ -72,6 +73,9 @@
       <svg class="ic"><use href="#i-list"/></svg><span>목록</span>
     </button>
     <div class="vtitle"><b id="vTitle">트리니티스코어</b><span id="vMeta"></span></div>
+    <button id="btnFullscreen" class="tb-btn" title="전체 화면 — 악보만 보기">
+      <svg class="ic"><use href="#i-expand"/></svg><span>전체화면</span>
+    </button>
     <button id="btnGesture" class="tb-btn" title="제스처 안내">
       <svg class="ic"><use href="#i-gesture"/></svg><span>제스처</span>
     </button>
@@ -102,17 +106,18 @@
   <button id="edgePrev" class="edge-nav prev hidden" title="이전 쪽"><svg class="ic"><use href="#i-chev-l"/></svg></button>
   <button id="edgeNext" class="edge-nav next hidden" title="다음 쪽"><svg class="ic"><use href="#i-chev-r"/></svg></button>
 
-  <div id="pageDots" class="dots" aria-label="쪽 이동">
-    <div id="dotsTrack" class="dots-track"></div>
-    <div id="dotsKnob" class="dots-knob"></div>
-  </div>
-
   <nav id="bottomBar" class="bottombar">
-    <button class="btool" data-pop="popFav"><svg class="ic"><use href="#i-fav"/></svg><span>즐겨찾기</span></button>
-    <button class="btool" data-pop="popAdjust"><svg class="ic"><use href="#i-adjust"/></svg><span>페이지 조정</span></button>
-    <button class="btool" data-pop="popPage"><svg class="ic"><use href="#i-page"/></svg><span>페이지</span></button>
-    <button class="btool" data-pop="info"><svg class="ic"><use href="#i-info"/></svg><span>정보</span></button>
-    <button class="btool" id="btnInkMode"><svg class="ic"><use href="#i-pen"/></svg><span>필기모드</span></button>
+    <div id="pageDots" class="dots hidden" aria-label="쪽 이동">
+      <div id="dotsTrack" class="dots-track"></div>
+      <div id="dotsKnob" class="dots-knob"></div>
+    </div>
+    <div class="btools">
+      <button class="btool" data-pop="popFav"><svg class="ic"><use href="#i-fav"/></svg><span>즐겨찾기</span></button>
+      <button class="btool" data-pop="popAdjust"><svg class="ic"><use href="#i-adjust"/></svg><span>페이지 조정</span></button>
+      <button class="btool" data-pop="popPage"><svg class="ic"><use href="#i-page"/></svg><span>페이지</span></button>
+      <button class="btool" data-pop="info"><svg class="ic"><use href="#i-info"/></svg><span>정보</span></button>
+      <button class="btool" id="btnInkMode"><svg class="ic"><use href="#i-pen"/></svg><span>필기모드</span></button>
+    </div>
   </nav>
 
   <nav id="inkBar" class="inkbar hidden" aria-label="필기 도구">
@@ -149,13 +154,14 @@
 
 <div id="popAdjust" class="pop hidden">
   <div class="pop-pad">
-    <div class="pop-center-title">모든 페이지를 확대합니다</div>
+    <div class="pop-center-title">여백을 잘라 악보를 키웁니다</div>
+    <button id="btnAutoCrop" class="pill-btn auto-crop">여백 자동 맞추기</button>
     <div class="adj-row">
       <svg class="ic adj-s"><use href="#i-page"/></svg>
-      <input id="adjSlider" type="range" min="100" max="200" step="5" value="100" aria-label="모든 페이지를 확대">
+      <input id="adjSlider" type="range" min="0" max="100" step="1" value="0" aria-label="여백 줄이기">
       <svg class="ic adj-l"><use href="#i-page"/></svg>
     </div>
-    <div id="adjVal" class="adj-pct">100%</div>
+    <div id="adjVal" class="adj-pct">0% · 원본</div>
     <div class="adj-divider"></div>
     <button id="btnPageAdjust" class="pill-btn">현재 페이지 조정</button>
     <div id="curAdjust" class="cur-adjust hidden">
@@ -390,7 +396,7 @@
         <button class="set-row" id="rowAbout">
           <svg class="ic set-row-ic"><use href="#i-question"/></svg>
           <span class="set-row-t">앱 정보</span>
-          <span class="set-row-v">v8</span>
+          <span class="set-row-v">v9</span>
           <svg class="ic chev"><use href="#i-chev-r"/></svg>
         </button>
       </div>
@@ -498,9 +504,11 @@
           <h3>필기모드</h3>
           <p>아래 <b>필기모드</b>를 누르면 위쪽에 슬림 필기바가 떠요. 파랑·빨강·검정 펜과 노랑·연두 형광펜, 색·굵기·투명도, 음악 기호(활 ⊓ ∨, 변화표, 페르마타, V.S., in 2·3·4·6, //, 셈여림, 악기 약어 등), 텍스트, 헤어핀·도형(크레센도 <, 데크레센도 >, 슬러, 화살표·동그라미·네모), 지우개, 실행 취소·재실행을 쓸 수 있어요. S펜 전용 모드에서는 펜만 필기해요.</p>
           <h3>페이지 넘기기</h3>
-          <p>화면 좌우를 탭하거나, 화면을 좌우로 슥 밀거나, 쪽 점 슬라이더를 끌거나, 블루투스 풋페달을 밟아 넘겨요. <b>페이지</b>에서 1 페이지·2 페이지·스크롤 레이아웃과 넘김 애니메이션(스택·스크롤·1-2·2-3 반쪽 넘김), 책갈피를 고를 수 있어요.</p>
-          <h3>페이지 조정</h3>
-          <p>아래 <b>페이지 조정</b>에서 <b>모든 페이지를 확대</b> 슬라이더(100~200%)를 움직이면 이 악보의 모든 쪽이 한 번에 커지고, 그 배율은 악보마다 저장돼 다음에 열어도 유지돼요. <b>현재 페이지 조정</b>으로 지금 쪽만 따로 확대할 수 있어요. <b>확대 잠금</b>은 기본으로 켜져 있어 손이 스쳐도 확대 배율이 흔들리지 않고, 끄면 두 손가락 핀치로도 확대할 수 있어요.</p>
+          <p>화면 좌우를 탭하거나, 화면을 좌우로 슥 밀거나, 쪽 점 슬라이더를 끌거나, 블루투스 풋페달을 밟아 넘겨요(악보를 가리는 떠 있는 화살표는 없어요). <b>페이지</b>에서 1 페이지·2 페이지·스크롤 레이아웃과 넘김 애니메이션(스택·스크롤·1-2·2-3 반쪽 넘김), 책갈피를 고를 수 있어요.</p>
+          <h3>페이지 조정 · 여백 자동 맞추기</h3>
+          <p>아래 <b>페이지 조정</b>에서 <b>여백 자동 맞추기</b>를 누르면 각 페이지의 흰(또는 종이색) 여백을 잉크 경계에 닿을 때까지만 잘라 내고 안전 여백(1.5%)을 남겨, 음표·제목·마디번호를 하나도 잘리지 않게 한 채로 악보를 화면 가득 키워요. <b>여백 조절</b> 슬라이더를 0%(원본)~100%(잉크에 바짝)로 직접 조절할 수 있어요. 설정은 악보마다 저장돼요. <b>현재 페이지 조정</b>으로 지금 쪽만 따로 확대할 수 있고, <b>확대 잠금</b>을 끄면 두 손가락 핀치로도 확대할 수 있어요.</p>
+          <h3>전체 화면 (악보만 보기)</h3>
+          <p>상단의 <b>전체화면</b> 버튼을 누르거나 화면 <b>가운데를 한 번 탭</b>하면 헤더·탭바·하단바·필기바·쪽 점·화살표까지 모두 숨고 악보만 화면 끝까지 가득 차요. 전체 화면에서 양끝을 탭하면 쪽이 넘어가고, 가운데를 탭하면 도구가 다시 나타나요(데스크톱은 Esc로도 나와요).</p>
           <h3>정보 · 공유</h3>
           <p><b>정보</b>에서 제목·작곡가·태그를 편집하고 책 표지를 바꿀 수 있어요. 공유·메일보내기·인쇄하기로 악보를 내보내요.</p>
           <h3>연습 도구</h3>
@@ -774,6 +782,6 @@
 <input type="file" id="jsonInput" accept="application/json,.json" hidden>
 <input type="file" id="coverInput" accept="image/*" hidden>
 <script src="vendor/pdf.min.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

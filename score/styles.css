@@ -1,5 +1,6 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) v8 — 따뜻한 미색 + 포레스트 그린 (Piascore 스타일)
+   트리니티스코어 (TrinityScore) v9 — 따뜻한 미색 + 포레스트 그린 (Piascore 스타일)
+   v9: 스마트 여백 자르기(잉크 경계 크롭) · 전체 화면(악보만) · 떠 있는 화살표/쪽 점 정리
    ========================================================================== */
 :root{
   --bg:#FAF7F0; --panel:#FFFDF9; --sub:#F2EDE2; --line:#E2DACB; --stage:#EFEAE0;
@@ -89,6 +90,8 @@ button{cursor:pointer; background:none; border:none; padding:0}
 #viewer{position:fixed; inset:0; background:var(--stage); overflow:hidden}
 #topBar{position:absolute; top:0; left:0; right:0; z-index:30; height:calc(44px + var(--safe-t)); padding:var(--safe-t) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l));
   display:flex; align-items:center; gap:6px; background:var(--bar); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--line)}
+/* PWA(black-translucent)에서 상태바가 헤더 위에 겹칠 때도 시계가 읽히도록 상단 안전영역에만 어두운 띠 */
+#topBar::before{content:""; position:absolute; left:0; right:0; top:0; height:var(--safe-t); background:rgba(26,29,24,.62); pointer-events:none}
 .tb-btn{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; min-width:48px; height:38px; color:var(--accent); font-size:10.5px; font-weight:600; border-radius:10px; flex:0 0 auto}
 .tb-btn:active{background:var(--accent-soft)}
 .tb-btn .ic{width:21px; height:21px; stroke-width:1.6}
@@ -136,6 +139,7 @@ body.theme-dark .pages.spread .page-holder:last-child{box-shadow:0 5px 20px rgba
 .swipe-peek{pointer-events:none}
 .stage.swiping .page-holder{pointer-events:none}
 .page-holder{position:relative; background:#fff; box-shadow:0 4px 18px rgba(30,32,28,.22), 0 1px 3px rgba(0,0,0,.12); flex:0 0 auto; overflow:hidden}
+.page-holder .page-plane{position:absolute; left:0; top:0}
 .page-holder canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
 .page-holder .ink-canvas{touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .half-wrap{position:absolute; inset:0; display:flex; flex-direction:column}
@@ -162,15 +166,23 @@ body.theme-dark .pages.spread .page-holder:last-child{box-shadow:0 5px 20px rgba
 
 /* 좌측 메트로놈 핸들 */
 .edge-metro{position:absolute; left:0; top:46%; z-index:26; width:58px; padding:10px 4px 9px; display:flex; flex-direction:column; align-items:center; gap:3px;
-  background:rgba(255,253,249,.94); color:var(--accent); border:1px solid var(--line); border-left:none; border-radius:0 14px 14px 0; box-shadow:2px 3px 10px rgba(44,47,43,.16); font-size:11px; font-weight:700}
+  background:rgba(255,253,249,.94); color:var(--accent); border:1px solid var(--line); border-left:none; border-radius:0 14px 14px 0; box-shadow:2px 3px 10px rgba(44,47,43,.16); font-size:11px; font-weight:700;
+  transition:opacity .18s ease, transform .18s ease}
+/* 악보가 화면 왼쪽 끝까지 펼쳐져 메트로놈 탭이 음표를 가리게 되면 왼쪽으로 접어 숨긴다 */
+.edge-metro.over-page{opacity:0; pointer-events:none; transform:translateX(-100%)}
 .edge-metro .ic{width:26px; height:26px; stroke-width:1.5}
 .edge-metro:active{background:var(--accent-soft)}
 .edge-metro.on{background:var(--accent-soft)}
 
-/* 도구 숨김 (가운데 탭) */
+/* 도구 숨김 (가운데 탭 · 전체화면) — 헤더·탭바·하단바·필기바·쪽 점·화살표·메트로놈까지 전부 숨김 */
 #viewer.ui-hidden #topBar, #viewer.ui-hidden .tabbar, #viewer.ui-hidden .bottombar, #viewer.ui-hidden .inkbar,
-#viewer.ui-hidden .dots, #viewer.ui-hidden .edge-metro, #viewer.ui-hidden #inkTray, #viewer.ui-hidden .edge-nav{opacity:0; pointer-events:none}
+#viewer.ui-hidden .dots, #viewer.ui-hidden .edge-metro, #viewer.ui-hidden #inkTray, #viewer.ui-hidden .edge-nav,
+#viewer.ui-hidden .gesture-zones{opacity:0; visibility:hidden; pointer-events:none}
 #viewer.ui-hidden .stage{--topH:0px}
+/* 전체 화면: 종이색 배경과 종이 경계 그림자를 지워 악보가 화면 끝까지 이어진 것처럼 */
+#viewer.ui-hidden .pages:not(.spread) .page-holder{box-shadow:none !important}
+#viewer.ui-hidden .pages.spread .page-holder:first-child{box-shadow:inset -26px 0 24px -20px rgba(30,32,28,.42) !important}
+#viewer.ui-hidden .pages.spread .page-holder:last-child{box-shadow:inset 26px 0 24px -20px rgba(30,32,28,.42) !important}
 body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 
 /* 양옆 페이지 넘김 (필기모드) */
@@ -182,19 +194,20 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 .edge-nav.hidden{display:none !important}
 .edge-nav:active{background:rgba(47,111,78,.8)}
 
-/* 쪽 점 슬라이더 */
-.dots{position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--botH) + 4px); z-index:26; width:min(74vw, 470px); height:34px; display:flex; align-items:center; padding:0 6px; touch-action:none}
-.dots-track{flex:1; display:flex; align-items:center; justify-content:space-between; gap:0; padding:0 12px; height:100%}
-.dot{width:7px; height:7px; border-radius:50%; background:rgba(110,115,104,.55); flex:0 0 auto; transition:background .15s, transform .15s}
-.dot.on{background:var(--accent); transform:scale(1.28)}
-.dots-knob{position:absolute; top:50%; width:32px; height:32px; margin-top:-16px; margin-left:-16px; border-radius:50%; background:#fff; border:1px solid rgba(44,47,43,.16); box-shadow:0 2px 8px rgba(32,34,30,.32); pointer-events:none; transition:left .12s ease}
+/* 쪽 점 슬라이더 — 하단 바 안쪽의 초슬림 진행 막대(악보 위에 떠서 가리지 않는다) */
+.dots{position:relative; flex:0 0 auto; width:100%; height:14px; display:flex; align-items:center; padding:0 2px; touch-action:none}
+.dots-track{flex:1; display:flex; align-items:center; justify-content:space-between; gap:0; padding:0 9px; height:100%}
+.dot{width:5px; height:5px; border-radius:50%; background:rgba(110,115,104,.5); flex:0 0 auto; transition:background .15s, transform .15s}
+.dot.on{background:var(--accent); transform:scale(1.4)}
+.dots-knob{position:absolute; top:50%; width:12px; height:12px; margin-top:-6px; margin-left:-6px; border-radius:50%; background:var(--accent); border:1.5px solid var(--panel); box-shadow:0 1px 3px rgba(32,34,30,.35); pointer-events:none; transition:left .12s ease}
 .dots.dragging .dots-knob{transition:none}
 
-/* 하단 5버튼 툴바 — 미색 유리 질감으로 악보 위에 가볍게 떠 있는 알약 바 */
-.bottombar{position:absolute; left:10px; right:10px; bottom:calc(8px + var(--safe-b)); z-index:30; height:56px;
-  padding:0 4px; display:flex; align-items:stretch;
+/* 하단 5버튼 툴바 — 미색 유리 질감으로 악보 위에 가볍게 떠 있는 알약 바. 맨 위 14px는 쪽 점 진행 막대 */
+.bottombar{position:absolute; left:10px; right:10px; bottom:calc(8px + var(--safe-b)); z-index:30; height:70px;
+  display:flex; flex-direction:column; align-items:stretch;
   background:var(--glass); backdrop-filter:blur(20px) saturate(1.35); -webkit-backdrop-filter:blur(20px) saturate(1.35);
   border:1px solid var(--glass-line); border-radius:20px; box-shadow:0 8px 26px rgba(32,34,30,.18), 0 1px 2px rgba(0,0,0,.06); overflow:hidden}
+.bottombar .btools{flex:1; display:flex; align-items:stretch; min-height:0; padding:0 4px}
 .btool{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--accent); font-size:10.5px; font-weight:600; min-width:0; border-radius:15px}
 .btool .ic{width:23px; height:23px; stroke-width:1.55}
 .btool:active, .btool.on{background:var(--accent-soft)}
@@ -290,8 +303,11 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 .adj-pct{text-align:center; font-size:11.5px; font-weight:700; color:var(--accent); margin-top:3px; font-variant-numeric:tabular-nums}
 .adj-lock{padding:4px 2px 2px; font-size:13.5px}
 .adj-lock-hint{margin:0 0 2px; font-size:11px; line-height:1.4; color:var(--muted); text-align:center}
-.pill-btn{display:block; width:100%; min-height:46px; border-radius:999px; border:1.5px solid var(--accent); color:var(--accent); font-weight:700; font-size:15px; background:var(--panel)}
+.pill-btn{display:block; width:100%; min-height:44px; border-radius:999px; border:1.5px solid var(--accent); color:var(--accent); font-weight:700; font-size:15px; background:var(--panel)}
 .pill-btn:active{background:var(--accent-soft)}
+.pill-btn.auto-crop{margin-bottom:10px; background:var(--accent); color:#fff; border-color:transparent}
+.pill-btn.auto-crop.on{background:var(--accent-dark); box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.pill-btn.auto-crop:active{background:var(--accent-dark)}
 .cur-adjust{margin-top:8px; padding-top:8px; border-top:1px dashed var(--line)}
 .cur-adjust .link-btn{display:block; margin:2px auto 0; font-size:12.5px}
 
@@ -696,7 +712,10 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
   .vtitle span{font-size:12.5px}
   .tb-btn{min-width:44px; font-size:10px}
   .btool{font-size:10px}
-  .bottombar{left:6px; right:6px; height:52px; border-radius:18px}
+  .bottombar{left:6px; right:6px; height:62px; border-radius:18px}
+  .dots{height:12px}
+  .dot{width:4px; height:4px}
+  .dots-knob{width:10px; height:10px; margin-top:-5px; margin-left:-5px}
   .btool .ic{width:22px; height:22px}
   .inkbar{top:calc(var(--chromeH, 76px) + 6px); height:44px; padding:0 4px; gap:0}
   .iq{width:24px; height:36px}
@@ -745,7 +764,7 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
   .tb-btn{height:34px}
   .tabbar{top:calc(40px + var(--safe-t)); height:28px}
   .tab{height:28px}
-  .bottombar{height:50px}
+  .bottombar{height:60px}
   .inkbar{height:42px}
   .edge-metro{top:44%}
   .dots{display:none}
