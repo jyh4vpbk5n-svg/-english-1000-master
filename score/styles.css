@@ -1,5 +1,5 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) v7 — 따뜻한 미색 + 포레스트 그린 (Piascore 스타일)
+   트리니티스코어 (TrinityScore) v8 — 따뜻한 미색 + 포레스트 그린 (Piascore 스타일)
    ========================================================================== */
 :root{
   --bg:#FAF7F0; --panel:#FFFDF9; --sub:#F2EDE2; --line:#E2DACB; --stage:#EFEAE0;
@@ -34,7 +34,7 @@ body.theme-dark .page-holder .pdf-canvas{filter:invert(.9) hue-rotate(180deg) br
 body.theme-sepia .page-holder .pdf-canvas{filter:sepia(.35) brightness(.99)}
 
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-html,body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink);
+html,body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); touch-action:manipulation;
   font-family:"Pretendard","Noto Sans KR","Noto Sans CJK KR",-apple-system,BlinkMacSystemFont,Roboto,"Malgun Gothic",sans-serif;
   font-size:15px; line-height:1.45; overscroll-behavior:none}
 html, body, #viewer, #stage, .tabbar, .bottombar, .inkbar, .pop, .sheet-head, .set-head, .drawer-head{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
@@ -115,7 +115,7 @@ body.theme-dark .tabbar{background:rgba(11,13,10,.5)}
    iOS Safari·Android Chrome의 브라우저 뒤로가기/당겨서 새로고침/네이티브 스크롤에 뺏기지 않게 한다 */
 .stage{position:absolute; inset:0; overflow:auto; touch-action:none; overscroll-behavior:contain; background:var(--stage); -webkit-overflow-scrolling:touch; scrollbar-width:none}
 .stage::-webkit-scrollbar{display:none}
-.pages{margin:auto; display:flex; gap:14px; width:max-content; align-items:center; justify-content:center}
+.pages{margin:auto; display:flex; gap:14px; width:max-content; flex:0 0 auto; align-items:center; justify-content:center}
 /* 2페이지 펼침면: 책등(gutter) 음영을 살린 한 권의 펼침면처럼 */
 .pages.spread{gap:0}
 .pages.spread .page-holder{box-shadow:0 5px 20px rgba(30,32,28,.22), 0 1px 3px rgba(0,0,0,.12)}
@@ -286,6 +286,10 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 .adj-row.small .lbl{flex:0 0 auto}
 .adj-val{font-size:12px; color:var(--muted); min-width:40px; text-align:right}
 .adj-divider{height:1px; background:var(--line); margin:12px -16px 12px}
+.adj-divider.slim{margin:10px -16px 2px}
+.adj-pct{text-align:center; font-size:11.5px; font-weight:700; color:var(--accent); margin-top:3px; font-variant-numeric:tabular-nums}
+.adj-lock{padding:4px 2px 2px; font-size:13.5px}
+.adj-lock-hint{margin:0 0 2px; font-size:11px; line-height:1.4; color:var(--muted); text-align:center}
 .pill-btn{display:block; width:100%; min-height:46px; border-radius:999px; border:1.5px solid var(--accent); color:var(--accent); font-weight:700; font-size:15px; background:var(--panel)}
 .pill-btn:active{background:var(--accent-soft)}
 .cur-adjust{margin-top:8px; padding-top:8px; border-top:1px dashed var(--line)}
@@ -622,6 +626,34 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 #modalBulk .chips{margin-top:6px}
 .confirm-msg{font-size:14.5px; line-height:1.6; margin:4px 0}
 
+/* 악보 저장 모달 (v8: 제목 · 분류 · 작곡가 입력) */
+.save-body{padding:16px 18px 18px}
+.save-preview{display:flex; align-items:center; gap:14px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--panel); margin-bottom:14px}
+.save-thumb{flex:0 0 70px; width:70px; height:93px; border-radius:6px; overflow:hidden; background:var(--sub); box-shadow:0 2px 8px rgba(44,47,43,.18); display:flex; align-items:center; justify-content:center; color:var(--accent)}
+.save-thumb img{width:100%; height:100%; object-fit:cover; display:block}
+.save-thumb .ic{width:28px; height:28px}
+.save-meta{min-width:0; flex:1}
+.save-meta-main{font-size:15.5px; font-weight:700; color:var(--ink); line-height:1.35}
+.save-meta-sub{font-size:12.5px; color:var(--muted); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.save-fields{display:flex; flex-direction:column; gap:10px; max-height:min(30vh, 260px); overflow:auto; -webkit-overflow-scrolling:touch}
+.save-field > .lbl{display:block; margin-bottom:6px}
+.save-body input.save-title{font-size:16px; font-weight:700}
+.save-body input.save-title:focus, #saveComposer:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+.save-multi{border:1px solid var(--line); border-radius:13px; background:var(--panel); padding:10px 10px 12px}
+.save-row{display:flex; align-items:center; gap:10px; margin-bottom:8px; min-width:0}
+.save-row-thumb{flex:0 0 38px; width:38px; height:50px; border-radius:4px; overflow:hidden; background:var(--sub); box-shadow:0 1px 4px rgba(44,47,43,.18)}
+.save-row-thumb img{width:100%; height:100%; object-fit:cover; display:block}
+.save-row-info{min-width:0; flex:1}
+.save-row-sub{font-size:13px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.save-row-meta{font-size:11.5px; color:var(--muted); margin-top:1px}
+.save-multi .lbl{display:block; margin-bottom:5px; font-size:12px}
+.save-lbl{display:block; margin:14px 0 6px}
+.save-opt{font-weight:500; color:var(--muted); font-size:12px}
+.save-cats{margin-top:0}
+.save-actions{position:sticky; bottom:0; display:flex; gap:8px; margin:10px -4px 0; padding:10px 4px 2px; background:var(--bg); z-index:1}
+.save-actions .btn{flex:1; min-height:46px; font-size:15px}
+.save-actions .btn.ghost{flex:0 0 96px}
+
 /* 연습 도구 */
 .p-row{display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13.5px; flex-wrap:wrap}
 .p-row input[type=range]{flex:1; accent-color:var(--accent); min-width:70px}
@@ -696,6 +728,9 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
   .ifoot-btn.small{padding:0 8px; font-size:11.5px}
   .pg-label{flex:0 0 58px}
   .sheet-body{padding:12px 12px 16px}
+  .save-body{padding:14px 14px 16px}
+  .save-thumb{flex:0 0 60px; width:60px; height:80px}
+  .save-actions .btn.ghost{flex:0 0 84px}
   .cp-grid{flex-wrap:wrap}
   .cp-widths{grid-template-columns:repeat(4, 1fr); width:100%; order:3}
   .cp-right{order:2}
