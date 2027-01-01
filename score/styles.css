@@ -107,14 +107,22 @@ body.theme-dark .tabbar{background:rgba(11,13,10,.5)}
 .tab.active::after{content:""; position:absolute; left:0; right:0; bottom:0; height:3.5px; background:var(--accent); border-radius:2px 2px 0 0}
 .tab.empty-tab{display:none}
 
-/* 무대 */
-.stage{position:absolute; inset:0; overflow:auto; touch-action:none; background:var(--stage); -webkit-overflow-scrolling:touch; scrollbar-width:none}
+/* 무대: touch-action:none — 가로 스와이프·두 손가락 확대·스크롤 모드의 세로 이동을 모두 JS 포인터 처리로 통일해
+   iOS Safari·Android Chrome의 브라우저 뒤로가기/당겨서 새로고침/네이티브 스크롤에 뺏기지 않게 한다 */
+.stage{position:absolute; inset:0; overflow:auto; touch-action:none; overscroll-behavior:contain; background:var(--stage); -webkit-overflow-scrolling:touch; scrollbar-width:none}
 .stage::-webkit-scrollbar{display:none}
 .pages{margin:auto; display:flex; gap:14px; width:max-content; align-items:center; justify-content:center}
 .pages.stack-in{animation:pgStack .28s cubic-bezier(.2,.7,.2,1)}
 .pages.slide-in{animation:pgSlide .24s cubic-bezier(.2,.7,.2,1)}
 @keyframes pgStack{from{transform:translateX(var(--from, 26px)) scale(.988); opacity:.35} to{transform:none; opacity:1}}
 @keyframes pgSlide{from{transform:translateX(var(--from, 40px)); opacity:.25} to{transform:none; opacity:1}}
+/* 가로 스와이프: 손가락을 따라오는 현재 쪽(swipe-cur)과 반대편에서 밀려 들어올 쪽(swipe-peek).
+   position:fixed로 띄워 translateX가 스테이지의 가로 스크롤 영역을 늘리지 않게 하고,
+   패딩·정렬은 .pages/.half-wrap 그대로라 일반 배치와 같은 위치에 놓인다. */
+.pages.swipe-cur, .pages.swipe-peek{position:fixed; left:0; right:0; top:0; bottom:0; width:auto; margin:0; z-index:1; will-change:transform}
+.half-wrap.swipe-cur, .half-wrap.swipe-peek{position:fixed; left:0; right:0; top:0; bottom:0; z-index:1; will-change:transform}
+.swipe-peek{pointer-events:none}
+.stage.swiping .page-holder{pointer-events:none}
 .page-holder{position:relative; background:#fff; box-shadow:0 4px 18px rgba(30,32,28,.22), 0 1px 3px rgba(0,0,0,.12); flex:0 0 auto; overflow:hidden}
 .page-holder canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
 .page-holder .ink-canvas{touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
