@@ -309,7 +309,31 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 .fav-empty{padding:40px 16px; text-align:center; color:var(--muted); font-size:13px; line-height:1.6}
 
 /* 페이지 조정 팝오버 */
-#popAdjust{width:min(320px, calc(100vw - 16px))}
+#popAdjust{width:min(332px, calc(100vw - 16px))}
+/* v12: 문서 전체 / 현재 페이지 세그먼트 · 큰 크기 슬라이더 · 초기화 · 접이식 세부 조정 */
+.adj-scope{margin-bottom:9px}
+.adj-scope .seg-btn{min-height:38px; font-size:15px}
+.adj-pagepick{display:flex; gap:6px; margin:0 0 9px}
+.adj-pagepick .pick-btn{flex:1; min-height:36px; border-radius:10px; border:1.5px solid var(--line); background:var(--panel); color:var(--accent); font-weight:700; font-size:13.5px; white-space:nowrap}
+.adj-pagepick .pick-btn.on{border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent)}
+.adj-size-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:2px 2px 0}
+.adj-size-title{font-size:14.5px; font-weight:700; color:var(--ink)}
+.adj-size-val{font-size:13px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; text-align:right}
+.adj-bigrow{display:flex; align-items:center; gap:8px; margin-top:2px}
+.adj-bigrow input[type=range]{flex:1; min-width:80px; height:44px; accent-color:var(--accent); cursor:pointer}
+.adj-btns{display:flex; gap:8px; margin-top:10px}
+.adj-btns .pill-btn{flex:1; margin:0; min-height:44px}
+.adj-btns .pill-btn.auto-crop{margin-bottom:0}
+.pill-btn.ghost{flex:0 0 82px; color:var(--muted); border-color:var(--line); font-size:14px}
+.pill-btn.ghost:active{background:var(--sub)}
+.adj-more{margin-top:10px; border-top:1px solid var(--line); padding-top:7px}
+.adj-more summary{list-style:none; cursor:pointer; font-size:12.5px; font-weight:700; color:var(--muted); padding:4px 2px; display:flex; align-items:center; justify-content:space-between}
+.adj-more summary::-webkit-details-marker{display:none}
+.adj-more summary::after{content:"▾"; font-size:12px; transition:transform .15s ease}
+.adj-more[open] summary::after{transform:rotate(180deg)}
+.adj-more[open] summary{color:var(--accent)}
+.adj-more .adj-trim-box{padding-top:4px}
+.page-holder.adj-target::after{content:""; position:absolute; inset:0; border:3px solid var(--accent); border-radius:3px; pointer-events:none; z-index:5}
 .adj-row{display:flex; align-items:center; gap:10px}
 .adj-row input[type=range]{flex:1; accent-color:var(--accent); min-width:80px; height:30px}
 .adj-s{width:20px; height:26px; color:var(--muted); stroke-width:1.5}

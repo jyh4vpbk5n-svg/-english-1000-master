@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-startup-image" href="icon-512.png">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body class="theme-cream">
 
@@ -154,47 +154,53 @@
 
 <div id="popAdjust" class="pop hidden">
   <div class="pop-pad">
-    <div class="pop-center-title">여백을 잘라 악보를 키웁니다</div>
-    <button id="btnAutoCrop" class="pill-btn auto-crop">여백 자동 맞추기</button>
-    <div class="adj-row">
+    <div class="seg seg-fill adj-scope" id="adjScope">
+      <button class="seg-btn on" data-scope="doc">문서 전체</button>
+      <button class="seg-btn" data-scope="page">현재 페이지</button>
+    </div>
+    <div id="adjPagePick" class="adj-pagepick hidden">
+      <button class="pick-btn on" data-sel="0">왼쪽 쪽</button>
+      <button class="pick-btn" data-sel="1">오른쪽 쪽</button>
+    </div>
+    <div class="adj-size-head">
+      <span class="adj-size-title">크기 조절</span>
+      <span id="sizeVal" class="adj-size-val">0% · 원본</span>
+    </div>
+    <div class="adj-bigrow">
       <svg class="ic adj-s"><use href="#i-page"/></svg>
-      <input id="adjSlider" type="range" min="0" max="160" step="1" value="0" aria-label="여백 자르기">
+      <input id="sizeSlider" type="range" min="0" max="200" step="1" value="0" aria-label="크기 조절 (여백 자르기 · 확대)">
       <svg class="ic adj-l"><use href="#i-page"/></svg>
     </div>
-    <div id="adjVal" class="adj-pct">0% · 원본</div>
-    <div class="adj-scale"><span>0% 원본</span><span>100% 잉크</span><span>160% 음표만</span></div>
-    <div class="adj-divider"></div>
-    <div class="adj-trim-box" id="adjTrimBox">
-      <div class="adj-row small">
-        <span class="lbl">위·아래 더 자르기</span>
-        <input id="trimYSlider" type="range" min="0" max="40" step="1" value="0" aria-label="위아래 더 자르기">
-        <span id="trimYVal" class="adj-val">0%</span>
-      </div>
-      <div class="adj-row small">
-        <span class="lbl">좌·우 더 자르기</span>
-        <input id="trimXSlider" type="range" min="0" max="30" step="1" value="0" aria-label="좌우 더 자르기">
-        <span id="trimXVal" class="adj-val">0%</span>
-      </div>
-      <p class="adj-trim-hint">100%를 넘기면 제목·푸터를 빼고 음표만 남기고, <b>위·아래 더 자르기</b>는 가로 음표(Vc. I 등)를 자르지 않고 위아래 여백만 더 잘라요.</p>
+    <div class="adj-scale"><span>0% 원본</span><span>100% 잉크</span><span>160% 음표만</span><span>200% 확대</span></div>
+    <p class="adj-trim-hint" id="adjHint">올리면 빈 여백부터 차례로 잘려 악보가 커져요. 글자·악기 라벨은 잘리지 않아요.</p>
+    <div class="adj-btns">
+      <button id="btnAutoCrop" class="pill-btn auto-crop">여백 자동 맞추기</button>
+      <button id="btnSizeReset" class="pill-btn ghost">초기화</button>
     </div>
-    <div class="adj-divider"></div>
-    <button id="btnFillMode" class="pill-btn fill-mode">화면 꽉 채우기 (세로 기준)</button>
-    <div class="adj-row small">
-      <span class="lbl">확대 배율</span>
-      <input id="zoomSlider" type="range" min="100" max="200" step="5" value="100" aria-label="확대 배율">
-      <span id="zoomVal" class="adj-val">100%</span>
-    </div>
-    <p class="adj-trim-hint" id="fillHint">켜면 위아래 빈 띠가 사라지고 화면 높이를 꽉 채워요. <b>확대 배율</b>을 올리면 더 크게 볼 수 있어요.</p>
-    <div class="adj-divider"></div>
-    <button id="btnPageAdjust" class="pill-btn">현재 페이지 조정</button>
-    <div id="curAdjust" class="cur-adjust hidden">
-      <div class="adj-row small">
-        <span class="lbl">이 쪽만</span>
-        <input id="curAdjSlider" type="range" min="60" max="200" step="5" value="100" aria-label="이 쪽만 확대">
-        <span id="curAdjVal" class="adj-val">100%</span>
+    <details id="adjMore" class="adj-more">
+      <summary>세부 조정</summary>
+      <div class="adj-trim-box" id="adjTrimBox">
+        <div class="adj-row small">
+          <span class="lbl">위·아래 더 자르기</span>
+          <input id="trimYSlider" type="range" min="0" max="40" step="1" value="0" aria-label="위아래 더 자르기">
+          <span id="trimYVal" class="adj-val">0%</span>
+        </div>
+        <div class="adj-row small">
+          <span class="lbl">좌·우 더 자르기</span>
+          <input id="trimXSlider" type="range" min="0" max="30" step="1" value="0" aria-label="좌우 더 자르기">
+          <span id="trimXVal" class="adj-val">0%</span>
+        </div>
+        <div class="adj-divider slim"></div>
+        <button id="btnFillMode" class="pill-btn fill-mode">화면 꽉 채우기 (세로 기준)</button>
+        <div class="adj-row small">
+          <span class="lbl">확대 배율</span>
+          <input id="zoomSlider" type="range" min="100" max="200" step="5" value="100" aria-label="확대 배율">
+          <span id="zoomVal" class="adj-val">100%</span>
+        </div>
+        <p class="adj-trim-hint" id="fillHint">켜면 위아래 빈 띠가 사라지고 화면 높이를 꽉 채워요. <b>확대 배율</b>을 올리면 더 크게 볼 수 있어요.</p>
+        <p class="adj-trim-hint">100%를 넘기면 제목·푸터를 빼고 음표만 남기고, <b>위·아래 더 자르기</b>는 가로 음표(Vc. I 등)를 자르지 않고 위아래 여백만 더 잘라요.</p>
       </div>
-      <button id="btnCurReset" class="link-btn">이 쪽 확대 초기화</button>
-    </div>
+    </details>
     <div class="adj-divider slim"></div>
     <label class="switch-row adj-lock"><span>확대 잠금</span><input id="chkZoomLock" type="checkbox" class="sw" checked><i class="sw-ui"></i></label>
     <p class="adj-lock-hint" id="zoomLockHint">켜면 손이 스쳐도 확대 배율이 고정돼요</p>
@@ -419,7 +425,7 @@
         <button class="set-row" id="rowAbout">
           <svg class="ic set-row-ic"><use href="#i-question"/></svg>
           <span class="set-row-t">앱 정보</span>
-          <span class="set-row-v">v11</span>
+          <span class="set-row-v">v12</span>
           <svg class="ic chev"><use href="#i-chev-r"/></svg>
         </button>
       </div>
@@ -805,6 +811,6 @@
 <input type="file" id="jsonInput" accept="application/json,.json" hidden>
 <input type="file" id="coverInput" accept="image/*" hidden>
 <script src="vendor/pdf.min.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
