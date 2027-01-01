@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-startup-image" href="icon-512.png">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body class="theme-cream">
 
@@ -167,7 +167,7 @@
     <span id="sizeVal" class="adj-size-val">0% 원본</span>
   </div>
   <div class="adj-l2">
-    <button id="btnAutoCrop" class="mini-btn auto-crop" title="빈 여백을 자동으로 잘라 잉크 경계에 맞춤">자동</button>
+    <button id="btnAutoCrop" class="mini-btn auto-crop" title="빈 여백을 자동으로 잘라 음표만 남기고 꽉 채움">자동</button>
     <button id="btnSizeReset" class="mini-btn ghost" title="0% 원본 크기로 되돌리기">초기화</button>
     <button id="btnAdjMore" class="mini-btn ghost" aria-expanded="false" title="위아래·좌우 더 자르기, 꽉 채우기, 확대 배율"><span>세부 ▾</span></button>
     <label class="adj-lock-mini" title="켜면 손이 스쳐도 확대 배율이 고정돼요"><span>확대 잠금</span><input id="chkZoomLock" type="checkbox" class="sw" checked><i class="sw-ui"></i></label>
@@ -194,7 +194,7 @@
         <span id="zoomVal" class="adj-val">100%</span>
       </div>
       <p class="adj-trim-hint" id="fillHint">켜면 위아래 빈 띠가 사라지고 화면 높이를 꽉 채워요. <b>확대 배율</b>을 올리면 더 크게 볼 수 있어요.</p>
-      <p class="adj-trim-hint" id="adjHint">0~100%는 빈 여백, 100~160%는 음표만 남기고 자르고, 160~200%는 그 위에 확대해요. 글자·악기 라벨은 잘리지 않아요.</p>
+      <p class="adj-trim-hint" id="adjHint">슬라이더를 올리면 위·아래·좌·우 여백과 가운데 책등 여백이 <b>같은 비율로 함께</b> 줄면서 악보만 커져요. 160%에서 음표만 꽉 차고, 160~200%는 그 위에 확대예요. 100%를 넘기면 제목·머리글 영역부터 차례로 잘려 나가고, 음표·악기 라벨은 안 잘리게 안전 여백을 둬요.</p>
       <p class="adj-lock-hint" id="zoomLockHint">켜면 손이 스쳐도 확대 배율이 고정돼요</p>
     </div>
   </div>
@@ -269,6 +269,26 @@
     <p class="hint">화면을 <b>왼쪽으로 슥 밀면 다음 쪽</b>, <b>오른쪽으로 슥 밀면 이전 쪽</b>으로 넘어가요. 누르는 동안 쪽이 손가락을 따라오고, 조금만 밀면 제자리로 돌아와요.</p>
     <p class="hint">화면 왼쪽 25%를 탭하면 이전 쪽, 오른쪽 25%를 탭하면 다음 쪽, 가운데를 탭하면 도구를 숨기거나 다시 보여요.</p>
     <p class="hint">두 손가락으로 벌리면 확대, 필기모드에서는 펜만 필기해요. 확대한 상태에서는 가장자리까지 밀었을 때 다음 쪽으로 넘어가요.</p>
+
+    <!-- v14: 눈 윙크 페이지 넘김 (MediaPipe FaceLandmarker · 기기 안에서만 인식, 기본 OFF) -->
+    <div class="wink-sec" id="winkSec">
+      <label class="switch-row wink-switch"><span><b>😉 윙크로 페이지 넘기기</b><small>전면 카메라로 한쪽 눈만 감으면 쪽이 넘어가요</small></span><input id="chkWink" type="checkbox" class="sw"><i class="sw-ui"></i></label>
+      <div id="winkBody" class="wink-body hidden">
+        <div class="wink-status"><i id="winkDot" class="wink-dot"></i><span id="winkStatus">카메라 꺼짐</span><video id="winkVideo" class="wink-preview" muted playsinline autoplay></video></div>
+        <div class="adj-row small wink-row">
+          <span class="lbl">윙크 유지 시간</span>
+          <input id="winkHold" type="range" min="150" max="600" step="10" value="280" aria-label="윙크 유지 시간">
+          <span id="winkHoldVal" class="adj-val">280ms</span>
+        </div>
+        <div class="adj-row small wink-row">
+          <span class="lbl">감도</span>
+          <input id="winkSens" type="range" min="20" max="85" step="1" value="55" aria-label="윙크 감도">
+          <span id="winkSensVal" class="adj-val">보통</span>
+        </div>
+        <label class="switch-row wink-mini"><span>카메라 좌우 반전 (거울 모드)</span><input id="chkWinkMirror" type="checkbox" class="sw" checked><i class="sw-ui"></i></label>
+        <p class="hint wink-hint" id="winkHint"><b>오른쪽 눈</b>을 윙크하면 <b>다음 쪽</b>, <b>왼쪽 눈</b>을 윙크하면 <b>이전 쪽</b>으로 넘어가요. 두 눈을 함께 깜빡이면 넘어가지 않아요. 영상은 기기 밖으로 나가지 않고 아이폰·아이패드 안에서만 눈을 인식해요.</p>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -418,7 +438,7 @@
         <button class="set-row" id="rowAbout">
           <svg class="ic set-row-ic"><use href="#i-question"/></svg>
           <span class="set-row-t">앱 정보</span>
-          <span class="set-row-v">v13</span>
+          <span class="set-row-v">v14</span>
           <svg class="ic chev"><use href="#i-chev-r"/></svg>
         </button>
       </div>
@@ -526,9 +546,9 @@
           <h3>필기모드</h3>
           <p>아래 <b>필기모드</b>를 누르면 위쪽에 슬림 필기바가 떠요. 파랑·빨강·검정 펜과 노랑·연두 형광펜, 색·굵기·투명도, 음악 기호(활 ⊓ ∨, 변화표, 페르마타, V.S., in 2·3·4·6, //, 셈여림, 악기 약어 등), 텍스트, 헤어핀·도형(크레센도 <, 데크레센도 >, 슬러, 화살표·동그라미·네모), 지우개, 실행 취소·재실행을 쓸 수 있어요. S펜 전용 모드에서는 펜만 필기해요.</p>
           <h3>페이지 넘기기</h3>
-          <p>화면 좌우를 탭하거나, 화면을 좌우로 슥 밀거나, 쪽 점 슬라이더를 끌거나, 블루투스 풋페달을 밟아 넘겨요(악보를 가리는 떠 있는 화살표는 없어요). <b>페이지</b>에서 1 페이지·2 페이지·스크롤 레이아웃과 넘김 애니메이션(스택·스크롤·1-2·2-3 반쪽 넘김), 책갈피를 고를 수 있어요.</p>
+          <p>화면 좌우를 탭하거나, 화면을 좌우로 슥 밀거나, 쪽 점 슬라이더를 끌거나, 블루투스 풋페달을 밟아 넘겨요(악보를 가리는 떠 있는 화살표는 없어요). 상단 <b>제스처</b>에서 <b>윙크로 페이지 넘기기</b>를 켜면 전면 카메라로 한쪽 눈만 윙크(기본 0.28초 유지)해 다음·이전 쪽으로 넘길 수 있어요(기본 꺼짐 — 켤 때만 카메라를 쓰고 영상은 기기 밖으로 나가지 않아요). <b>페이지</b>에서 1 페이지·2 페이지·스크롤 레이아웃과 넘김 애니메이션(스택·스크롤·1-2·2-3 반쪽 넘김), 책갈피를 고를 수 있어요.</p>
           <h3>페이지 조정 · 여백 자동 맞추기</h3>
-          <p>아래 <b>페이지 조정</b>에서 <b>여백 자동 맞추기</b>를 누르면 각 페이지의 흰(또는 종이색) 여백을 잉크 경계에 닿을 때까지만 잘라 내고 안전 여백(0.5%)을 남겨, 음표·제목·마디번호를 하나도 잘리지 않게 한 채로 악보를 화면 가득 키워요. <b>여백 조절</b> 슬라이더를 0%(원본)~100%(잉크에 바짝)~160%(제목·푸터를 빼고 음표만 꽉)까지 조절하고, <b>위·아래 / 좌·우 더 자르기</b>로 한 방향씩 더 바짝 자를 수 있어요. 2페이지 펼침면에서는 두 쪽 사이 틈이 1px+책등선으로 바짝 붙고, <b>화면 꽉 채우기(세로 기준)</b>를 켜면 위아래 빈 띠 없이 화면 높이를 100% 채워요(좌우로 넘치면 옆으로 밀어 보세요). <b>확대 배율</b>(100~200%)로 더 키울 수 있고, 홀수 쪽수라 마지막 한 장만 남을 때도 왼쪽 한쪽 자리에 같은 크기로 놓여요. 설정은 악보마다 저장돼요. <b>현재 페이지 조정</b>으로 지금 쪽만 따로 확대할 수 있고, <b>확대 잠금</b>을 끄면 두 손가락 핀치로도 확대할 수 있어요.</p>
+          <p>아래 <b>페이지 조정</b>에서 <b>여백 자동 맞추기</b>를 누르면 각 페이지의 흰(또는 종이색) 여백을 음표 영역에 닿을 때까지만 잘라 내고 안전 여백(0.8%)을 남겨 악보를 화면 가득 키워요. <b>크기</b> 슬라이더는 피아스코어처럼 0%(원본)에서 160%(음표만 꽉)까지 올리는 동안 <b>위·아래·좌·우 여백과 가운데 책등 여백이 같은 비율로 함께</b> 줄면서 오선지 중심을 그대로 둔 채 악보만 매끈하게 커져요. <b>위·아래 / 좌·우 더 자르기</b>로 한 방향씩 더 바짝 자를 수 있어요. 2페이지 펼침면에서는 두 쪽 사이 틈이 1px+책등선으로 바짝 붙고, <b>화면 꽉 채우기(세로 기준)</b>를 켜면 위아래 빈 띠 없이 화면 높이를 100% 채워요(좌우로 넘치면 옆으로 밀어 보세요). <b>확대 배율</b>(100~200%)로 더 키울 수 있고, 홀수 쪽수라 마지막 한 장만 남을 때도 왼쪽 한쪽 자리에 같은 크기로 놓여요. 설정은 악보마다 저장돼요. <b>현재 페이지 조정</b>으로 지금 쪽만 따로 확대할 수 있고, <b>확대 잠금</b>을 끄면 두 손가락 핀치로도 확대할 수 있어요.</p>
           <h3>전체 화면 (악보만 보기)</h3>
           <p>상단의 <b>전체화면</b> 버튼을 누르거나 화면 <b>가운데를 한 번 탭</b>하면 헤더·탭바·하단바·필기바·쪽 점·화살표까지 모두 숨고 악보만 화면 끝까지 가득 차요. 전체 화면에서 양끝을 탭하면 쪽이 넘어가고, 가운데를 탭하면 도구가 다시 나타나요(데스크톱은 Esc로도 나와요).</p>
           <h3>정보 · 공유</h3>
@@ -804,6 +824,6 @@
 <input type="file" id="jsonInput" accept="application/json,.json" hidden>
 <input type="file" id="coverInput" accept="image/*" hidden>
 <script src="vendor/pdf.min.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
