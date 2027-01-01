@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-startup-image" href="icon-512.png">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body class="theme-cream">
 
@@ -158,10 +158,25 @@
     <button id="btnAutoCrop" class="pill-btn auto-crop">여백 자동 맞추기</button>
     <div class="adj-row">
       <svg class="ic adj-s"><use href="#i-page"/></svg>
-      <input id="adjSlider" type="range" min="0" max="100" step="1" value="0" aria-label="여백 줄이기">
+      <input id="adjSlider" type="range" min="0" max="160" step="1" value="0" aria-label="여백 자르기">
       <svg class="ic adj-l"><use href="#i-page"/></svg>
     </div>
     <div id="adjVal" class="adj-pct">0% · 원본</div>
+    <div class="adj-scale"><span>0% 원본</span><span>100% 잉크</span><span>160% 음표만</span></div>
+    <div class="adj-divider"></div>
+    <div class="adj-trim-box" id="adjTrimBox">
+      <div class="adj-row small">
+        <span class="lbl">위·아래 더 자르기</span>
+        <input id="trimYSlider" type="range" min="0" max="30" step="1" value="0" aria-label="위아래 더 자르기">
+        <span id="trimYVal" class="adj-val">0%</span>
+      </div>
+      <div class="adj-row small">
+        <span class="lbl">좌·우 더 자르기</span>
+        <input id="trimXSlider" type="range" min="0" max="20" step="1" value="0" aria-label="좌우 더 자르기">
+        <span id="trimXVal" class="adj-val">0%</span>
+      </div>
+      <p class="adj-trim-hint">100%를 넘기면 제목·푸터를 빼고 음표만 남기고, <b>위·아래 더 자르기</b>는 가로 음표(Vc. I 등)를 자르지 않고 위아래 여백만 더 잘라요.</p>
+    </div>
     <div class="adj-divider"></div>
     <button id="btnPageAdjust" class="pill-btn">현재 페이지 조정</button>
     <div id="curAdjust" class="cur-adjust hidden">
@@ -396,7 +411,7 @@
         <button class="set-row" id="rowAbout">
           <svg class="ic set-row-ic"><use href="#i-question"/></svg>
           <span class="set-row-t">앱 정보</span>
-          <span class="set-row-v">v9</span>
+          <span class="set-row-v">v10</span>
           <svg class="ic chev"><use href="#i-chev-r"/></svg>
         </button>
       </div>
@@ -782,6 +797,6 @@
 <input type="file" id="jsonInput" accept="application/json,.json" hidden>
 <input type="file" id="coverInput" accept="image/*" hidden>
 <script src="vendor/pdf.min.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

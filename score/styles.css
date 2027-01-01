@@ -1,6 +1,7 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) v9 — 따뜻한 미색 + 포레스트 그린 (Piascore 스타일)
+   트리니티스코어 (TrinityScore) v10 — 따뜻한 미색 + 포레스트 그린 (Piascore 스타일)
    v9: 스마트 여백 자르기(잉크 경계 크롭) · 전체 화면(악보만) · 떠 있는 화살표/쪽 점 정리
+   v10: 여백 조절 0~160%(제목·푸터 빼고 음표만 꽉) · 위·아래/좌·우 더 자르기 · 전체 화면 상태바까지 종이색
    ========================================================================== */
 :root{
   --bg:#FAF7F0; --panel:#FFFDF9; --sub:#F2EDE2; --line:#E2DACB; --stage:#EFEAE0;
@@ -179,6 +180,15 @@ body.theme-dark .pages.spread .page-holder:last-child{box-shadow:0 5px 20px rgba
 #viewer.ui-hidden .dots, #viewer.ui-hidden .edge-metro, #viewer.ui-hidden #inkTray, #viewer.ui-hidden .edge-nav,
 #viewer.ui-hidden .gesture-zones{opacity:0; visibility:hidden; pointer-events:none}
 #viewer.ui-hidden .stage{--topH:0px}
+/* v10: 전체 화면에서는 상태바 바로 밑까지 악보 종이색이 이어지도록 상단 안전영역 스크림·테두리 띠를 없앤다 */
+html.fullscreen-paper, html.fullscreen-paper body{background:var(--paper-bg,#fff) !important}
+html.fullscreen-paper #viewer{background:var(--paper-bg,#fff)}
+html.fullscreen-paper .stage{background:var(--paper-bg,#fff)}
+/* 닫힌 보관함 서랍의 그림자가 왼쪽 가장자리에 검은 띠처럼 비치지 않게 */
+html.fullscreen-paper .drawer{box-shadow:none}
+html.fullscreen-paper .drawer-backdrop{display:none}
+#viewer.ui-hidden #topBar::before{background:transparent !important; opacity:0}
+#viewer.ui-hidden #topBar, #viewer.ui-hidden .tabbar{border-bottom-color:transparent}
 /* 전체 화면: 종이색 배경과 종이 경계 그림자를 지워 악보가 화면 끝까지 이어진 것처럼 */
 #viewer.ui-hidden .pages:not(.spread) .page-holder{box-shadow:none !important}
 #viewer.ui-hidden .pages.spread .page-holder:first-child{box-shadow:inset -26px 0 24px -20px rgba(30,32,28,.42) !important}
@@ -301,6 +311,15 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 .adj-divider{height:1px; background:var(--line); margin:12px -16px 12px}
 .adj-divider.slim{margin:10px -16px 2px}
 .adj-pct{text-align:center; font-size:11.5px; font-weight:700; color:var(--accent); margin-top:3px; font-variant-numeric:tabular-nums}
+/* v10: 여백 조절 눈금 · 위·아래 / 좌·우 더 자르기 */
+.adj-scale{display:flex; justify-content:space-between; gap:4px; margin:1px 2px 0; font-size:9.5px; color:var(--muted); font-weight:600; letter-spacing:-.02em}
+.adj-trim-box{padding:0 0 2px}
+#popAdjust .adj-row.small{gap:7px; margin:2px 0}
+#popAdjust .adj-row.small .lbl{flex:0 0 88px; font-size:11.5px; white-space:nowrap; letter-spacing:-.03em}
+#popAdjust .adj-row.small input[type=range]{min-width:0; height:26px}
+#popAdjust .adj-row.small .adj-val{min-width:34px; font-size:11px}
+.adj-trim-hint{margin:4px 0 0; font-size:10.5px; line-height:1.45; color:var(--muted)}
+.adj-trim-hint b{color:var(--accent)}
 .adj-lock{padding:4px 2px 2px; font-size:13.5px}
 .adj-lock-hint{margin:0 0 2px; font-size:11px; line-height:1.4; color:var(--muted); text-align:center}
 .pill-btn{display:block; width:100%; min-height:44px; border-radius:999px; border:1.5px solid var(--accent); color:var(--accent); font-weight:700; font-size:15px; background:var(--panel)}

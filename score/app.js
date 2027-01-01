@@ -186,9 +186,17 @@ async function renderPageCanvas(score, p, canvas, pxW) {
    · 배경색은 모서리 4곳의 중앙값 → 순백색뿐 아니라 베이지·미색·회색 스캔 악보도 여백으로 판정
    · 가로/세로 줄에 잉크가 3px 미만인 점(작은 페이지 번호·푸터 가는 글씨·먼지)은 무시
    · 결과는 score.inkBoxes[p] (페이지 정규화 0..1) 에 캐싱해 다시 계산하지 않는다
+   v10 — 여백 조절 0~160% + 위·아래 / 좌·우 더 자르기
+   · 0~100%: v9와 같음(페이지 가장자리 → 잉크 경계, 제목·푸터 글씨 포함)
+   · 100% 초과~160%: 잉크 상자 안쪽 '음표 영역(core)'까지 더 자른다.
+     core = 가로로 페이지 절반 이상을 잇는 오선(음표) 띠의 위아래 경계 → 제목·푸터 글줄과
+     그 안쪽 빈 여백이 빠지고 오선지가 화면을 채운다. core 를 찾지 못한 악보는 초과분만큼
+     상·하·좌·우를 균일하게(쪽당 최대 14%) 더 자른다.
+   · score.trimY(0~30%) / score.trimX(0~20%): 위·아래 / 좌·우를 독립적으로 더 자르는 미세 조정
    ========================================================================== */
 const FULL_BOX = { x0: 0, y0: 0, x1: 1, y1: 1 };
 const INK_LOWRES_W = 240;
+const CORE_LOWRES_W = 480;        // 오선이 또렷이 이어지는 해상도(240px에서는 가는 오선이 흐려져 끊긴다)
 const inkMeasuring = new Map();   // scoreId:p -> Promise<box|null>
 
 function isValidInkBox(b) { return !!(b && b.x1 > b.x0 && b.y1 > b.y0 && b.x0 >= 0 && b.y0 >= 0 && b.x1 <= 1.0001 && b.y1 <= 1.0001); }
@@ -232,8 +240,81 @@ function detectInkBox(data, w, h) {
     bg: '#' + hex(br) + hex(bg) + hex(bb),
   };
 }
+/* v10: 음표(오선) 영역 상자. 폭 480px 로 한 번 더 그려 '가로로 길게 이어지는 띠'(오선·음표)만 골라
+   그 위아래·좌우 경계를 구한다. 제목·작곡가·페이지 번호·푸터 같은 짧은 글줄은 빠진다. */
+function detectCoreBox(data, w, h, ink) {
+  const patch = Math.max(3, Math.round(Math.min(w, h) * 0.035));
+  const rs = [], gs = [], bs = [];
+  const corners = [[0, 0], [w - patch, 0], [0, h - patch], [w - patch, h - patch]];
+  for (const [cx, cy] of corners) for (let y = cy; y < cy + patch; y++) for (let x = cx; x < cx + patch; x++) {
+    const i = (y * w + x) * 4; rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
+  }
+  const med = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+  const br = med(rs), bg = med(gs), bb = med(bs);
+  const bgLum = 0.299 * br + 0.587 * bg + 0.114 * bb;
+  const lumThr = Math.max(46, bgLum * 0.22);
+  const row = new Uint16Array(h);
+  const mask = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const diff = Math.max(Math.abs(r - br), Math.abs(g - bg), Math.abs(b - bb));
+      if ((bgLum - lum) > lumThr || diff > 90) { mask[y * w + x] = 1; row[y]++; }
+    }
+  }
+  const KR = Math.max(2, Math.round(w * 0.008));
+  const gapM = Math.max(2, Math.round(h * 0.015));
+  const bands = []; let s = -1, last = -1;
+  for (let y = 0; y < h; y++) {
+    if (row[y] >= KR) { if (s < 0) s = y; last = y; }
+    else if (s >= 0 && y - last > gapM) { bands.push([s, last]); s = -1; last = -1; }
+  }
+  if (s >= 0) bands.push([s, last]);
+  // 오선은 가로로 페이지의 절반 이상을 잇는다(1줄 이상의 긴 가로선). 글줄은 이보다 짧다.
+  const mus = [];
+  for (const b of bands) {
+    let mx = 0; for (let y = b[0]; y <= b[1]; y++) if (row[y] > mx) mx = row[y];
+    if (mx >= w * 0.45) mus.push(b);
+  }
+  if (!mus.length) return null;
+  let minX = w, maxX = -1, minY = h, maxY = -1;
+  for (const [a, b] of mus) for (let y = a; y <= b; y++) {
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    for (let x = 0; x < w; x++) if (mask[y * w + x]) { if (x < minX) minX = x; if (x > maxX) maxX = x; }
+  }
+  if (maxX < minX || maxY < minY) return null;
+  const pad = 0.008;   // 음표 바로 옆에 0.8% 안전 여백(Vc. I 같은 왼쪽 악기 라벨이 가장자리에 붙지 않게)
+  const box = {
+    x0: Math.max(ink.x0, minX / w - pad), x1: Math.min(ink.x1, (maxX + 1) / w + pad),
+    y0: Math.max(ink.y0, minY / h - pad), y1: Math.min(ink.y1, (maxY + 1) / h + pad),
+  };
+  if (!(box.x1 > box.x0 + 0.05 && box.y1 > box.y0 + 0.05)) return null;
+  return box;
+}
+async function measureCoreBox(score, p, ink) {
+  const dims = getDims(score, p);
+  const cw = CORE_LOWRES_W, ch = Math.max(1, Math.round(cw * dims.h / dims.w));
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (score.kind === 'pdf') {
+    const src = await getPdfPage(score, p);
+    const vp = src.page.getViewport({ scale: cw / src.vp.width });
+    c.width = Math.max(1, Math.round(vp.width)); c.height = Math.max(1, Math.round(vp.height));
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+    await src.page.render({ canvasContext: ctx, viewport: vp }).promise;
+  } else {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+    const bmp = await getImageBitmap(score, p);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, cw, ch);
+  }
+  return detectCoreBox(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, ink);
+}
 async function measureInkBox(score, p) {
-  const have = inkBoxOf(score, p); if (have) return have;
+  const needCore = cropPct(score) > 100;
+  const have = inkBoxOf(score, p); if (have && (!needCore || have.v === 2)) return have;
   const key = score.id + ':' + p;
   if (inkMeasuring.has(key)) return inkMeasuring.get(key);
   const pr = (async () => {
@@ -258,6 +339,9 @@ async function measureInkBox(score, p) {
       const data = ctx.getImageData(0, 0, w, h).data;
       const box = detectInkBox(data, w, h);
       if (box) {
+        // v10: 음표 영역(core)도 함께 측정해 캐시에 넣는다 (v9 캐시(v 없음)는 100% 초과가 필요할 때만 다시 잰다)
+        try { box.core = await measureCoreBox(score, p, box); } catch (e) { console.warn('core measure failed', e); box.core = null; }
+        box.v = 2;
         if (!Array.isArray(score.inkBoxes)) score.inkBoxes = [];
         score.inkBoxes[p] = box;
         saveScoreRecord(score, false);
@@ -269,27 +353,61 @@ async function measureInkBox(score, p) {
   inkMeasuring.set(key, pr);
   return pr;
 }
-function cropPct(score) { const v = Number(score && score.crop); return isFinite(v) ? clamp(v, 0, 100) : 0; }
-/* crop(0..100)% 만큼 페이지 가장자리에서 여백을 잘라낸 영역(페이지 정규화 좌표).
-   0% = 원본 그대로, 100% = 잉크 경계까지(자동 맞추기는 안전 여백 1.5%를 남기고, 슬라이더 100%는 여백 없이 바짝) */
+function cropPct(score) { const v = Number(score && score.crop); return isFinite(v) ? clamp(v, 0, 160) : 0; }
+function trimYPct(score) { const v = Number(score && score.trimY); return isFinite(v) ? clamp(v, 0, 30) : 0; }
+function trimXPct(score) { const v = Number(score && score.trimX); return isFinite(v) ? clamp(v, 0, 20) : 0; }
+function coreBoxOf(ink) {
+  const c = ink && ink.core;
+  if (!c) return null;
+  if (!(c.x1 > c.x0 + 0.05 && c.y1 > c.y0 + 0.05)) return null;
+  if (c.x0 < ink.x0 - 0.002 || c.x1 > ink.x1 + 0.002 || c.y0 < ink.y0 - 0.002 || c.y1 > ink.y1 + 0.002) return null;
+  return c;
+}
+/* 위·아래(trimY)·좌·우(trimX) 미세 트림: 지금 상자의 세로/가로 길이에 대해 쪽당 %만큼 안쪽으로 더 자른다 */
+function edgeTrimBox(box, score) {
+  const ty = trimYPct(score) / 100, tx = trimXPct(score) / 100;
+  if (ty <= 0 && tx <= 0) return box;
+  const dy = box.y1 - box.y0, dx = box.x1 - box.x0;
+  return { x0: box.x0 + dx * tx, x1: box.x1 - dx * tx, y0: box.y0 + dy * ty, y1: box.y1 - dy * ty };
+}
+/* crop(0..160)% 만큼 페이지 가장자리에서 여백을 잘라낸 영역(페이지 정규화 좌표).
+   0% = 원본 그대로, 0~100% = 페이지 가장자리→잉크 경계(자동 맞추기는 안전 여백 1.5%, 슬라이더 100%는 여백 없이 바짝),
+   100~160% = 잉크 경계 안쪽 음표 영역(core)까지(없으면 상·하·좌·우 균일하게 쪽당 14%까지),
+   그다음 위·아래(trimY)·좌·우(trimX) 미세 트림을 적용한다 */
 function cropBoxFor(score, p) {
   const c = cropPct(score) / 100;
-  if (c <= 0) return FULL_BOX;
-  const ink = inkBoxOf(score, p);
-  if (!ink) return FULL_BOX;
-  const pad = score.cropAuto ? 0.015 : 0;
-  const tx0 = Math.max(0, ink.x0 - pad), ty0 = Math.max(0, ink.y0 - pad);
-  const tx1 = Math.min(1, ink.x1 + pad), ty1 = Math.min(1, ink.y1 + pad);
-  return { x0: tx0 * c, y0: ty0 * c, x1: 1 + (tx1 - 1) * c, y1: 1 + (ty1 - 1) * c };
+  let box;
+  if (c <= 0) box = FULL_BOX;
+  else {
+    const ink = inkBoxOf(score, p);
+    if (!ink) return FULL_BOX;
+    const pad = score.cropAuto ? 0.015 : 0;
+    const tx0 = Math.max(0, ink.x0 - pad), ty0 = Math.max(0, ink.y0 - pad);
+    const tx1 = Math.min(1, ink.x1 + pad), ty1 = Math.min(1, ink.y1 + pad);
+    if (c <= 1) box = { x0: tx0 * c, y0: ty0 * c, x1: 1 + (tx1 - 1) * c, y1: 1 + (ty1 - 1) * c };
+    else {
+      const e = clamp((c - 1) / 0.6, 0, 1);
+      const core = coreBoxOf(ink);
+      if (core) box = { x0: tx0 + (core.x0 - tx0) * e, y0: ty0 + (core.y0 - ty0) * e, x1: tx1 + (core.x1 - tx1) * e, y1: ty1 + (core.y1 - ty1) * e };
+      else { const k = 0.14 * e; box = { x0: tx0 + (tx1 - tx0) * k, x1: tx1 - (tx1 - tx0) * k, y0: ty0 + (ty1 - ty0) * k, y1: ty1 - (ty1 - ty0) * k }; }
+    }
+  }
+  return edgeTrimBox(box, score);
 }
-/* 지금 화면에 필요한 페이지들의 잉크 상자를 준비(없으면 측정)한다 */
+function pageNeedsInk(ent) {
+  const sc = ent.score, c = cropPct(sc), ink = inkBoxOf(sc, ent.p);
+  if (!(c > 0 || S.uiHidden)) return false;
+  if (!ink) return true;
+  return c > 100 && ink.v !== 2;
+}
+/* 지금 화면에 필요한 페이지들의 잉크 상자(와 v10 음표 영역)를 준비(없으면 측정)한다 */
 async function ensureInkBoxesForStage() {
   const targets = [];
   if (S.layout === 'scroll') { for (const e of S.entries) targets.push(e); }
   else if (S.layout === 'half') { for (const i of [S.idx, S.idx + 1]) if (S.entries[i]) targets.push(S.entries[i]); }
   else { const idxs = S.double ? [S.idx, S.idx + 1] : [S.idx]; for (const i of idxs) if (S.entries[i]) targets.push(S.entries[i]); }
   const todo = [];
-  for (const e of targets) { if ((cropPct(e.score) > 0 || S.uiHidden) && !inkBoxOf(e.score, e.p)) todo.push(e); }
+  for (const e of targets) { if (pageNeedsInk(e)) todo.push(e); }
   for (let i = 0; i < todo.length; i += 4) {
     await Promise.all(todo.slice(i, i + 4).map((e) => measureInkBox(e.score, e.p)));
   }
@@ -889,7 +1007,18 @@ const saveScoreZoom = saveScoreRecord;
 function adjLabel(sc) {
   const c = Math.round(cropPct(sc));
   if (c <= 0) return '0% · 원본';
-  return c + '%' + (sc && sc.cropAuto ? ' · 자동' : '');
+  if (c < 100) return c + '%' + (sc && sc.cropAuto ? ' · 자동' : '');
+  if (c === 100) return '100%' + (sc && sc.cropAuto ? ' · 자동' : ' · 잉크 경계');
+  if (c >= 160) return '160% · 음표만 꽉 차게';
+  return c + '% · 더 자르기';
+}
+function syncTrimUI(sc) {
+  const ty = Math.round(trimYPct(sc)), tx = Math.round(trimXPct(sc));
+  const ys = $id('trimYSlider'), yv = $id('trimYVal'), xs = $id('trimXSlider'), xv = $id('trimXVal');
+  if (ys) ys.value = String(ty);
+  if (yv) yv.textContent = ty + '%';
+  if (xs) xs.value = String(tx);
+  if (xv) xv.textContent = tx + '%';
 }
 function setScoreZoom(sc, z, opts = {}) {
   if (!sc) return 1;
@@ -931,6 +1060,7 @@ function syncAdjustUI() {
   const adj = $id('adjSlider'); if (adj) adj.value = String(c);
   const adjv = $id('adjVal'); if (adjv) adjv.textContent = adjLabel(sc);
   const ac = $id('btnAutoCrop'); if (ac) ac.classList.toggle('on', !!(sc && sc.cropAuto && cropPct(sc) > 0));
+  if (sc) syncTrimUI(sc);
   const zl = $id('chkZoomLock'); if (zl) zl.checked = !!S.zoomLock;
   const hint = $id('zoomLockHint'); if (hint) hint.textContent = S.zoomLock ? '켜면 손이 스쳐도 확대 배율이 고정돼요' : '끄면 두 손가락으로 자유롭게 확대할 수 있어요';
 }
@@ -978,13 +1108,31 @@ function updateFloatingChrome() {
   }
   metro.classList.toggle('over-page', overlap);
 }
-/* 전체 화면일 때는 무대 배경을 악보의 종이색으로 맞춰 좌우 여백까지 악보가 화면 끝까지 이어진 것처럼 보이게 한다 */
+/* 전체 화면일 때는 무대 배경을 악보의 종이색으로 맞춰 좌우 여백까지 악보가 화면 끝까지 이어진 것처럼 보이게 한다.
+   v10: iPad PWA 상태바 영역(하얀/크림색 띠)까지 악보 종이색으로 이어지도록 html·body 배경과
+   theme-color 메타까지 같은 종이색으로 실시간 갱신하고, 전체 화면을 끄면 앱 테마색으로 되돌린다. */
+function paperColorNow() {
+  if (S.theme === 'dark') return '#0B0D0A';
+  const ent = currentEntry(); const ink = ent && inkBoxOf(ent.score, ent.p);
+  return (ink && ink.bg) ? ink.bg : '#ffffff';
+}
 function applyStagePaper() {
   const stage = $id('stage');
   if (!stage) return;
-  if (!S.uiHidden || S.theme === 'dark') { stage.style.background = ''; return; }
-  const ent = currentEntry(); const ink = ent && inkBoxOf(ent.score, ent.p);
-  stage.style.background = (ink && ink.bg) ? ink.bg : '#ffffff';
+  const root = document.documentElement, body = document.body, meta = $('meta[name=theme-color]');
+  if (!S.uiHidden) {
+    stage.style.background = '';
+    root.classList.remove('fullscreen-paper'); root.style.removeProperty('--paper-bg');
+    root.style.background = ''; body.style.background = '';
+    applyTheme();   // theme-color 메타·테마 칩을 원래 앱 테마색으로 복원
+    return;
+  }
+  const color = paperColorNow();
+  root.classList.add('fullscreen-paper');
+  root.style.setProperty('--paper-bg', color);
+  stage.style.background = color;
+  root.style.background = color; body.style.background = color;
+  if (meta) meta.setAttribute('content', color);
 }
 
 /* 한 장(또는 가로 2쪽)을 담는 .pages 래퍼를 만든다. 스와이프 미리보기(peek)와 본 화면이 같은 계산을 쓰도록 분리 */
@@ -1286,6 +1434,7 @@ function updateChrome() {
   const adj = $id('adjSlider'); if (adj) { adj.value = String(Math.round(cropPct(ent.score))); }
   const adjv = $id('adjVal'); if (adjv) adjv.textContent = adjLabel(ent.score);
   const ac = $id('btnAutoCrop'); if (ac) ac.classList.toggle('on', !!(ent.score.cropAuto && cropPct(ent.score) > 0));
+  syncTrimUI(ent.score);
   const zl = $id('chkZoomLock'); if (zl) zl.checked = !!S.zoomLock;
   const curKey = ent.score.id + ':' + ent.p; const pz = S.pageZoom[curKey];
   const ca = $id('curAdjust'), cas = $id('curAdjSlider'), cav = $id('curAdjVal');
@@ -3207,7 +3356,7 @@ function showSetView(view) {
   if (view === 'detail') syncDetailUI();
   if (view === 'main') syncSettingsMain();
   if (view === 'pedal') { updatePedalUI(); renderPedalLog(); }
-  if (view === 'about') $id('aboutText').textContent = `트리니티스코어 (TrinityScore) v8 · ${S.scores.filter((s) => !s.deletedAt).length}권의 악보 · ${S.setlists.length}개의 곡목록 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
+  if (view === 'about') $id('aboutText').textContent = `트리니티스코어 (TrinityScore) v10 · ${S.scores.filter((s) => !s.deletedAt).length}권의 악보 · ${S.setlists.length}개의 곡목록 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
     + (('wakeLock' in navigator) ? '' : ' · 이 브라우저(iOS Safari)는 화면 꺼짐 방지(Wake Lock)를 지원하지 않아요. iPad 설정 → 디스플레이 및 밝기 → 자동 잠금을 「안 함」으로 두면 연주 중 화면이 꺼지지 않아요.');
 }
 function openSettings(view = 'main') {
@@ -3364,14 +3513,15 @@ function wireUI() {
 
   /* ---------- 즐겨찾기 · 페이지 조정(여백 자르기) ---------- */
   $id('favAdd').addEventListener('click', favAddCurrent);
-  // 여백 조절 슬라이더 — 0% 원본 그대로 ~ 100% 잉크 경계까지(안전 여백 없이 바짝)
+  // 여백 조절 슬라이더 — 0% 원본 그대로 ~ 100% 잉크 경계 ~ 160% 음표 영역까지 강하게 자르기
   $id('adjSlider').addEventListener('input', (e) => {
     const ent = currentEntry(); if (!ent) return;
-    const v = clamp(parseInt(e.target.value, 10) || 0, 0, 100);
+    const v = clamp(parseInt(e.target.value, 10) || 0, 0, 160);
     ent.score.crop = v; ent.score.cropAuto = false;
     $id('adjVal').textContent = adjLabel(ent.score);
     $id('btnAutoCrop').classList.remove('on');
-    if (v > 0 && !inkBoxOf(ent.score, ent.p)) {
+    const ink = inkBoxOf(ent.score, ent.p);
+    if (v > 0 && (!ink || (v > 100 && ink.v !== 2))) {
       ensureInkBoxesForStage().then(() => { applyLiveCrop(ent.score.id); scheduleRender(40); });
     } else {
       applyLiveCrop(ent.score.id);
@@ -3379,6 +3529,20 @@ function wireUI() {
     scheduleRender(220);
   });
   $id('adjSlider').addEventListener('change', () => { const ent = currentEntry(); if (!ent) return; saveScoreRecord(ent.score, true); scheduleRender(30); });
+  // v10: 위·아래 / 좌·우 더 자르기 — 서로 독립적인 미세 트림(쪽당 %). 가로 Vc. I 같은 음표 라벨을 살리려면 위·아래만 올린다
+  const onTrimInput = (key) => (e) => {
+    const ent = currentEntry(); if (!ent) return;
+    const max = key === 'trimY' ? 30 : 20;
+    const v = clamp(parseInt(e.target.value, 10) || 0, 0, max);
+    ent.score[key] = v;
+    syncTrimUI(ent.score);
+    applyLiveCrop(ent.score.id);
+    scheduleRender(220);
+  };
+  $id('trimYSlider').addEventListener('input', onTrimInput('trimY'));
+  $id('trimXSlider').addEventListener('input', onTrimInput('trimX'));
+  $id('trimYSlider').addEventListener('change', () => { const ent = currentEntry(); if (!ent) return; saveScoreRecord(ent.score, true); scheduleRender(30); });
+  $id('trimXSlider').addEventListener('change', () => { const ent = currentEntry(); if (!ent) return; saveScoreRecord(ent.score, true); scheduleRender(30); });
   // 여백 자동 맞추기 — 잉크 경계 + 안전 여백 1.5%에 딱 맞춰 모든 페이지의 흰 여백을 한 번에 제거
   $id('btnAutoCrop').addEventListener('click', async () => {
     const ent = currentEntry(); if (!ent) return;
@@ -3519,7 +3683,7 @@ function wireUI() {
   $id('rowBackup').addEventListener('click', () => { showSetView('backup'); syncDetailUI(); });
   $id('rowGuide').addEventListener('click', () => showSetView('guide'));
   $id('rowAbout').addEventListener('click', () => showSetView('about'));
-  $$('#themeRow .chip').forEach((c) => c.addEventListener('click', () => { S.theme = c.dataset.theme; localStorage.setItem('ts_theme', S.theme); applyTheme(); $$('#themeRow .chip').forEach((x) => x.classList.toggle('on', x === c)); }));
+  $$('#themeRow .chip').forEach((c) => c.addEventListener('click', () => { S.theme = c.dataset.theme; localStorage.setItem('ts_theme', S.theme); applyTheme(); applyStagePaper(); $$('#themeRow .chip').forEach((x) => x.classList.toggle('on', x === c)); }));
   $id('chkPenOnly').addEventListener('change', (e) => { S.penOnly = e.target.checked; localStorage.setItem('ts_penonly', S.penOnly ? '1' : '0'); toast(S.penOnly ? 'S펜 전용 모드: 펜으로만 필기해요' : '손가락으로도 필기할 수 있어요', 1800); syncInkTools(); });
   $id('chkAwake').addEventListener('change', (e) => { S.awake = e.target.checked; localStorage.setItem('ts_awake', S.awake ? '1' : '0'); if (S.awake) requestWake(); else releaseWake(); });
   $id('chkGesture2').addEventListener('change', (e) => { S.gesture = e.target.checked; localStorage.setItem('ts_gesture', S.gesture ? '1' : '0'); $id('chkGesture').checked = S.gesture; });
