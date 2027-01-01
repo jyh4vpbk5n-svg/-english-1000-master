@@ -180,6 +180,120 @@ async function renderPageCanvas(score, p, canvas, pxW) {
     ctx.drawImage(bmp, 0, 0, pxW, pxH);
   }
 }
+/* ==========================================================================
+   v9 — 스마트 여백 자르기 (Smart Margin Crop)
+   페이지를 저해상도(폭 240px)로 그려 '종이(배경)색과 다른 잉크 픽셀'의 경계 상자를 구한다.
+   · 배경색은 모서리 4곳의 중앙값 → 순백색뿐 아니라 베이지·미색·회색 스캔 악보도 여백으로 판정
+   · 가로/세로 줄에 잉크가 3px 미만인 점(작은 페이지 번호·푸터 가는 글씨·먼지)은 무시
+   · 결과는 score.inkBoxes[p] (페이지 정규화 0..1) 에 캐싱해 다시 계산하지 않는다
+   ========================================================================== */
+const FULL_BOX = { x0: 0, y0: 0, x1: 1, y1: 1 };
+const INK_LOWRES_W = 240;
+const inkMeasuring = new Map();   // scoreId:p -> Promise<box|null>
+
+function isValidInkBox(b) { return !!(b && b.x1 > b.x0 && b.y1 > b.y0 && b.x0 >= 0 && b.y0 >= 0 && b.x1 <= 1.0001 && b.y1 <= 1.0001); }
+function inkBoxOf(score, p) {
+  const ib = score && score.inkBoxes && score.inkBoxes[p];
+  return isValidInkBox(ib) ? ib : null;
+}
+/* 픽셀 데이터에서 잉크 경계 상자를 계산한다 (페이지 정규화 0..1) */
+function detectInkBox(data, w, h) {
+  const patch = Math.max(3, Math.round(Math.min(w, h) * 0.035));
+  const rs = [], gs = [], bs = [];
+  const corners = [[0, 0], [w - patch, 0], [0, h - patch], [w - patch, h - patch]];
+  for (const [cx, cy] of corners) for (let y = cy; y < cy + patch; y++) for (let x = cx; x < cx + patch; x++) {
+    const i = (y * w + x) * 4; rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
+  }
+  const med = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+  const br = med(rs), bg = med(gs), bb = med(bs);
+  const bgLum = 0.299 * br + 0.587 * bg + 0.114 * bb;
+  const lumThr = Math.max(46, bgLum * 0.22);
+  const row = new Uint16Array(h), col = new Uint16Array(w);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const dark = bgLum - lum > lumThr;
+      const diff = Math.max(Math.abs(r - br), Math.abs(g - bg), Math.abs(b - bb));
+      if (dark || diff > 90) { row[y]++; col[x]++; }
+    }
+  }
+  const KR = Math.max(3, Math.round(w * 0.012));
+  const KC = Math.max(3, Math.round(h * 0.010));
+  let minX = -1, maxX = -1, minY = -1, maxY = -1;
+  for (let y = 0; y < h; y++) if (row[y] >= KR) { if (minY < 0) minY = y; maxY = y; }
+  for (let x = 0; x < w; x++) if (col[x] >= KC) { if (minX < 0) minX = x; maxX = x; }
+  if (minX < 0 || minY < 0) return null;
+  const hex = (v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0');
+  return {
+    x0: Math.max(0, (minX - 1) / w), y0: Math.max(0, (minY - 1) / h),
+    x1: Math.min(1, (maxX + 2) / w), y1: Math.min(1, (maxY + 2) / h),
+    bg: '#' + hex(br) + hex(bg) + hex(bb),
+  };
+}
+async function measureInkBox(score, p) {
+  const have = inkBoxOf(score, p); if (have) return have;
+  const key = score.id + ':' + p;
+  if (inkMeasuring.has(key)) return inkMeasuring.get(key);
+  const pr = (async () => {
+    try {
+      const dims = getDims(score, p);
+      const lw = INK_LOWRES_W, lh = Math.max(1, Math.round(lw * dims.h / dims.w));
+      const c = document.createElement('canvas'); c.width = lw; c.height = lh;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (score.kind === 'pdf') {
+        const src = await getPdfPage(score, p);
+        const vp = src.page.getViewport({ scale: lw / src.vp.width });
+        c.width = Math.max(1, Math.round(vp.width)); c.height = Math.max(1, Math.round(vp.height));
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        await src.page.render({ canvasContext: ctx, viewport: vp }).promise;
+      } else {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, lw, lh);
+        const bmp = await getImageBitmap(score, p);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bmp, 0, 0, lw, lh);
+      }
+      const w = c.width, h = c.height;
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const box = detectInkBox(data, w, h);
+      if (box) {
+        if (!Array.isArray(score.inkBoxes)) score.inkBoxes = [];
+        score.inkBoxes[p] = box;
+        saveScoreRecord(score, false);
+      }
+      return box;
+    } catch (e) { console.warn('ink measure failed', e); return null; }
+    finally { inkMeasuring.delete(key); }
+  })();
+  inkMeasuring.set(key, pr);
+  return pr;
+}
+function cropPct(score) { const v = Number(score && score.crop); return isFinite(v) ? clamp(v, 0, 100) : 0; }
+/* crop(0..100)% 만큼 페이지 가장자리에서 여백을 잘라낸 영역(페이지 정규화 좌표).
+   0% = 원본 그대로, 100% = 잉크 경계까지(자동 맞추기는 안전 여백 1.5%를 남기고, 슬라이더 100%는 여백 없이 바짝) */
+function cropBoxFor(score, p) {
+  const c = cropPct(score) / 100;
+  if (c <= 0) return FULL_BOX;
+  const ink = inkBoxOf(score, p);
+  if (!ink) return FULL_BOX;
+  const pad = score.cropAuto ? 0.015 : 0;
+  const tx0 = Math.max(0, ink.x0 - pad), ty0 = Math.max(0, ink.y0 - pad);
+  const tx1 = Math.min(1, ink.x1 + pad), ty1 = Math.min(1, ink.y1 + pad);
+  return { x0: tx0 * c, y0: ty0 * c, x1: 1 + (tx1 - 1) * c, y1: 1 + (ty1 - 1) * c };
+}
+/* 지금 화면에 필요한 페이지들의 잉크 상자를 준비(없으면 측정)한다 */
+async function ensureInkBoxesForStage() {
+  const targets = [];
+  if (S.layout === 'scroll') { for (const e of S.entries) targets.push(e); }
+  else if (S.layout === 'half') { for (const i of [S.idx, S.idx + 1]) if (S.entries[i]) targets.push(S.entries[i]); }
+  else { const idxs = S.double ? [S.idx, S.idx + 1] : [S.idx]; for (const i of idxs) if (S.entries[i]) targets.push(S.entries[i]); }
+  const todo = [];
+  for (const e of targets) { if ((cropPct(e.score) > 0 || S.uiHidden) && !inkBoxOf(e.score, e.p)) todo.push(e); }
+  for (let i = 0; i < todo.length; i += 4) {
+    await Promise.all(todo.slice(i, i + 4).map((e) => measureInkBox(e.score, e.p)));
+  }
+}
 function dropScoreCaches(scoreId) {
   if (pdfDocs.has(scoreId)) { pdfDocs.get(scoreId).then((d) => { try { d.destroy(); } catch (e) {} }).catch(() => {}); pdfDocs.delete(scoreId); }
   for (const k of Array.from(pdfPages.keys())) if (k.startsWith(scoreId + ':')) pdfPages.delete(k);
@@ -372,6 +486,17 @@ function coverHTML(score) {
 async function loadScores() {
   S.scores = (await dbAll('scores')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   S.setlists = (await dbAll('setlists')).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  // v8에서 '모든 페이지 확대'(fitZoom)로 저장해 둔 악보는 v9 첫 실행 때 한 번만 여백 자동 맞추기로 이어받는다
+  const migrated = await dbGet('meta', 'v9cropmig').catch(() => null);
+  if (!migrated) {
+    for (const sc of S.scores) {
+      if (sc.crop == null && typeof sc.fitZoom === 'number' && sc.fitZoom > 1) {
+        sc.crop = 100; sc.cropAuto = true; sc.fitZoom = 1;
+        dbPut('scores', sc).catch(() => {});
+      }
+    }
+    dbPut('meta', { k: 'v9cropmig', v: true }).catch(() => {});
+  }
 }
 
 async function makeThumbFromCanvas(canvas) {
@@ -714,10 +839,16 @@ function toggleUI() {
   hidePop();
   if (!S.inkMode) $id('inkTray').classList.add('hidden');
   S.uiHidden = !S.uiHidden; $id('viewer').classList.toggle('ui-hidden', S.uiHidden);
+  if (S.uiHidden) $id('inkTray').classList.add('hidden');
   metrics();
   if (S.entries.length) renderStage();
-  if (S.uiHidden) toast('연주 집중 모드 — 화면을 탭하면 도구가 다시 보여요', 1300);
+  if (S.uiHidden) toast('전체 화면 — 악보만 보여요. 화면을 한 번 탭하면 도구가 다시 보여요', 1500);
   else { if (S.entries.length) positionKnob(); }
+}
+/* 전체 화면 모드 켜기/끄기 (헤더의 전체화면 버튼 · 가운데 탭이 같은 함수를 쓴다) */
+function setFullscreen(on) {
+  if (!!S.uiHidden === !!on) return;
+  toggleUI();
 }
 
 /* ------------------------------ 렌더링 ------------------------------ */
@@ -746,13 +877,19 @@ function effZoom(ent) {
   const pz = S.pageZoom[ent.score.id + ':' + ent.p];
   return scoreZoom(ent.score) * (pz || 1);
 }
-/* 악보별 확대 배율(score.fitZoom)은 scores 레코드에 저장돼 재열기·새로고침 후에도 유지된다 */
+/* 악보 레코드 저장(확대 배율·여백 자르기 설정·잉크 상자 캐시) — 재열기·새로고침 후에도 유지 */
 const scoreZoomSaveTimers = new Map();
-function saveScoreZoom(sc, immediate) {
+function saveScoreRecord(sc, immediate) {
   if (!sc) return;
   clearTimeout(scoreZoomSaveTimers.get(sc.id));
   const put = () => { scoreZoomSaveTimers.delete(sc.id); dbPut('scores', sc).catch((e) => console.error(e)); };
   if (immediate) put(); else scoreZoomSaveTimers.set(sc.id, setTimeout(put, 300));
+}
+const saveScoreZoom = saveScoreRecord;
+function adjLabel(sc) {
+  const c = Math.round(cropPct(sc));
+  if (c <= 0) return '0% · 원본';
+  return c + '%' + (sc && sc.cropAuto ? ' · 자동' : '');
 }
 function setScoreZoom(sc, z, opts = {}) {
   if (!sc) return 1;
@@ -770,16 +907,30 @@ function applyLiveZoom(scoreId) {
     if (l.scoreId !== scoreId) continue;
     const ent = S.entries[l.entryIdx]; if (!ent) continue;
     const z = S.layout === 'half' ? Math.min(effZoom(ent), 1.45) : effZoom(ent);
-    l.cssW = l.baseW * z; l.cssH = l.baseH * z;
-    l.holder.style.width = l.cssW + 'px'; l.holder.style.height = l.cssH + 'px';
+    l.zUsed = z; l.cssW = l.baseW * z; l.cssH = l.baseH * z;
+    applyLayerGeometry(l);
+  }
+  const st = $id('stage');
+  if (S.layout !== 'half' && st.scrollWidth > st.clientWidth + 1) st.scrollLeft = Math.round((st.scrollWidth - st.clientWidth) / 2);
+}
+/* 여백 조절 슬라이더를 끄는 동안: 크롭 상자만 바꿔 악보(음표)가 화면 안에 다 들어온 채로 점점 커지게 한다 */
+function applyLiveCrop(scoreId) {
+  for (const l of S.layers) {
+    if (l.scoreId !== scoreId) continue;
+    const ent = S.entries[l.entryIdx]; if (!ent) continue;
+    const z = S.layout === 'half' ? Math.min(effZoom(ent), 1.45) : effZoom(ent);
+    l.zUsed = z;
+    recalcLayer(l);
   }
   const st = $id('stage');
   if (S.layout !== 'half' && st.scrollWidth > st.clientWidth + 1) st.scrollLeft = Math.round((st.scrollWidth - st.clientWidth) / 2);
 }
 function syncAdjustUI() {
-  const ent = currentEntry(); const sz = ent ? scoreZoom(ent.score) : 1;
-  const adj = $id('adjSlider'); if (adj) adj.value = String(clamp(Math.round(sz * 100), 100, 200));
-  const adjv = $id('adjVal'); if (adjv) adjv.textContent = Math.round(sz * 100) + '%';
+  const ent = currentEntry(); const sc = ent ? ent.score : null;
+  const c = sc ? Math.round(cropPct(sc)) : 0;
+  const adj = $id('adjSlider'); if (adj) adj.value = String(c);
+  const adjv = $id('adjVal'); if (adjv) adjv.textContent = adjLabel(sc);
+  const ac = $id('btnAutoCrop'); if (ac) ac.classList.toggle('on', !!(sc && sc.cropAuto && cropPct(sc) > 0));
   const zl = $id('chkZoomLock'); if (zl) zl.checked = !!S.zoomLock;
   const hint = $id('zoomLockHint'); if (hint) hint.textContent = S.zoomLock ? '켜면 손이 스쳐도 확대 배율이 고정돼요' : '끄면 두 손가락으로 자유롭게 확대할 수 있어요';
 }
@@ -797,35 +948,64 @@ async function renderStage() {
   if (!S.entries.length) {
     $id('stageEmpty').classList.remove('hidden');
     stage.style.display = 'block';
+    applyStagePaper();
     metrics(); updateChrome(); return;
   }
   $id('stageEmpty').classList.add('hidden');
   const m = metrics();
+  // 여백 자르기가 켜졌거나 전체 화면이면 잉크 경계 상자(종이색 포함)를 먼저 준비한다(없으면 저해상도 1회 측정 후 캐시)
+  if (S.uiHidden || S.entries.some((e) => cropPct(e.score) > 0)) await ensureInkBoxesForStage();
+  if (seq !== renderSeq) return;
   if (S.layout === 'half') await renderHalf(seq, m);
   else if (S.layout === 'scroll') await renderScroll(seq, m);
   else await renderNormal(seq, m);
+  applyStagePaper();
+  updateFloatingChrome();
   updateChrome();
+}
+/* 떠 있는 메트로놈 탭이 악보를 가리게 되면(펼침면 크롭 등) 접어서 숨긴다 */
+function updateFloatingChrome() {
+  const metro = $id('edgeMetro'); if (!metro) return;
+  let overlap = false;
+  if (!S.uiHidden) {
+    const mr = metro.getBoundingClientRect();
+    if (mr.width && mr.height) {
+      for (const l of S.layers) {
+        const r = l.holder.getBoundingClientRect();
+        if (r.width && r.left < mr.right - 4 && r.right > mr.left && r.top < mr.bottom && r.bottom > mr.top) { overlap = true; break; }
+      }
+    }
+  }
+  metro.classList.toggle('over-page', overlap);
+}
+/* 전체 화면일 때는 무대 배경을 악보의 종이색으로 맞춰 좌우 여백까지 악보가 화면 끝까지 이어진 것처럼 보이게 한다 */
+function applyStagePaper() {
+  const stage = $id('stage');
+  if (!stage) return;
+  if (!S.uiHidden || S.theme === 'dark') { stage.style.background = ''; return; }
+  const ent = currentEntry(); const ink = ent && inkBoxOf(ent.score, ent.p);
+  stage.style.background = (ink && ink.bg) ? ink.bg : '#ffffff';
 }
 
 /* 한 장(또는 가로 2쪽)을 담는 .pages 래퍼를 만든다. 스와이프 미리보기(peek)와 본 화면이 같은 계산을 쓰도록 분리 */
 function buildNormalWrap(idx, m, extraCls) {
   const stage = $id('stage');
   const sw = stage.clientWidth, sh = stage.clientHeight;
-  const padT = S.uiHidden ? 8 : m.top + 2, padB = S.uiHidden ? 8 : m.bot + 2;
+  // 전체 화면(집중 모드): 여백 0 — 악보가 맨 위~맨 아래, 좌~우 끝까지 화면을 가득 채운다
+  const full = S.uiHidden;
+  const padT = full ? 0 : m.top + 2, padB = full ? 0 : m.bot + 2, padX = full ? 0 : 2;
   const idxs = S.double ? [idx, idx + 1].filter((i) => i < S.entries.length) : [idx];
   const double = idxs.length > 1;
   const wrap = document.createElement('div'); wrap.className = 'pages' + (double ? ' spread' : '') + (extraCls ? ' ' + extraCls : '');
-  wrap.style.padding = `${padT}px 2px ${padB}px`;
+  wrap.style.padding = `${padT}px ${padX}px ${padB}px`;
   const fitH = Math.max(150, sh - padT - padB);
+  const maxW = double ? (sw - padX * 2) / 2 : (sw - padX * 2);
   const layers = [];
   for (const i of idxs) {
     const ent = S.entries[i]; if (!ent) continue;
-    const dims = getDims(ent.score, ent.p); const aspect = dims.w / dims.h;
     const z = effZoom(ent);
-    let fitW = double ? Math.min((sw - 4) / 2, fitH * aspect) : Math.min(sw - 4, fitH * aspect);
-    fitW = Math.max(140, fitW);
-    const cssW = fitW * z, cssH = cssW / aspect;
-    const layer = makeLayer(ent, i, cssW, cssH, z);
+    const box = cropBoxFor(ent.score, ent.p);
+    const layer = makeLayer(ent, i, maxW, fitH, z, box);
     wrap.appendChild(layer.holder);
     layers.push(layer);
   }
@@ -847,14 +1027,49 @@ async function renderNormal(seq, m) {
   if (seq === renderSeq && stage.scrollWidth > stage.clientWidth + 1) stage.scrollLeft = Math.round((stage.scrollWidth - stage.clientWidth) / 2);
 }
 
-function makeLayer(ent, entryIdx, cssW, cssH, zUsed = 1) {
+/* 레이어 하나의 크롭 기하: 크롭 상자 안의 내용을 maxW×maxH 안에 fit-contain */
+function layerFit(ent, maxW, maxH, box) {
+  const dims = getDims(ent.score, ent.p);
+  const dx = box.x1 - box.x0, dy = box.y1 - box.y0;
+  const aspect = (dims.w * dx) / (dims.h * dy);
+  const fitW = Math.max(140, Math.min(maxW, maxH * aspect));
+  return { aspect, fitW, fitH: fitW / aspect };
+}
+/* holder 는 '잘라낸 보이는 영역' 크기(cssW×cssH)이고, 그 안의 .page-plane 은 페이지 전체를 그린 캔버스를
+   크롭 상자에 맞춰 밀어 넣어 overflow:hidden 으로 잘라 낸다. 필기 좌표(페이지 정규화 0..1)는
+   페이지 전체를 기준으로 하므로, 크롭을 바꿔도 캔버스와 함께 통째로 움직여 같은 음표 위에 그대로 남는다. */
+function applyLayerGeometry(l) {
+  l.holder.style.width = l.cssW + 'px'; l.holder.style.height = l.cssH + 'px';
+  if (l.halfPos) {
+    l.holder.style.left = '50%'; l.holder.style.marginLeft = (-l.cssW / 2) + 'px';
+    l.holder.style.top = l.halfPos === 'bottom' ? (-l.cssH / 2) + 'px' : '0px';
+  }
+  const dx = l.box.x1 - l.box.x0, dy = l.box.y1 - l.box.y0;
+  l.planeW = l.cssW / dx; l.planeH = l.cssH / dy;
+  l.plane.style.width = l.planeW + 'px'; l.plane.style.height = l.planeH + 'px';
+  l.plane.style.left = (-l.box.x0 * l.planeW) + 'px'; l.plane.style.top = (-l.box.y0 * l.planeH) + 'px';
+}
+function recalcLayer(l) {
+  const ent = S.entries[l.entryIdx]; if (!ent) return;
+  const box = cropBoxFor(ent.score, ent.p);
+  l.box = box;
+  const fit = layerFit(ent, l.maxW, l.maxH, box);
+  l.aspect = fit.aspect; l.baseW = fit.fitW; l.baseH = fit.fitH;
+  l.cssW = fit.fitW * l.zUsed; l.cssH = fit.fitH * l.zUsed;
+  applyLayerGeometry(l);
+}
+function makeLayer(ent, entryIdx, maxW, maxH, zUsed = 1, box = FULL_BOX, halfPos = null) {
   const holder = document.createElement('div'); holder.className = 'page-holder';
   holder.dataset.entry = String(entryIdx); holder.dataset.page = String(ent.p);
-  holder.style.width = cssW + 'px'; holder.style.height = cssH + 'px';
+  const plane = document.createElement('div'); plane.className = 'page-plane';
   const pc = document.createElement('canvas'); pc.className = 'pdf-canvas';
   const ic = document.createElement('canvas'); ic.className = 'ink-canvas';
-  holder.append(pc, ic);
-  const layer = { entryIdx, scoreId: ent.score.id, page: ent.p, holder, pc, ic, cssW, cssH, baseW: cssW / (zUsed || 1), baseH: cssH / (zUsed || 1), ready: false };
+  plane.append(pc, ic); holder.appendChild(plane);
+  const fit = layerFit(ent, maxW, maxH, box);
+  const layer = { entryIdx, scoreId: ent.score.id, page: ent.p, holder, plane, pc, ic,
+    maxW, maxH, box, zUsed: zUsed || 1, aspect: fit.aspect, baseW: fit.fitW, baseH: fit.fitH,
+    cssW: fit.fitW * (zUsed || 1), cssH: fit.fitH * (zUsed || 1), halfPos, planeW: 0, planeH: 0, ready: false };
+  applyLayerGeometry(layer);
   S.layers.push(layer);
   return layer;
 }
@@ -864,7 +1079,11 @@ async function drawLayer(layer, seq) {
   layer.drawing = true;
   const ent = S.entries[layer.entryIdx]; if (!ent) return;
   try {
-    const pxW = Math.min(Math.round(layer.cssW * DPR() * 1.35), 2600);
+    const dims = getDims(ent.score, ent.p);
+    // 페이지 전체(플레인)를 그리므로 해상도는 플레인 크기 기준. 너무 큰 캔버스는 면적 상한으로 줄인다
+    let pxW = Math.min(Math.round(layer.planeW * DPR() * 1.35), 2600);
+    const est = pxW * pxW * (dims.h / dims.w);
+    if (est > 6.5e6) pxW = Math.round(pxW * Math.sqrt(6.5e6 / est));
     await renderPageCanvas(ent.score, ent.p, layer.pc, Math.max(200, pxW));
     if (seq !== undefined && seq !== renderSeq) return;
     const ann = await getAnn(ent.score.id, ent.p);
@@ -887,32 +1106,31 @@ async function prefetchAround() {
 /* 절반반(위=다음 쪽, 아래=현재 쪽) 래퍼를 만든다. 스와이프 미리보기와 본 화면이 같은 계산을 쓰도록 분리 */
 function buildHalfWrap(idx, m, extraCls) {
   const stage = $id('stage');
-  const sh = stage.clientHeight;
+  const sh = stage.clientHeight; const sw = stage.clientWidth;
+  const full = S.uiHidden;
   const wrap = document.createElement('div'); wrap.className = 'half-wrap' + (extraCls ? ' ' + extraCls : '');
-  wrap.style.paddingTop = m.top + 'px'; wrap.style.paddingBottom = m.bot + 'px';
-  const sw = stage.clientWidth;
+  wrap.style.paddingTop = (full ? 0 : m.top) + 'px'; wrap.style.paddingBottom = (full ? 0 : m.bot) + 'px';
   const topBox = document.createElement('div'); topBox.className = 'half top';
   const botBox = document.createElement('div'); botBox.className = 'half bottom';
   wrap.append(topBox, botBox);
   const entBot = S.entries[idx]; const entTop = S.entries[idx + 1];
   const layers = [];
   if (!entBot) return { wrap, layers };
-  const dims = getDims(entBot.score, entBot.p); const aspect = dims.w / dims.h;
-  const avail = sh - m.top - m.bot;
-  const halfH = avail / 2 - 1;
-  const zHalf = Math.min(effZoom(entBot), 1.45);
-  const scale = Math.min((sw - 4) / dims.w, halfH / (dims.h / 2)) * zHalf;
-  const pageW = dims.w * scale, pageH = dims.h * scale;
+  const avail = sh - (full ? 0 : m.top + m.bot);
+  const maxH = Math.max(120, avail - 2);
+  const maxW = sw - (full ? 0 : 4);
 
   if (entTop) {
-    const layer = makeLayer(entTop, idx + 1, pageW, pageH, zHalf);
-    layer.holder.style.position = 'absolute'; layer.holder.style.left = '50%'; layer.holder.style.marginLeft = (-pageW / 2) + 'px'; layer.holder.style.top = '0px';
+    const zTop = Math.min(effZoom(entTop), 1.45);
+    const layer = makeLayer(entTop, idx + 1, maxW, maxH, zTop, cropBoxFor(entTop.score, entTop.p), 'top');
+    layer.holder.style.position = 'absolute';
     layer.holder.style.boxShadow = 'none';
     topBox.appendChild(layer.holder); layers.push(layer);
   } else { topBox.innerHTML = '<div class="half-hint">마지막 페이지입니다</div>'; }
 
-  const layer2 = makeLayer(entBot, idx, pageW, pageH, zHalf);
-  layer2.holder.style.position = 'absolute'; layer2.holder.style.left = '50%'; layer2.holder.style.marginLeft = (-pageW / 2) + 'px'; layer2.holder.style.top = (-pageH / 2) + 'px';
+  const zBot = Math.min(effZoom(entBot), 1.45);
+  const layer2 = makeLayer(entBot, idx, maxW, maxH, zBot, cropBoxFor(entBot.score, entBot.p), 'bottom');
+  layer2.holder.style.position = 'absolute';
   layer2.holder.style.boxShadow = 'none';
   botBox.appendChild(layer2.holder); layers.push(layer2);
   return { wrap, layers };
@@ -928,24 +1146,25 @@ async function renderHalf(seq, m) {
 async function renderScroll(seq, m) {
   const stage = $id('stage'); stage.style.display = 'block';
   const sw = stage.clientWidth;
+  const full = S.uiHidden;
   const wrap = document.createElement('div'); wrap.className = 'scroll-wrap';
-  wrap.style.padding = S.uiHidden ? '8px 8px 8px' : `${m.top + 2}px 2px ${m.bot + 2}px`;
+  wrap.style.padding = full ? '0' : `${m.top + 2}px 2px ${m.bot + 2}px`;
   stage.appendChild(wrap);
   const n = S.entries.length;
   let curLayer = null;
   let maxW = 0;
+  const base = Math.min(sw - (full ? 0 : 4), 1024);
   for (let i = 0; i < n; i++) {
-    const ent = S.entries[i]; const dims = getDims(ent.score, ent.p); const aspect = dims.w / dims.h;
+    const ent = S.entries[i];
     const z = effZoom(ent);
-    const base = Math.min(sw - 4, 1024);
-    const cssW = Math.max(140, base * z), cssH = cssW / aspect;
-    const layer = makeLayer(ent, i, cssW, cssH, z);
+    const box = cropBoxFor(ent.score, ent.p);
+    const layer = makeLayer(ent, i, base, Infinity, z, box);
     wrap.appendChild(layer.holder);
-    if (cssW > maxW) maxW = cssW;
+    if (layer.cssW > maxW) maxW = layer.cssW;
     if (i === S.idx) curLayer = layer;
   }
   // 확대된 쪽이 화면보다 넓으면 가운데가 보이도록 스크롤 영역을 넓힌다(양끝까지 팬 가능)
-  if (maxW + 4 > sw) wrap.style.width = Math.round(maxW + 4) + 'px';
+  if (maxW + (full ? 0 : 4) > sw) wrap.style.width = Math.round(maxW + (full ? 0 : 4)) + 'px';
   if (window.IntersectionObserver) {
     scrollObserver = new IntersectionObserver((entries) => {
       for (const en of entries) {
@@ -1047,8 +1266,9 @@ function updateChrome() {
   $id('vTitle').textContent = ent.score.title;
   $id('vMeta').textContent = `(${S.idx + 1}/${S.entries.length})`;
   updateDots();
-  $id('edgePrev').classList.toggle('hidden', !S.inkMode);
-  $id('edgeNext').classList.toggle('hidden', !S.inkMode);
+  // 좌우 < > 떠 있는 화살표는 악보를 가려서 항상 숨긴다(가장자리 탭·스와이프·페달로 넘김)
+  $id('edgePrev').classList.add('hidden');
+  $id('edgeNext').classList.add('hidden');
   // 페이지 팝오버 상태 동기화
   $$('#popPage .pg-tile[data-layout]').forEach((b) => {
     const l = b.dataset.layout; let on = false;
@@ -1063,8 +1283,9 @@ function updateChrome() {
     b.classList.toggle('on', on);
   });
   const cd = $id('chkDouble'); if (cd) cd.checked = S.double;
-  const adj = $id('adjSlider'); if (adj) { adj.value = String(clamp(Math.round(scoreZoom(ent.score) * 100), 100, 200)); }
-  const adjv = $id('adjVal'); if (adjv) adjv.textContent = Math.round(scoreZoom(ent.score) * 100) + '%';
+  const adj = $id('adjSlider'); if (adj) { adj.value = String(Math.round(cropPct(ent.score))); }
+  const adjv = $id('adjVal'); if (adjv) adjv.textContent = adjLabel(ent.score);
+  const ac = $id('btnAutoCrop'); if (ac) ac.classList.toggle('on', !!(ent.score.cropAuto && cropPct(ent.score) > 0));
   const zl = $id('chkZoomLock'); if (zl) zl.checked = !!S.zoomLock;
   const curKey = ent.score.id + ':' + ent.p; const pz = S.pageZoom[curKey];
   const ca = $id('curAdjust'), cas = $id('curAdjSlider'), cav = $id('curAdjVal');
@@ -1166,7 +1387,10 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 function redrawInk(layer, items) {
   const dpr = DPR(); const c = layer.ic;
-  const w = Math.max(1, Math.round(layer.cssW * dpr)), h = Math.max(1, Math.round(layer.cssH * dpr));
+  // 잉크 캔버스는 페이지 전체(플레인) 크기 — 크롭이면 플레인이 커져 그만큼 선명해진다
+  let w = Math.max(1, Math.round(layer.planeW * dpr));
+  if (w > 2800) w = 2800;
+  const h = Math.max(1, Math.round(w * (layer.planeH / Math.max(1, layer.planeW))));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
   for (const it of items) drawItem(ctx, it, w, h);
@@ -1179,9 +1403,13 @@ let draw = null, erasing = null, pinch = null, tapInfo = null;
 
 function normalizedFromEvent(e, layer) {
   const r = layer.holder.getBoundingClientRect();
-  const x = clamp((e.clientX - r.left) / r.width, -0.02, 1.02), y = clamp((e.clientY - r.top) / r.height, -0.02, 1.02);
+  const b = layer.box || FULL_BOX; const dx = b.x1 - b.x0, dy = b.y1 - b.y0;
+  const u = (e.clientX - r.left) / Math.max(1, r.width), v = (e.clientY - r.top) / Math.max(1, r.height);
+  // 화면(잘라낸 영역) 위 좌표 → 페이지 전체 정규화 좌표 (필기는 언제나 페이지 0..1 기준으로 저장)
+  const x = clamp(b.x0 + u * dx, b.x0 - 0.02 * dx, b.x1 + 0.02 * dx);
+  const y = clamp(b.y0 + v * dy, b.y0 - 0.02 * dy, b.y1 + 0.02 * dy);
   const pr = (e.pointerType === 'pen' && e.pressure > 0) ? e.pressure : 0.5;
-  return [x, y, pr];
+  return [clamp(x, -0.02, 1.02), clamp(y, -0.02, 1.02), pr];
 }
 function strokeWidthNorm() { return S.size / 560; }
 function hiWidthNorm() { return (S.size * 1.5) / 560; }
@@ -1254,7 +1482,7 @@ function wireStagePointer() {
       for (const ev of evs) {
         const pt = normalizedFromEvent(ev, layer);
         const prev = draw.item.pts[draw.item.pts.length - 1];
-        if (Math.abs(pt[0] - prev[0]) * layer.cssW < 0.6 && Math.abs(pt[1] - prev[1]) * layer.cssH < 0.6) continue;
+        if (Math.abs(pt[0] - prev[0]) * layer.planeW < 0.6 && Math.abs(pt[1] - prev[1]) * layer.planeH < 0.6) continue;
         draw.item.pts.push(pt);
         ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = draw.item.color;
         const alpha = draw.item.alpha == null ? 1 : draw.item.alpha;
@@ -1278,7 +1506,7 @@ function wireStagePointer() {
     if (draw && e.pointerId === draw.pointerId) {
       const d = draw; draw = null;
       if (d.kind === 'shape') {
-        if (Math.hypot((d.item.x2 - d.item.x1) * d.layer.cssW, (d.item.y2 - d.item.y1) * d.layer.cssH) > 8) {
+        if (Math.hypot((d.item.x2 - d.item.x1) * d.layer.planeW, (d.item.y2 - d.item.y1) * d.layer.planeH) > 8) {
           addHistoryAdd(d.layer, d.item).then(() => redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page).items));
         } else { redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page)?.items || []); }
         return;
@@ -1299,7 +1527,13 @@ function wireStagePointer() {
         const holderEl = el && el.closest ? el.closest('.page-holder') : null;
         const r = holderEl ? holderEl.getBoundingClientRect() : stage.getBoundingClientRect();
         const fx = r.width ? (ti.x - r.left) / r.width : 0.5;
-        if (S.uiHidden) { toggleUI(); return; }
+        if (S.uiHidden) {
+          // 전체 화면: 양끝 탭 = 쪽 넘김, 가운데 탭 = 도구 다시 보기 (해제)
+          if (S.gesture && fx > 0.75) stepDir(1);
+          else if (S.gesture && fx < 0.25) stepDir(-1);
+          else toggleUI();
+          return;
+        }
         if (S.gesture) {
           if (fx < 0.25) stepDir(-1); else if (fx > 0.75) stepDir(1); else toggleUI();
         } else toggleUI();
@@ -1611,11 +1845,14 @@ async function placeText(layer, e) {
 }
 function eraseAt(layer, cx, cy) {
   const ann = annCache.get(layer.scoreId + ':' + layer.page); if (!ann) return;
-  const r = layer.holder.getBoundingClientRect(); const px = cx - r.left, py = cy - r.top;
+  const r = layer.holder.getBoundingClientRect(); const b = layer.box || FULL_BOX; const dx = b.x1 - b.x0, dy = b.y1 - b.y0;
+  // 페이지 전체 기준 픽셀 좌표로 변환해야 필기 항목(페이지 정규화 좌표)과 맞는다
+  const w = r.width / dx, h = r.height / dy;
+  const px = (cx - r.left) + b.x0 * w, py = (cy - r.top) + b.y0 * h;
   const th = 14;
   for (let i = ann.items.length - 1; i >= 0; i--) {
     const it = ann.items[i];
-    if (hitItem(it, px, py, r.width, r.height, th)) { eraseItemAt(layer, i); return; }
+    if (hitItem(it, px, py, w, h, th)) { eraseItemAt(layer, i); return; }
   }
 }
 function hitItem(it, px, py, w, h, th) {
@@ -2248,8 +2485,9 @@ function setInkMode(on) {
   $id('inkBar').classList.toggle('hidden', !on);
   buildInkTray(null);
   if (!on) { hidePop(); }
-  $id('edgePrev').classList.toggle('hidden', !on);
-  $id('edgeNext').classList.toggle('hidden', !on);
+  // 좌우 < > 화살표는 악보를 가리므로 필기 모드에서도 띄우지 않는다
+  $id('edgePrev').classList.add('hidden');
+  $id('edgeNext').classList.add('hidden');
   $id('btnUndo').disabled = !on;
   syncInkTools();
   metrics();
@@ -2591,7 +2829,7 @@ window.addEventListener('keydown', (e) => {
     logPedal(e, '키 학습 완료', was);
     toast(`저장됨: ${code}`); return;
   }
-  if (e.key === 'Escape') { if (savePlan) { if (!saveBusy) closeModal(); return; } if (openPopId) { hidePop(); return; } if (S.drawerOpen) { closeDrawer(); return; } if (!$id('modalBackdrop').classList.contains('hidden')) { closeModal(); return; } }
+  if (e.key === 'Escape') { if (savePlan) { if (!saveBusy) closeModal(); return; } if (openPopId) { hidePop(); return; } if (S.drawerOpen) { closeDrawer(); return; } if (!$id('modalBackdrop').classList.contains('hidden')) { closeModal(); return; } if (S.uiHidden) { toggleUI(); return; } }
   if (S.drawerOpen || !$id('modalBackdrop').classList.contains('hidden')) return;
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -3056,6 +3294,7 @@ function initDots() {
 function wireUI() {
   /* ---------- 뷰어 상단 ---------- */
   $id('btnDrawer').addEventListener('click', () => openDrawer(S.drawerTab));
+  $id('btnFullscreen').addEventListener('click', () => { hidePop(); setFullscreen(true); });
   $id('stageEmptyBtn').addEventListener('click', () => openDrawer('download'));
   $id('btnGesture').addEventListener('click', () => {
     showPop('popGesture', $id('btnGesture'), { markOn: true });
@@ -3123,15 +3362,36 @@ function wireUI() {
   $id('btnUndo').addEventListener('click', undo);
   $id('btnRedo').addEventListener('click', redo);
 
-  /* ---------- 즐겨찾기 · 페이지 조정 ---------- */
+  /* ---------- 즐겨찾기 · 페이지 조정(여백 자르기) ---------- */
   $id('favAdd').addEventListener('click', favAddCurrent);
+  // 여백 조절 슬라이더 — 0% 원본 그대로 ~ 100% 잉크 경계까지(안전 여백 없이 바짝)
   $id('adjSlider').addEventListener('input', (e) => {
     const ent = currentEntry(); if (!ent) return;
-    const v = clamp(parseInt(e.target.value, 10), 100, 200) / 100;
-    $id('adjVal').textContent = Math.round(v * 100) + '%';
-    setScoreZoom(ent.score, v, { live: true, render: 220 });
+    const v = clamp(parseInt(e.target.value, 10) || 0, 0, 100);
+    ent.score.crop = v; ent.score.cropAuto = false;
+    $id('adjVal').textContent = adjLabel(ent.score);
+    $id('btnAutoCrop').classList.remove('on');
+    if (v > 0 && !inkBoxOf(ent.score, ent.p)) {
+      ensureInkBoxesForStage().then(() => { applyLiveCrop(ent.score.id); scheduleRender(40); });
+    } else {
+      applyLiveCrop(ent.score.id);
+    }
+    scheduleRender(220);
   });
-  $id('adjSlider').addEventListener('change', () => { const ent = currentEntry(); if (!ent) return; saveScoreZoom(ent.score, true); scheduleRender(30); });
+  $id('adjSlider').addEventListener('change', () => { const ent = currentEntry(); if (!ent) return; saveScoreRecord(ent.score, true); scheduleRender(30); });
+  // 여백 자동 맞추기 — 잉크 경계 + 안전 여백 1.5%에 딱 맞춰 모든 페이지의 흰 여백을 한 번에 제거
+  $id('btnAutoCrop').addEventListener('click', async () => {
+    const ent = currentEntry(); if (!ent) return;
+    ent.score.crop = 100; ent.score.cropAuto = true;
+    syncAdjustUI();
+    toast('여백을 자동으로 맞추는 중…', 1100);
+    await ensureInkBoxesForStage();
+    applyLiveCrop(ent.score.id);
+    saveScoreRecord(ent.score, true);
+    scheduleRender(20);
+    syncAdjustUI();
+    toast('여백을 자동으로 맞췄어요 — 악보가 화면 가득 커졌어요', 1700);
+  });
   $id('chkZoomLock').addEventListener('change', (e) => {
     S.zoomLock = !!e.target.checked;
     try { localStorage.setItem('ts_zoomlock', S.zoomLock ? '1' : '0'); } catch (err) {}
