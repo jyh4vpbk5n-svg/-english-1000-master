@@ -1,5 +1,5 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v5: 미색+그린 Piascore 스타일 UI) */
-const CACHE = 'trinityscore-v5';
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v6: 가로 스와이프 페이지 넘김) */
+const CACHE = 'trinityscore-v6';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',

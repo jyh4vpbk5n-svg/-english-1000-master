@@ -596,6 +596,10 @@ function effZoom(ent) {
 }
 
 async function renderStage() {
+  // 화면을 다시 그리기 전에 진행 중인 스와이프(드래그·슬라이드 애니메이션)를 먼저 정리해
+  // 미리보기 레이어·래퍼가 고아가 되지 않게 한다 (회전·크기 변경 등).
+  if (pendingSwipeFinish) finishPendingSwipe();
+  if (swipe) { abortSwipe(swipe); swipe = null; }
   const seq = ++renderSeq;
   const stage = $id('stage');
   if (scrollObserver) { try { scrollObserver.disconnect(); } catch (e) {} scrollObserver = null; }
@@ -614,20 +618,17 @@ async function renderStage() {
   updateChrome();
 }
 
-async function renderNormal(seq, m) {
-  const stage = $id('stage'); stage.style.display = 'flex';
+/* 한 장(또는 가로 2쪽)을 담는 .pages 래퍼를 만든다. 스와이프 미리보기(peek)와 본 화면이 같은 계산을 쓰도록 분리 */
+function buildNormalWrap(idx, m, extraCls) {
+  const stage = $id('stage');
   const sw = stage.clientWidth, sh = stage.clientHeight;
   const padT = m.top + 10, padB = m.bot + 52;
-  const wrap = document.createElement('div'); wrap.className = 'pages';
+  const wrap = document.createElement('div'); wrap.className = 'pages' + (extraCls ? ' ' + extraCls : '');
   wrap.style.padding = `${padT}px 10px ${padB}px`;
-  if (S.turnDir && S.anim) {
-    wrap.classList.add(S.anim === 'stack' ? 'stack-in' : 'slide-in');
-    wrap.style.setProperty('--from', ((S.turnDir < 0 ? -1 : 1) * (S.anim === 'stack' ? 26 : 46)) + 'px');
-  }
-  stage.appendChild(wrap);
-  const idxs = S.double ? [S.idx, S.idx + 1].filter((i) => i < S.entries.length) : [S.idx];
+  const idxs = S.double ? [idx, idx + 1].filter((i) => i < S.entries.length) : [idx];
   const double = idxs.length > 1;
   const fitH = Math.max(150, sh - padT - padB);
+  const layers = [];
   for (const i of idxs) {
     const ent = S.entries[i]; if (!ent) continue;
     const dims = getDims(ent.score, ent.p); const aspect = dims.w / dims.h;
@@ -637,8 +638,20 @@ async function renderNormal(seq, m) {
     const cssW = fitW * z, cssH = cssW / aspect;
     const layer = makeLayer(ent, i, cssW, cssH);
     wrap.appendChild(layer.holder);
-    drawLayer(layer, seq);
+    layers.push(layer);
   }
+  return { wrap, layers };
+}
+
+async function renderNormal(seq, m) {
+  const stage = $id('stage'); stage.style.display = 'flex';
+  const { wrap, layers } = buildNormalWrap(S.idx, m, '');
+  if (S.turnDir && S.anim) {
+    wrap.classList.add(S.anim === 'stack' ? 'stack-in' : 'slide-in');
+    wrap.style.setProperty('--from', ((S.turnDir < 0 ? -1 : 1) * (S.anim === 'stack' ? 26 : 46)) + 'px');
+  }
+  stage.appendChild(wrap);
+  for (const l of layers) drawLayer(l, seq);
   S.turnDir = 0;
 }
 
@@ -679,18 +692,19 @@ async function prefetchAround() {
   prefetching = false;
 }
 
-async function renderHalf(seq, m) {
-  const stage = $id('stage'); stage.style.display = 'block';
+/* 절반반(위=다음 쪽, 아래=현재 쪽) 래퍼를 만든다. 스와이프 미리보기와 본 화면이 같은 계산을 쓰도록 분리 */
+function buildHalfWrap(idx, m, extraCls) {
+  const stage = $id('stage');
   const sh = stage.clientHeight;
-  const wrap = document.createElement('div'); wrap.className = 'half-wrap';
+  const wrap = document.createElement('div'); wrap.className = 'half-wrap' + (extraCls ? ' ' + extraCls : '');
   wrap.style.paddingTop = m.top + 'px'; wrap.style.paddingBottom = m.bot + 'px';
-  stage.appendChild(wrap);
   const sw = stage.clientWidth;
   const topBox = document.createElement('div'); topBox.className = 'half top';
   const botBox = document.createElement('div'); botBox.className = 'half bottom';
   wrap.append(topBox, botBox);
-  const entBot = S.entries[S.idx]; const entTop = S.entries[S.idx + 1];
-  if (!entBot) return;
+  const entBot = S.entries[idx]; const entTop = S.entries[idx + 1];
+  const layers = [];
+  if (!entBot) return { wrap, layers };
   const dims = getDims(entBot.score, entBot.p); const aspect = dims.w / dims.h;
   const avail = sh - m.top - m.bot;
   const halfH = avail / 2 - 1;
@@ -698,16 +712,24 @@ async function renderHalf(seq, m) {
   const pageW = dims.w * scale, pageH = dims.h * scale;
 
   if (entTop) {
-    const layer = makeLayer(entTop, S.idx + 1, pageW, pageH);
+    const layer = makeLayer(entTop, idx + 1, pageW, pageH);
     layer.holder.style.position = 'absolute'; layer.holder.style.left = '50%'; layer.holder.style.marginLeft = (-pageW / 2) + 'px'; layer.holder.style.top = '0px';
     layer.holder.style.boxShadow = 'none';
-    topBox.appendChild(layer.holder); drawLayer(layer, seq);
+    topBox.appendChild(layer.holder); layers.push(layer);
   } else { topBox.innerHTML = '<div class="half-hint">마지막 페이지입니다</div>'; }
 
-  const layer2 = makeLayer(entBot, S.idx, pageW, pageH);
+  const layer2 = makeLayer(entBot, idx, pageW, pageH);
   layer2.holder.style.position = 'absolute'; layer2.holder.style.left = '50%'; layer2.holder.style.marginLeft = (-pageW / 2) + 'px'; layer2.holder.style.top = (-pageH / 2) + 'px';
   layer2.holder.style.boxShadow = 'none';
-  botBox.appendChild(layer2.holder); drawLayer(layer2, seq);
+  botBox.appendChild(layer2.holder); layers.push(layer2);
+  return { wrap, layers };
+}
+
+async function renderHalf(seq, m) {
+  const stage = $id('stage'); stage.style.display = 'block';
+  const { wrap, layers } = buildHalfWrap(S.idx, m, '');
+  stage.appendChild(wrap);
+  for (const l of layers) drawLayer(l, seq);
 }
 
 async function renderScroll(seq, m) {
@@ -933,7 +955,7 @@ function layerByEntry(idx) { return S.layers.find((l) => l.entryIdx === idx); }
 
 /* ------------------------------ 포인터 입력 ------------------------------ */
 const ptrs = new Map();
-let draw = null, erasing = null, pinch = null, tapInfo = null, pan = null;
+let draw = null, erasing = null, pinch = null, tapInfo = null;
 
 function normalizedFromEvent(e, layer) {
   const r = layer.holder.getBoundingClientRect();
@@ -988,8 +1010,10 @@ function wireStagePointer() {
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
       return;
     }
+    finishPendingSwipe();
+    if (swipe) abortSwipe(swipe);
     tapInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
-    pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
+    swipe = newSwipeTrack(e);
   });
 
   stage.addEventListener('pointermove', (e) => {
@@ -1021,23 +1045,15 @@ function wireStagePointer() {
       return;
     }
     if (erasing && e.pointerId === erasing.pointerId) { e.preventDefault(); eraseAt(erasing.layer, e.clientX, e.clientY); return; }
-    if (pan && e.pointerId === pan.id && tapInfo) {
-      const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
-      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
-        tapInfo.moved = true;
-        if (stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight) {
-          stage.scrollLeft = pan.sl - dx; stage.scrollTop = pan.st - dy; e.preventDefault();
-        }
-      }
-      return;
-    }
-    if (tapInfo && tapInfo.id === e.pointerId) {
-      if (Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) > 12) tapInfo.moved = true;
+    if (swipe && swipe.id === e.pointerId) {
+      if (tapInfo && tapInfo.id === e.pointerId && Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) > SWIPE_SLOP) tapInfo.moved = true;
+      handleSwipeMove(e, swipe);
     }
   });
 
   function endPointer(e) {
     ptrs.delete(e.pointerId);
+    const cancelled = e.type === 'pointercancel';
     if (pinch && Array.from(ptrs.values()).filter((p) => p.type === 'touch').length < 2) { pinch = null; scheduleRender(60); }
     if (draw && e.pointerId === draw.pointerId) {
       const d = draw; draw = null;
@@ -1053,11 +1069,11 @@ function wireStagePointer() {
       return;
     }
     if (erasing && e.pointerId === erasing.pointerId) { erasing = null; return; }
-    if (pan && e.pointerId === pan.id) pan = null;
+    if (swipe && swipe.id === e.pointerId) { const tr = swipe; swipe = null; finishSwipe(tr, cancelled ? null : e, cancelled); }
     if (tapInfo && tapInfo.id === e.pointerId) {
       const ti = tapInfo; tapInfo = null;
       const dt = performance.now() - ti.t;
-      if (!ti.moved && dt < 500) {
+      if (!cancelled && !ti.moved && dt < 500) {
         if (openPopId) { hidePop(); return; }
         const el = document.elementFromPoint(ti.x, ti.y);
         const holderEl = el && el.closest ? el.closest('.page-holder') : null;
@@ -1075,7 +1091,7 @@ function wireStagePointer() {
   stage.addEventListener('dblclick', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => { if (!$id('modalBackdrop').classList.contains('hidden') || S.drawerOpen) e.preventDefault(); }, { passive: false });
 }
-function abortDraw() { draw = null; erasing = null; pan = null; }
+function abortDraw() { draw = null; erasing = null; tapInfo = null; if (swipe) { abortSwipe(swipe); swipe = null; } }
 
 function startPinch() {
   const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch'); if (ts.length < 2) return;
@@ -1086,6 +1102,249 @@ function updatePinch() {
   const d = Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y);
   const z = Math.round(clamp(pinch.z0 * d / pinch.d0, 0.5, 3) * 100) / 100;
   if (Math.abs(z - S.zoom) > 0.03) { S.zoom = z; scheduleRender(140); }
+}
+
+/* ------------------------------ 스와이프 페이지 넘김 ------------------------------ */
+/* 기본 배율(가로 스크롤 없음): 페이지가 손가락을 따라 움직이고, 기준을 넘으면 현재 쪽이 밀려 나가고
+   다음(이전) 쪽이 반대편에서 밀려 들어온다. 기준 미달이면 탄성 있게 원위치.
+   확대 상태(가로 스크롤 있음): 화면은 먼저 패닝되고, 가장자리에서 더 당기면 그때 쪽을 넘긴다.
+   세로 스크롤 모드: 기존 세로 스크롤만 한다(가로 스와이프 넘김 없음). */
+const SWIPE_SLOP = 10;        // px: 이 이상 움직이면 탭이 아니라 스와이프/팬
+const SWIPE_EDGE_PX = 72;     // 확대 상태 가장자리에서 이만큼 더 당기면 쪽 넘김
+let swipe = null;             // 진행 중인 포인터의 스와이프 추적
+let pendingSwipeFinish = null; // 커밋/복귀 애니메이션을 서둘러 끝내야 할 때 부르는 함수
+
+function turnStepSize() { return (S.double && S.layout === 'single') ? 2 : 1; }
+function turnTarget(turn) {
+  const n = S.entries.length; if (!n) return -1;
+  const step = turnStepSize();
+  const t = turn > 0 ? Math.min(n - 1, S.idx + step) : Math.max(0, S.idx - step);
+  return t === S.idx ? -1 : t;
+}
+function currentWrapEl() {
+  const stage = $id('stage');
+  for (const ch of stage.children) {
+    if (!ch.classList) continue;
+    if (!ch.classList.contains('pages') && !ch.classList.contains('half-wrap')) continue;
+    if (ch.classList.contains('swipe-peek') || ch.classList.contains('swipe-cur')) continue;
+    return ch;
+  }
+  return null;
+}
+function clearWrapAnim(wrap) {
+  if (!wrap) return;
+  wrap.classList.remove('stack-in', 'slide-in');
+  wrap.style.animation = 'none';
+}
+function newSwipeTrack(e) {
+  const stage = $id('stage');
+  return {
+    id: e.pointerId, x0: e.clientX, y0: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop,
+    axis: null, mode: null, turn: 0, dragX: 0, W: stage.clientWidth,
+    wrap: null, peek: null, peekLayers: [], captured: false,
+    samples: [{ t: performance.now(), x: e.clientX }],
+  };
+}
+function swipeVelocity(tr, xNow) {
+  const now = performance.now();
+  const ss = tr.samples.filter((s) => now - s.t < 110);
+  if (!ss.length) return 0;
+  const a = ss[0]; const dt = Math.max(1, now - a.t);
+  return (xNow - a.x) / dt; // px/ms
+}
+function removePeek(tr) {
+  if (!tr) return;
+  if (tr.peek) { tr.peek.remove(); tr.peek = null; }
+  if (tr.peekLayers && tr.peekLayers.length) {
+    const gone = tr.peekLayers; S.layers = S.layers.filter((l) => gone.indexOf(l) < 0);
+    tr.peekLayers = [];
+  }
+}
+function beginSwipeDrag(tr) {
+  tr.wrap = currentWrapEl();
+  if (!tr.wrap) return false;
+  clearWrapAnim(tr.wrap);
+  tr.wrap.classList.add('swipe-cur');
+  $id('stage').classList.add('swiping');
+  return true;
+}
+function buildSwipePeek(tr, turn) {
+  if (tr.peek) return;
+  const target = turnTarget(turn); if (target < 0) return;
+  const m = metrics();
+  const res = S.layout === 'half' ? buildHalfWrap(target, m, 'swipe-peek') : buildNormalWrap(target, m, 'swipe-peek');
+  if (!res || !res.wrap) return;
+  res.wrap.classList.add('swipe-peek');
+  $id('stage').appendChild(res.wrap);
+  tr.peek = res.wrap; tr.peekLayers = res.layers;
+  for (const l of res.layers) drawLayer(l, renderSeq);
+}
+function applySwipeDrag(tr, rawDx) {
+  const W = tr.W || $id('stage').clientWidth;
+  const turn = rawDx < 0 ? 1 : -1;
+  if (tr.turn !== turn) { removePeek(tr); tr.turn = turn; }
+  const target = turnTarget(turn);
+  let d = clamp(rawDx, -W, W);
+  if (target < 0) {
+    d = clamp(rawDx * 0.26, -W * 0.3, W * 0.3); // 첫/마지막 쪽: 고무줄 저항
+  } else {
+    buildSwipePeek(tr, turn);
+  }
+  tr.dragX = d;
+  if (tr.wrap) tr.wrap.style.transform = `translate3d(${d}px,0,0)`;
+  if (tr.peek) tr.peek.style.transform = `translate3d(${d + turn * W}px,0,0)`;
+}
+function startEdgePull(tr, turn) {
+  tr.mode = 'edge'; tr.turn = turn; tr.dragX = 0;
+  tr.wrap = currentWrapEl();
+  if (tr.wrap) clearWrapAnim(tr.wrap);
+}
+function handleSwipeMove(e, tr) {
+  const stage = $id('stage');
+  const dx = e.clientX - tr.x0, dy = e.clientY - tr.y0;
+  const dist = Math.hypot(dx, dy);
+  const now = performance.now();
+  tr.samples.push({ t: now, x: e.clientX });
+  while (tr.samples.length > 2 && now - tr.samples[1].t > 140) tr.samples.shift();
+
+  if (!tr.axis) {
+    if (dist < SWIPE_SLOP) return;
+    tr.axis = Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v';
+    if (tr.axis === 'h') {
+      if (S.layout === 'scroll' || openPopId) tr.mode = 'pan';
+      else {
+        const max = Math.max(0, stage.scrollWidth - stage.clientWidth);
+        const canPan = max > 1 && ((dx < 0 && tr.sl < max - 1) || (dx > 0 && tr.sl > 1));
+        if (canPan) tr.mode = 'pan';
+        else if (max > 1) startEdgePull(tr, dx < 0 ? 1 : -1);           // 확대 상태의 가장자리
+        else { tr.mode = 'swipe'; if (!beginSwipeDrag(tr)) tr.mode = 'pan'; }
+      }
+      if (!tr.captured) { try { stage.setPointerCapture(e.pointerId); tr.captured = true; } catch (err) {} }
+    } else {
+      const canPanY = stage.scrollHeight > stage.clientHeight + 1;
+      tr.mode = (S.layout === 'scroll' || canPanY) ? 'pan' : 'none';
+    }
+  }
+  if (tr.axis === 'v') {
+    if (tr.mode === 'pan') { stage.scrollTop = tr.st - dy; e.preventDefault(); }
+    return;
+  }
+  if (tr.mode === 'pan') {
+    e.preventDefault();
+    if (S.layout === 'scroll') { stage.scrollLeft = tr.sl - dx; stage.scrollTop = tr.st - dy; return; }
+    const max = Math.max(0, stage.scrollWidth - stage.clientWidth);
+    const want = tr.sl - dx;
+    if (want >= 0 && want <= max) { stage.scrollLeft = want; return; }
+    stage.scrollLeft = clamp(want, 0, max);
+    const turn = want < 0 ? -1 : 1;             // 가장자리를 넘어 더 당기면 스와이프로 전환
+    if (!openPopId && turnTarget(turn) >= 0) startEdgePull(tr, turn);
+    return;
+  }
+  if (tr.mode === 'edge') {
+    e.preventDefault();
+    const max = Math.max(0, stage.scrollWidth - stage.clientWidth);
+    const want = tr.sl - dx;
+    const over = tr.turn < 0 ? Math.max(0, -want) : Math.max(0, want - max);
+    tr.dragX = over;
+    const pull = turnTarget(tr.turn) >= 0 ? tr.turn * Math.min(56, over * 0.36) : 0;
+    if (tr.wrap) tr.wrap.style.transform = pull ? `translate3d(${pull}px,0,0)` : '';
+    return;
+  }
+  if (tr.mode === 'swipe') { e.preventDefault(); applySwipeDrag(tr, dx); }
+}
+function finishSwipe(tr, e, cancelled) {
+  const stage = $id('stage');
+  if (!tr || tr.axis !== 'h') return;
+  const xNow = e ? e.clientX : tr.x0 + tr.dragX;
+  const vx = cancelled ? 0 : swipeVelocity(tr, xNow);
+  const W = tr.W || stage.clientWidth;
+
+  if (tr.mode === 'edge') {
+    const over = tr.dragX || 0;
+    const turn = tr.turn;
+    const target = turnTarget(turn);
+    let commit = false;
+    if (!cancelled && target >= 0) {
+      const flick = Math.abs(vx) >= 0.45 && over >= 24 && Math.sign(vx) === -turn;
+      commit = over >= SWIPE_EDGE_PX || flick;
+    }
+    if (tr.wrap) tr.wrap.style.transform = '';
+    tr.wrap = null;
+    if (commit) stepDir(turn);
+    return;
+  }
+  if (tr.mode !== 'swipe') return;
+  if (!tr.wrap) { removePeek(tr); stage.classList.remove('swiping'); return; }
+
+  const raw = e ? e.clientX - tr.x0 : tr.dragX;
+  const turn = tr.turn;
+  const target = turnTarget(turn);
+  const distTh = clamp(W * 0.18, 40, 110);
+  const araw = Math.abs(raw);
+  let commit = false;
+  if (!cancelled && target >= 0) {
+    const sign = raw < 0 ? -1 : 1;
+    const flick = Math.abs(vx) >= 0.45 && araw >= 16 && Math.sign(vx) === sign;
+    const reverse = araw < distTh && Math.abs(vx) >= 0.45 && Math.sign(vx) !== sign;
+    commit = !reverse && (araw >= distTh || flick);
+  }
+
+  const wrap = tr.wrap, peek = tr.peek;
+  const from = tr.dragX;
+  const dur = commit ? 230 : 210;
+  const ease = commit ? 'cubic-bezier(.22,.72,.24,1)' : 'cubic-bezier(.2,.85,.3,1)';
+  const anims = [];
+  if (wrap && wrap.animate) {
+    const to = commit ? `translate3d(${-turn * W}px,0,0)` : 'translate3d(0,0,0)';
+    anims.push(wrap.animate([{ transform: `translate3d(${from}px,0,0)` }, { transform: to }], { duration: dur, easing: ease, fill: 'forwards' }));
+  }
+  if (peek && peek.animate) {
+    const to = commit ? 'translate3d(0,0,0)' : `translate3d(${turn * W}px,0,0)`;
+    anims.push(peek.animate([{ transform: `translate3d(${from + turn * W}px,0,0)` }, { transform: to }], { duration: dur, easing: ease, fill: 'forwards' }));
+  }
+  let settled = false;
+  const finish = () => {
+    if (settled) return; settled = true;
+    if (pendingSwipeFinish === finish) pendingSwipeFinish = null;
+    for (const a of anims) { try { a.cancel(); } catch (err) {} }
+    if (commit && peek) {
+      // 다 들어온 다음 쪽을 다시 그리지 않고 그대로 실제 페이지로 승격
+      S.idx = target; const tab = activeTab(); if (tab) { tab.page = target; saveTabsState(); }
+      S.turnDir = 0;
+      S.layers = tr.peekLayers.slice(); tr.peekLayers = [];
+      if (wrap && wrap.parentNode) wrap.remove();
+      peek.classList.remove('swipe-peek');
+      peek.style.transform = ''; peek.style.animation = ''; peek.style.willChange = '';
+      tr.peek = null; tr.wrap = null;
+      stage.classList.remove('swiping');
+      updateChrome();
+      prefetchAround();
+    } else if (commit) {
+      // 미리보기를 만들지 못한 예외: 일반 쪽 넘김으로 대체
+      if (wrap) { wrap.style.transform = ''; wrap.classList.remove('swipe-cur'); wrap.style.animation = ''; }
+      removePeek(tr); stage.classList.remove('swiping'); tr.wrap = null;
+      S.turnDir = turn; setPage(target);
+    } else {
+      if (wrap) { wrap.style.transform = ''; wrap.classList.remove('swipe-cur'); wrap.style.animation = ''; }
+      removePeek(tr);
+      stage.classList.remove('swiping');
+      tr.wrap = null;
+    }
+  };
+  pendingSwipeFinish = finish;
+  if (anims.length) {
+    anims[anims.length - 1].finished.then(finish).catch(() => {});
+    setTimeout(finish, dur + 260);
+  } else finish();
+}
+function finishPendingSwipe() { if (pendingSwipeFinish) { const f = pendingSwipeFinish; pendingSwipeFinish = null; f(); } }
+function abortSwipe(tr) {
+  if (!tr) return;
+  if (pendingSwipeFinish) { const f = pendingSwipeFinish; pendingSwipeFinish = null; try { f(); } catch (err) {} }
+  if (tr.wrap) { tr.wrap.style.transform = ''; tr.wrap.classList.remove('swipe-cur'); tr.wrap.style.animation = ''; }
+  removePeek(tr);
+  $id('stage').classList.remove('swiping');
+  tr.wrap = null;
 }
 
 async function placeStamp(layer, e) {
