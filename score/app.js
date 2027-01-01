@@ -191,12 +191,26 @@ function dropScoreCaches(scoreId) {
 /* ------------------------------ 상수 · 상태 ------------------------------ */
 const COLORS = ['#2C2F2B', '#C0392B', '#1F6FB2', '#2F6F4E', '#D97706', '#7C3AED', '#DB2777', '#0EA5E9'];
 const SIZES = [1.6, 2.1, 2.7, 3.4, 4.2, 5.2, 6.4, 8];
-const STAMPS = [
-  ['♯', '샤프'], ['♭', '플랫'], ['♮', '내추럴'], ['f', '포르테'], ['p', '피아노'], ['pp', '피아니시모'], ['ff', '포르티시모'],
-  ['cresc.', '크레셴도'], ['dim.', '디미누엔도'], ['⊓', '다운보우'], ['∨', '업보우'], ['𝄐', '페르마타'], ['>', '악센트'], ['^', '마르카토'], ["'", '숨표'],
-  ['0', '운지 0'], ['1', '운지 1'], ['2', '운지 2'], ['3', '운지 3'], ['4', '운지 4'], ['5', '운지 5'],
+/* 음악 기호 스탬프 — 첼로·현악·관현악 실전 기호를 분류별로 */
+const STAMP_GROUPS = [
+  { label: '활', items: [['⊓', '다운보우 (아래 활)'], ['∨', '업보우 (위 활)']] },
+  { label: '변화표', items: [['♯', '샤프'], ['♭', '플랫'], ['♮', '내추럴']] },
+  { label: '표기', items: [['𝄐', '페르마타'], ['V.S.', 'V.S. — 바로 넘기기'], ['in 2', 'in 2'], ['in 3', 'in 3'], ['in 4', 'in 4'], ['in 6', 'in 6'], ['//', '시저라 // (숨·끊기)'], ['1st', '1st'], ['2nd', '2nd']] },
+  { label: '셈여림', items: [['f', '포르테'], ['p', '피아노'], ['pp', '피아니시모'], ['ff', '포르티시모'], ['mf', '메조포르테'], ['cresc.', '크레센도'], ['dim.', '디미누엔도']] },
+  { label: '주법', items: [['>', '악센트'], ['^', '마르카토'], ["'", '숨표 (브레스)']] },
+  { label: '운지', items: [['0', '운지 0'], ['1', '운지 1'], ['2', '운지 2'], ['3', '운지 3'], ['4', '운지 4']] },
+  { label: '악기', items: [['Fg', '바순 Fg'], ['Vc', '첼로 Vc'], ['Cb', '콘트라베이스 Cb'], ['Ob', '오보에 Ob'], ['Cl', '클라리넷 Cl'], ['Pf', '피아노 Pf'], ['Br', '브라스 Br'], ['Hr', '호른 Hr'], ['Tp', '트럼펫 Tp'], ['Tb', '트롬본 Tb'], ['Perc', '퍼커션 Perc'], ['Hp', '하프 Hp'], ['Timp', '팀파니 Timp']] },
 ];
-const SHAPES = [['arrow', '화살표', 'M4 20L20 4M20 4h-8M20 4v8'], ['circle', '동그라미', 'M6 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0'], ['rect', '네모', 'M4 6h16v12H4z'], ['wedge', '크레셴도', 'M3 12l18-8v16z']];
+const STAMPS = STAMP_GROUPS.reduce((a, g) => a.concat(g.items), []);
+const TRAY_COLORS = ['#2C2F2B', '#C0392B', '#1F6FB2', '#2F6F4E', '#D97706', '#7C3AED'];
+const SHAPES = [
+  ['cresc', '크레센도 <', 'M3 12L21 4M3 12l18 8'],
+  ['decresc', '데크레센도 >', 'M3 4l18 8M3 20l18-8'],
+  ['slur', '슬러', 'M3 16Q12 4 21 16'],
+  ['arrow', '화살표', 'M4 20L20 4M20 4h-8M20 4v8'],
+  ['circle', '동그라미', 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10'],
+  ['rect', '네모', 'M4 6h16v12H4z'],
+];
 const CATS = ['첼로', '플루트', '피아노', '기타'];
 
 const S = {
@@ -573,7 +587,10 @@ function toggleUI() {
   hidePop();
   if (!S.inkMode) $id('inkTray').classList.add('hidden');
   S.uiHidden = !S.uiHidden; $id('viewer').classList.toggle('ui-hidden', S.uiHidden);
-  if (!S.uiHidden) { metrics(); if (S.entries.length) positionKnob(); }
+  metrics();
+  if (S.entries.length) renderStage();
+  if (S.uiHidden) toast('연주 집중 모드 — 화면을 탭하면 도구가 다시 보여요', 1300);
+  else { if (S.entries.length) positionKnob(); }
 }
 
 /* ------------------------------ 렌더링 ------------------------------ */
@@ -584,9 +601,16 @@ function scheduleRender(delay = 80) {
   clearTimeout(pendingRender); pendingRender = setTimeout(() => renderStage(), delay);
 }
 function metrics() {
-  const top = $id('topBar').offsetHeight + ($id('tabBar').classList.contains('hidden') ? 0 : $id('tabBar').offsetHeight);
-  const bot = (S.inkMode ? $id('inkBar').offsetHeight : $id('bottomBar').offsetHeight);
+  const topBar = $id('topBar'), tabBar = $id('tabBar');
+  const chrome = topBar.offsetHeight + (tabBar.classList.contains('hidden') ? 0 : tabBar.offsetHeight);
+  const inkShown = S.inkMode && !$id('inkBar').classList.contains('hidden');
+  let top = chrome + (inkShown ? $id('inkBar').offsetHeight + 10 : 0);
+  let bot;
+  if (S.inkMode) bot = 42;
+  else { const r = $id('bottomBar').getBoundingClientRect(); bot = Math.max(0, Math.round(window.innerHeight - r.top + 4)); }
+  if (S.uiHidden) { top = 0; bot = 0; }
   const de = document.documentElement.style;
+  de.setProperty('--chromeH', chrome + 'px');
   de.setProperty('--topH', top + 'px'); de.setProperty('--botH', bot + 'px');
   return { top, bot };
 }
@@ -622,18 +646,18 @@ async function renderStage() {
 function buildNormalWrap(idx, m, extraCls) {
   const stage = $id('stage');
   const sw = stage.clientWidth, sh = stage.clientHeight;
-  const padT = m.top + 10, padB = m.bot + 52;
-  const wrap = document.createElement('div'); wrap.className = 'pages' + (extraCls ? ' ' + extraCls : '');
-  wrap.style.padding = `${padT}px 10px ${padB}px`;
+  const padT = S.uiHidden ? 8 : m.top + 10, padB = S.uiHidden ? 8 : m.bot + 52;
   const idxs = S.double ? [idx, idx + 1].filter((i) => i < S.entries.length) : [idx];
   const double = idxs.length > 1;
+  const wrap = document.createElement('div'); wrap.className = 'pages' + (double ? ' spread' : '') + (extraCls ? ' ' + extraCls : '');
+  wrap.style.padding = `${padT}px 10px ${padB}px`;
   const fitH = Math.max(150, sh - padT - padB);
   const layers = [];
   for (const i of idxs) {
     const ent = S.entries[i]; if (!ent) continue;
     const dims = getDims(ent.score, ent.p); const aspect = dims.w / dims.h;
     const z = effZoom(ent);
-    let fitW = double ? Math.min((sw - 24 - 14) / 2, fitH * aspect) : Math.min(sw - 20, fitH * aspect);
+    let fitW = double ? Math.min((sw - 24) / 2, fitH * aspect) : Math.min(sw - 20, fitH * aspect);
     fitW = Math.max(140, fitW);
     const cssW = fitW * z, cssH = cssW / aspect;
     const layer = makeLayer(ent, i, cssW, cssH);
@@ -736,7 +760,7 @@ async function renderScroll(seq, m) {
   const stage = $id('stage'); stage.style.display = 'block';
   const sw = stage.clientWidth;
   const wrap = document.createElement('div'); wrap.className = 'scroll-wrap';
-  wrap.style.padding = `${m.top + 10}px 8px ${m.bot + 60}px`;
+  wrap.style.padding = S.uiHidden ? '8px 8px 8px' : `${m.top + 10}px 8px ${m.bot + 60}px`;
   stage.appendChild(wrap);
   const n = S.entries.length;
   let curLayer = null;
@@ -852,8 +876,18 @@ function updateChrome() {
   $id('edgePrev').classList.toggle('hidden', !S.inkMode);
   $id('edgeNext').classList.toggle('hidden', !S.inkMode);
   // 페이지 팝오버 상태 동기화
-  $$('#popPage .pg-tile[data-layout]').forEach((b) => b.classList.toggle('on', b.dataset.layout === S.layout));
-  $$('#popPage .pg-tile[data-anim]').forEach((b) => b.classList.toggle('on', b.dataset.anim === S.anim));
+  $$('#popPage .pg-tile[data-layout]').forEach((b) => {
+    const l = b.dataset.layout; let on = false;
+    if (l === 'single') on = S.layout === 'single' && !S.double;
+    else if (l === 'double') on = S.layout === 'single' && S.double;
+    else on = S.layout === l;
+    b.classList.toggle('on', on);
+  });
+  $$('#popPage .pg-tile[data-anim]').forEach((b) => {
+    const a = b.dataset.anim;
+    const on = a === 'half' ? S.layout === 'half' : (S.layout !== 'half' && S.anim === a);
+    b.classList.toggle('on', on);
+  });
   const cd = $id('chkDouble'); if (cd) cd.checked = S.double;
   const adj = $id('adjSlider'); if (adj) { adj.value = String(Math.round(S.zoom * 100)); }
   const curKey = ent.score.id + ':' + ent.p; const pz = S.pageZoom[curKey];
@@ -864,6 +898,7 @@ function updateChrome() {
   // 즐겨찾기 목록이 열려 있으면 갱신
   if (!$id('popFav').classList.contains('hidden')) renderFavList();
   if (!$id('popPage').classList.contains('hidden') && !$id('pgOrderPane').classList.contains('hidden') && !popPageBuilt) buildPgThumbs();
+  if (!$id('popPage').classList.contains('hidden') && !$id('pgBookPane').classList.contains('hidden')) buildBookPane();
   updateUndoButtons();
 }
 
@@ -932,10 +967,19 @@ function drawShape(ctx, it, w, h) {
     ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, rx), Math.max(2, ry), 0, 0, Math.PI * 2); ctx.stroke();
   } else if (it.shape === 'rect') {
     ctx.beginPath(); ctx.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); ctx.stroke();
-  } else if (it.shape === 'wedge') {
-    const dir = x2 >= x1 ? 1 : -1; const open = Math.max(6, Math.abs(x2 - x1) * 0.26);
-    const ym = y1; const xt = x2;
-    ctx.beginPath(); ctx.moveTo(xt, ym - open); ctx.lineTo(x1, ym); ctx.lineTo(xt, ym + open); ctx.stroke();
+  } else if (it.shape === 'cresc' || it.shape === 'wedge' || it.shape === 'decresc') {
+    const open = Math.max(5, Math.min(Math.abs(x2 - x1) * 0.22, 120));
+    const ym = y1;
+    ctx.beginPath();
+    if (it.shape === 'decresc') { ctx.moveTo(x1, ym - open); ctx.lineTo(x2, ym); ctx.lineTo(x1, ym + open); }
+    else { ctx.moveTo(x2, ym - open); ctx.lineTo(x1, ym); ctx.lineTo(x2, ym + open); }
+    ctx.stroke();
+  } else if (it.shape === 'slur') {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const dx = x2 - x1, dy = y2 - y1; const len = Math.hypot(dx, dy) || 1;
+    let nx = -dy / len, ny = dx / len; if (ny > 0) { nx = -nx; ny = -ny; }
+    const bow = Math.min(len * 0.26, 90);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx + nx * bow, my + ny * bow, x2, y2); ctx.stroke();
   }
   ctx.restore();
 }
@@ -1079,6 +1123,7 @@ function wireStagePointer() {
         const holderEl = el && el.closest ? el.closest('.page-holder') : null;
         const r = holderEl ? holderEl.getBoundingClientRect() : stage.getBoundingClientRect();
         const fx = r.width ? (ti.x - r.left) / r.width : 0.5;
+        if (S.uiHidden) { toggleUI(); return; }
         if (S.gesture) {
           if (fx < 0.25) stepDir(-1); else if (fx > 0.75) stepDir(1); else toggleUI();
         } else toggleUI();
@@ -1350,7 +1395,8 @@ function abortSwipe(tr) {
 async function placeStamp(layer, e) {
   const [x, y] = normalizedFromEvent(e, layer);
   const g = S.stampGlyph;
-  const size = g.length > 2 ? 0.05 : g.length === 2 && /[a-z]/i.test(g) ? 0.058 : 0.062;
+  const base = 0.018 + (S.size || 3.4) * 0.013;
+  const size = g.length > 2 ? base * 0.62 : g.length === 2 ? base * 0.82 : base;
   const item = { type: 'stamp', glyph: g, x, y, size, color: S.color, alpha: S.alpha };
   await addHistoryAdd(layer, item); redrawInk(layer, (await getAnn(layer.scoreId, layer.page)).items);
 }
@@ -1772,31 +1818,39 @@ async function importCamera(files) {
 /* ==========================================================================
    팝오버 (뷰어)
    ========================================================================== */
-let openPopId = null;
+let openPopId = null, openPopAnchor = null, openPopOpts = null;
 function hidePop() {
   if (openPopId) { const el = $id(openPopId); if (el) el.classList.add('hidden'); openPopId = null; }
+  openPopAnchor = null; openPopOpts = null;
   $$('.btool.on').forEach((b) => b.classList.remove('on'));
   $id('inkColorBtn')?.classList.remove('on');
   $id('edgeMetro')?.classList.remove('on');
   $id('btnGesture')?.classList.remove('on');
   $id('gestureZones')?.classList.add('hidden');
 }
-function showPop(id, anchor, opts = {}) {
-  if (openPopId === id) { hidePop(); return; }
-  hidePop();
-  const el = $id(id); el.classList.remove('hidden'); el.classList.remove('arrow-top');
-  const r = anchor.getBoundingClientRect();
+/* 열려 있는 팝오버를 현재 크기에 맞춰 다시 배치 (내용이 늘어나도 화면 밖으로 넘치지 않게) */
+function layoutPop() {
+  if (!openPopId || !openPopAnchor) return;
+  const el = $id(openPopId); if (!el) return;
+  const r = openPopAnchor.getBoundingClientRect();
   const w = el.offsetWidth, h = el.offsetHeight; const vw = window.innerWidth, vh = window.innerHeight;
   let left = r.left + r.width / 2 - w / 2;
   left = clamp(left, 8, Math.max(8, vw - w - 8));
   let top = r.top - h - 14;
   let arrowTop = false;
   if (top < 8) { top = Math.min(vh - h - 8, r.bottom + 12); arrowTop = true; }
+  top = Math.max(8, top);
   el.style.left = left + 'px'; el.style.top = top + 'px';
   const ax = clamp(r.left + r.width / 2 - left, 18, w - 18);
   el.style.setProperty('--arrow-x', ax + 'px');
   el.classList.toggle('arrow-top', arrowTop);
-  openPopId = id;
+}
+function showPop(id, anchor, opts = {}) {
+  if (openPopId === id) { hidePop(); return; }
+  hidePop();
+  const el = $id(id); el.classList.remove('hidden'); el.classList.remove('arrow-top');
+  openPopId = id; openPopAnchor = anchor; openPopOpts = opts;
+  layoutPop();
   if (opts.markOn) anchor.classList.add('on');
 }
 
@@ -1854,7 +1908,43 @@ function setPageSeg(pg) {
   $$('#pageSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.pg === pg));
   $id('pgNavPane').classList.toggle('hidden', pg !== 'nav');
   $id('pgOrderPane').classList.toggle('hidden', pg !== 'order');
+  $id('pgBookPane').classList.toggle('hidden', pg !== 'book');
   if (pg === 'order') buildPgThumbs();
+  else if (pg === 'book') buildBookPane();
+  layoutPop();
+  requestAnimationFrame(layoutPop);
+}
+
+/* ---- 페이지 팝오버: 책갈피 탭 ---- */
+function buildBookPane() {
+  const head = $id('pgBookHead'), list = $id('pgBookList');
+  if (!head || !list) return;
+  const ent = currentEntry();
+  if (!ent) { head.innerHTML = ''; list.innerHTML = '<div class="fav-empty">열린 악보가 없어요.</div>'; return; }
+  const sc = ent.score; const bm = (sc.bookmarks || []).slice().sort((a, b) => a - b);
+  const has = bm.includes(ent.p);
+  head.innerHTML = `<button id="pgBookToggle" class="pill-btn${has ? ' on' : ''}">${has ? '★ 현재 쪽 (' + (ent.p + 1) + '쪽) 책갈피 빼기' : '☆ 현재 쪽 (' + (ent.p + 1) + '쪽) 책갈피 추가'}</button>`;
+  $id('pgBookToggle').addEventListener('click', async () => {
+    sc.bookmarks = sc.bookmarks || [];
+    if (sc.bookmarks.includes(ent.p)) sc.bookmarks = sc.bookmarks.filter((x) => x !== ent.p);
+    else sc.bookmarks.push(ent.p);
+    sc.bookmarks.sort((a, b) => a - b);
+    sc.updatedAt = Date.now();
+    try { await dbPut('scores', sc); } catch (e) {}
+    buildBookPane();
+    toast(sc.bookmarks.includes(ent.p) ? `${ent.p + 1}쪽을 책갈피했어요 ★` : `${ent.p + 1}쪽 책갈피를 뺐어요`, 1200);
+  });
+  if (!bm.length) { list.innerHTML = '<div class="fav-empty">책갈피한 쪽이 없어요.<br>위 버튼을 눌러 지금 쪽을 책갈피해 보세요.</div>'; return; }
+  list.innerHTML = '';
+  bm.forEach((p) => {
+    const row = document.createElement('button'); row.type = 'button'; row.className = 'book-item' + (p === ent.p ? ' on' : '');
+    row.innerHTML = `<span class="bi-n">${p + 1}쪽</span><span class="bi-t">${esc(sc.title)}</span>`;
+    row.addEventListener('click', () => {
+      const idx = S.entries.findIndex((en) => en.score.id === sc.id && en.p === p);
+      if (idx >= 0) { jumpPage(idx); buildBookPane(); }
+    });
+    list.appendChild(row);
+  });
 }
 
 /* ---- 색상 피커 ---- */
@@ -1962,7 +2052,8 @@ function setInkMode(on) {
   if (on) { if (!['pen', 'hi', 'stamp', 'text', 'shape', 'eraser'].includes(S.tool)) S.tool = 'pen'; }
   $id('bottomBar').classList.toggle('hidden', on);
   $id('inkBar').classList.toggle('hidden', !on);
-  if (!on) { $id('inkTray').classList.add('hidden'); hidePop(); }
+  buildInkTray(null);
+  if (!on) { hidePop(); }
   $id('edgePrev').classList.toggle('hidden', !on);
   $id('edgeNext').classList.toggle('hidden', !on);
   $id('btnUndo').disabled = !on;
@@ -1973,42 +2064,81 @@ function setInkMode(on) {
 }
 function syncInkTools() {
   $$('#inkBar .itool[data-ink]').forEach((b) => b.classList.toggle('on', b.dataset.ink === S.tool));
-  $id('inkColorBtn').classList.toggle('on', S.tool === 'pen' || S.tool === 'hi');
+  $$('#inkBar .iq').forEach((b) => {
+    const isHi = b.dataset.quick === 'hi';
+    const on = S.tool === (isHi ? 'hi' : 'pen') && String(S.color).toLowerCase() === String(b.dataset.color).toLowerCase();
+    b.classList.toggle('on', on);
+  });
+  const quickOn = $$('#inkBar .iq').some((b) => b.classList.contains('on'));
+  $id('inkColorBtn').classList.toggle('on', (S.tool === 'pen' || S.tool === 'hi') && !quickOn);
   $id('cpHi').classList.toggle('on', S.tool === 'hi');
   updateSwatches();
   $$('#cpWidths .cp-w').forEach((b, i) => b.classList.toggle('on', Math.abs(SIZES[i] - S.size) < 0.01));
   const btns = $$('#cpPresets button'); const hv = hexToHsv(S.color);
   btns.forEach((b) => b.classList.toggle('on', Math.abs(hexToHsv(b.dataset.hex).h - hv.h) < 2 && b.dataset.hex.toLowerCase() === S.color.toLowerCase()));
+  const ts = $id('traySize'); if (ts) ts.value = String(S.size);
+  const tsv = $id('traySizeVal'); if (tsv) tsv.textContent = S.size.toFixed(1);
+  $$('#trayColors .tdot').forEach((d) => d.classList.toggle('on', String(d.dataset.color).toLowerCase() === String(S.color).toLowerCase()));
   $id('stage').style.cursor = (S.inkMode && S.tool !== 'none' && S.tool !== 'eraser') ? 'crosshair' : 'default';
   updateUndoButtons();
 }
 function updateSwatches() {
   const c = S.color; const a = S.alpha == null ? 1 : S.alpha;
   const dot = $id('inkSwatchDot');
-  if (dot) { dot.style.background = c; dot.style.opacity = String(clamp(a, 0.15, 1)); const d = clamp(8 + (S.size - 1.6) * 2.2, 8, 22); dot.style.width = d + 'px'; dot.style.height = d + 'px'; }
+  if (dot) { dot.style.background = c; dot.style.opacity = String(clamp(a, 0.15, 1)); const d = clamp(7 + (S.size - 1.6) * 1.6, 7, 18); dot.style.width = d + 'px'; dot.style.height = d + 'px'; }
   const cpd = $id('cpDot'); if (cpd) { cpd.style.background = c; cpd.style.opacity = String(clamp(a, 0.15, 1)); }
 }
 function buildInkTray(kind) {
   const tray = $id('inkTray'); tray.innerHTML = '';
-  if (!kind) { tray.classList.add('hidden'); return; }
+  if (!kind) { tray.classList.add('hidden'); tray.dataset.kind = ''; return; }
+  if (openPopId) hidePop();
+  tray.dataset.kind = kind;
   tray.classList.remove('hidden');
+  const body = document.createElement('div'); body.className = 'tray-body';
   if (kind === 'stamp') {
-    STAMPS.forEach(([g, label]) => {
-      const b = document.createElement('button'); b.title = label; b.dataset.glyph = g;
-      b.innerHTML = `<span>${esc(g)}</span>`;
-      if (S.tool === 'stamp' && S.stampGlyph === g) b.classList.add('on');
-      b.addEventListener('click', () => { S.tool = 'stamp'; S.stampGlyph = g; syncInkTools(); buildInkTray('stamp'); });
-      tray.appendChild(b);
+    STAMP_GROUPS.forEach((grp) => {
+      const row = document.createElement('div'); row.className = 'tray-row';
+      const lab = document.createElement('span'); lab.className = 'tray-label'; lab.textContent = grp.label;
+      const cells = document.createElement('div'); cells.className = 'tray-cells';
+      grp.items.forEach(([g, label]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.title = label; b.dataset.glyph = g;
+        b.className = 'tb' + (g.length > 2 ? ' txt long' : g.length === 2 ? ' txt' : '');
+        b.textContent = g;
+        if (S.tool === 'stamp' && S.stampGlyph === g) b.classList.add('on');
+        b.addEventListener('click', () => { S.tool = 'stamp'; S.stampGlyph = g; buildInkTray(null); syncInkTools(); toast(`「${g}」 기호 선택 — 악보를 탭해 찍으세요`, 1100); });
+        cells.appendChild(b);
+      });
+      row.append(lab, cells); body.appendChild(row);
     });
   } else if (kind === 'shape') {
+    const row = document.createElement('div'); row.className = 'tray-row';
+    const lab = document.createElement('span'); lab.className = 'tray-label'; lab.textContent = '도형';
+    const cells = document.createElement('div'); cells.className = 'tray-cells';
     SHAPES.forEach(([sh, label, path]) => {
-      const b = document.createElement('button'); b.className = 'shp'; b.dataset.shape = sh;
-      b.innerHTML = `<svg class="ic"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${label}</span>`;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tb shp'; b.title = label; b.dataset.shape = sh;
+      const nm = label.replace(/ [<>]$/, '');
+      b.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(nm)}</span>`;
       if (S.tool === 'shape' && S.shape === sh) b.classList.add('on');
-      b.addEventListener('click', () => { S.tool = 'shape'; S.shape = sh; syncInkTools(); buildInkTray('shape'); });
-      tray.appendChild(b);
+      b.addEventListener('click', () => { S.tool = 'shape'; S.shape = sh; buildInkTray(null); syncInkTools(); toast(`「${nm}」 선택 — 악보를 드래그해 그리세요`, 1100); });
+      cells.appendChild(b);
     });
+    row.append(lab, cells); body.appendChild(row);
   }
+  tray.appendChild(body);
+  const foot = document.createElement('div'); foot.className = 'tray-foot';
+  const colors = document.createElement('div'); colors.className = 'tray-colors'; colors.id = 'trayColors';
+  TRAY_COLORS.forEach((hex) => {
+    const d = document.createElement('button'); d.type = 'button'; d.className = 'tdot'; d.dataset.color = hex; d.style.background = hex; d.title = hex;
+    d.addEventListener('click', () => { S.color = hex; const hv = hexToHsv(hex); CP.h = hv.h; CP.s = hv.s; CP.v = hv.v; CP.a = 1; S.alpha = 1; syncInkTools(); drawCP(); });
+    colors.appendChild(d);
+  });
+  const sz = document.createElement('div'); sz.className = 'tray-size';
+  sz.innerHTML = `<span class="lbl">크기</span><input id="traySize" type="range" min="1.6" max="8" step="0.2" value="${S.size}"><span class="lbl" id="traySizeVal" style="min-width:28px;text-align:right"></span>`;
+  foot.append(colors, sz);
+  tray.appendChild(foot);
+  const ts = $id('traySize');
+  if (ts) ts.addEventListener('input', (e) => { S.size = parseFloat(e.target.value) || 3.4; syncInkTools(); });
+  syncInkTools();
 }
 
 /* ==========================================================================
@@ -2645,7 +2775,7 @@ function showSetView(view) {
   if (view === 'detail') syncDetailUI();
   if (view === 'main') syncSettingsMain();
   if (view === 'pedal') { updatePedalUI(); renderPedalLog(); }
-  if (view === 'about') $id('aboutText').textContent = `트리니티스코어 (TrinityScore) v5 · ${S.scores.filter((s) => !s.deletedAt).length}권의 악보 · ${S.setlists.length}개의 곡목록 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
+  if (view === 'about') $id('aboutText').textContent = `트리니티스코어 (TrinityScore) v7 · ${S.scores.filter((s) => !s.deletedAt).length}권의 악보 · ${S.setlists.length}개의 곡목록 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
     + (('wakeLock' in navigator) ? '' : ' · 이 브라우저(iOS Safari)는 화면 꺼짐 방지(Wake Lock)를 지원하지 않아요. iPad 설정 → 디스플레이 및 밝기 → 자동 잠금을 「안 함」으로 두면 연주 중 화면이 꺼지지 않아요.');
 }
 function openSettings(view = 'main') {
@@ -2761,11 +2891,21 @@ function wireUI() {
       return;
     }
   }));
-  $id('btnInkMode').addEventListener('click', () => { hidePop(); setInkMode(true); toast('필기모드 — 펜으로 악보에 바로 쓸 수 있어요', 1600); });
+  $id('btnInkMode').addEventListener('click', () => { hidePop(); setInkMode(true); toast('필기모드 — 위 필기바에서 펜을 골라 쓰세요', 1400); });
   $id('btnInkExit').addEventListener('click', () => { setInkMode(false); });
+
+  /* ---------- 필기 퀵 색상 (파랑·빨강·검정 펜 / 노랑·연두 형광펜) ---------- */
+  $$('#inkBar .iq').forEach((b) => b.addEventListener('click', () => {
+    S.tool = b.dataset.quick; S.color = b.dataset.color;
+    const hv = hexToHsv(S.color); CP.h = hv.h; CP.s = hv.s; CP.v = hv.v;
+    S.alpha = 1; CP.a = 1;
+    buildInkTray(null);
+    syncInkTools(); drawCP();
+  }));
 
   /* ---------- 필기 툴바 ---------- */
   $id('inkColorBtn').addEventListener('click', () => {
+    buildInkTray(null);
     showPop('popColor', $id('inkColorBtn'), { markOn: true });
     if (openPopId === 'popColor') { const hv = hexToHsv(S.color); CP.h = hv.h; CP.s = hv.s; CP.v = hv.v; CP.a = S.alpha; drawCP(); syncInkTools(); }
   });
@@ -2807,12 +2947,24 @@ function wireUI() {
   /* ---------- 페이지 팝오버 ---------- */
   $$('#pageSeg .seg-btn').forEach((b) => b.addEventListener('click', () => setPageSeg(b.dataset.pg)));
   $$('#popPage .pg-tile[data-layout]').forEach((b) => b.addEventListener('click', () => {
-    S.layout = b.dataset.layout; localStorage.setItem('ts_layout', S.layout);
-    if (S.layout === 'half') S.double = false;
-    hidePop(); renderStage();
+    const l = b.dataset.layout;
+    if (l === 'double') { S.layout = 'single'; S.double = true; }
+    else if (l === 'single') { S.layout = 'single'; S.double = false; }
+    else { S.layout = l; S.double = false; }
+    localStorage.setItem('ts_layout', S.layout); localStorage.setItem('ts_double', S.double ? '1' : '0');
+    renderStage();
   }));
-  $$('#popPage .pg-tile[data-anim]').forEach((b) => b.addEventListener('click', () => { S.anim = b.dataset.anim; localStorage.setItem('ts_anim', S.anim); updateChrome(); }));
-  $id('chkDouble').addEventListener('change', (e) => { S.double = e.target.checked; localStorage.setItem('ts_double', S.double ? '1' : '0'); if (S.double && S.layout === 'half') { S.layout = 'single'; localStorage.setItem('ts_layout', 'single'); } hidePop(); renderStage(); });
+  $$('#popPage .pg-tile[data-anim]').forEach((b) => b.addEventListener('click', () => {
+    const a = b.dataset.anim;
+    if (a === 'half') { S.layout = 'half'; S.double = false; S.anim = 'stack'; localStorage.setItem('ts_layout', 'half'); localStorage.setItem('ts_double', '0'); renderStage(); return; }
+    S.anim = a; localStorage.setItem('ts_anim', S.anim);
+    if (S.layout === 'half') { S.layout = 'single'; localStorage.setItem('ts_layout', 'single'); renderStage(); } else updateChrome();
+  }));
+  $id('chkDouble').addEventListener('change', (e) => {
+    S.double = e.target.checked; localStorage.setItem('ts_double', S.double ? '1' : '0');
+    if (S.double && S.layout !== 'single') { S.layout = 'single'; localStorage.setItem('ts_layout', 'single'); }
+    renderStage();
+  });
 
   /* ---------- 서랍 ---------- */
   $id('btnDrawerClose').addEventListener('click', closeDrawer);
