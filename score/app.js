@@ -280,12 +280,21 @@ function detectInkCore(data, w, h) {
   const rowC = new Uint16Array(h);
   for (let y = 0; y < h; y++) { let cnt = 0; const off = y * w; for (let x = 0; x < w; x++) if (mask[off + x]) cnt++; rowC[y] = cnt; }
   const gapM = Math.max(2, Math.round(h * 0.014));
-  const bands = []; let s = -1, last = -1;
+  let bands = []; let s = -1, last = -1;
   for (let y = 0; y < h; y++) {
     if (rowC[y] >= w * 0.38) { if (s < 0) s = y; last = y; }
     else if (s >= 0 && y - last > gapM) { bands.push([s, last]); s = -1; last = -1; }
   }
   if (s >= 0) bands.push([s, last]);
+  // v13: 페이지 1 구석의 'Score'·작곡가명 같은 짧은 글씨(넓어도 한두 줄짜리 띠)는 오선 띠가 아니므로 core에서 제외한다.
+  //   진짜 오선 띠 = 여러 줄이 gapM 안에 모여 두께가 있고(minBandH) 가장 빽빽한 행이 페이지 폭의 절반 이상을 잉크로 채운다.
+  const minBandH = Math.max(3, Math.round(h * 0.004));
+  const staffBands = bands.filter((b) => {
+    if ((b[1] - b[0] + 1) < minBandH) return false;
+    let peak = 0; for (let y = b[0]; y <= b[1]; y++) if (rowC[y] > peak) peak = rowC[y];
+    return peak >= w * 0.5;
+  });
+  if (staffBands.length) bands = staffBands;
   if (bands.length) {
     const yA = Math.max(0, bands[0][0] - gapM), yB = Math.min(h - 1, bands[bands.length - 1][1] + gapM);
     let cx0 = w, cx1 = -1, cy0 = h, cy1 = -1;
@@ -419,7 +428,7 @@ async function ensureInkBoxesForStage() {
   const targets = [];
   if (S.layout === 'scroll') { for (const e of S.entries) targets.push(e); }
   else if (S.layout === 'half') { for (const i of [S.idx, S.idx + 1]) if (S.entries[i]) targets.push(S.entries[i]); }
-  else { const idxs = S.double ? [S.idx, S.idx + 1] : [S.idx]; for (const i of idxs) if (S.entries[i]) targets.push(S.entries[i]); }
+  else { const idxs = spreadActive() ? [S.idx, S.idx + 1] : [S.idx]; for (const i of idxs) if (S.entries[i]) targets.push(S.entries[i]); }
   const todo = [];
   for (const e of targets) { if (pageNeedsInk(e)) todo.push(e); }
   for (let i = 0; i < todo.length; i += 4) {
@@ -467,7 +476,7 @@ const S = {
   anim: localStorage.getItem('ts_anim') || 'stack',       // stack | scroll
   double: localStorage.getItem('ts_double') === '1',
   pageZoom: {}, zoomLock: localStorage.getItem('ts_zoomlock') !== '0',
-  adjMode: localStorage.getItem('ts_adjmode') === 'page' ? 'page' : 'doc', adjSel: 0,
+  adjMode: 'doc', adjSel: 0,   // v13: 페이지 조정은 항상 '전체(문서 전체)'에서 시작한다
   inkMode: false, tool: 'pen', penOnly: localStorage.getItem('ts_penonly') !== '0',
   color: '#C0392B', size: 3.4, alpha: 1, stampGlyph: '∨', shape: 'arrow',
   uiHidden: false, gesture: localStorage.getItem('ts_gesture') !== '0',
@@ -963,19 +972,19 @@ function setPage(idx, opts = {}) {
 function goPrev() { if (S.idx <= 0) { toast('첫 페이지입니다', 900); return; } stepDir(-1); }
 function goNext() { if (S.idx >= S.entries.length - 1) { toast('마지막 페이지입니다', 900); return; } stepDir(1); }
 function stepDir(dir) {
-  const step = (S.double && S.layout === 'single') ? 2 : 1;
+  const step = spreadActive() ? 2 : 1;
   if (dir < 0) { if (S.idx <= 0) { toast('첫 페이지입니다', 900); return; } setPage(Math.max(0, S.idx - step)); }
   else { if (S.idx >= S.entries.length - 1) { toast('마지막 페이지입니다', 900); return; } setPage(Math.min(S.entries.length - 1, S.idx + step)); }
 }
 function jumpPage(p) { setPage(p); }
-function toggleUI() {
-  hidePop();
+function toggleUI(keepPop) {
+  if (!keepPop) hidePop();
   if (!S.inkMode) $id('inkTray').classList.add('hidden');
   S.uiHidden = !S.uiHidden; $id('viewer').classList.toggle('ui-hidden', S.uiHidden);
   if (S.uiHidden) $id('inkTray').classList.add('hidden');
   metrics();
   if (S.entries.length) renderStage();
-  if (S.uiHidden) toast('전체 화면 — 악보만 보여요. 화면을 한 번 탭하면 도구가 다시 보여요', 1500);
+  if (S.uiHidden && !keepPop) toast('전체 화면 — 악보만 보여요. 화면을 한 번 탭하면 도구가 다시 보여요', 1500);
   else { if (S.entries.length) positionKnob(); }
 }
 /* 전체 화면 모드 켜기/끄기 (헤더의 전체화면 버튼 · 가운데 탭이 같은 함수를 쓴다) */
@@ -1060,7 +1069,16 @@ function applyLiveCrop(scoreId) {
   if (S.layout !== 'half' && st.scrollWidth > st.clientWidth + 1) st.scrollLeft = Math.round((st.scrollWidth - st.clientWidth) / 2);
 }
 /* v12: 지금 2페이지 펼침면에서 좌/우 쪽을 고를 수 있는지 */
-function adjSpreadDouble() { return S.layout === 'single' && S.double && !!S.entries[S.idx + 1]; }
+function adjSpreadDouble() { return spreadActive() && !!S.entries[S.idx + 1]; }
+/* v13: '문서 전체' 조작 시 이전에 '현재 페이지'로 남긴 쪽별 override를 모두 지워 양쪽·전체 페이지가 똑같이 따라오게 한다 */
+function clearPageOverrides(sc) {
+  if (!sc) return false;
+  let had = false;
+  if (sc.pageSize && Object.keys(sc.pageSize).length) had = true;
+  if (sc.pageAuto && Object.keys(sc.pageAuto).length) had = true;
+  delete sc.pageSize; delete sc.pageAuto;
+  return had;
+}
 /* v12: '문서 전체'면 현재 쪽, '현재 페이지'면 펼침면에서 고른 쪽(왼/오른쪽) */
 function adjTargetEntry() {
   const ent = currentEntry(); if (!ent) return null;
@@ -1069,12 +1087,12 @@ function adjTargetEntry() {
 }
 function sizeLabel(sc, p, v) {
   const n = Math.round(v);
-  if (n <= 0) return '0% · 원본';
-  if (n < 100) return n + '% · 여백 자르기';
-  if (n === 100) return '100% · 잉크 경계' + (pageAutoOn(sc, p) ? ' · 자동' : '');
-  if (n < 160) return n + '% · 음표만 남기기';
-  if (n === 160) return '160% · 음표만 꽉 차게';
-  return n + '% · 확대 ' + Math.round(zoomFromSize(n) * 100) + '%';
+  if (n <= 0) return '0% 원본';
+  if (n < 100) return n + '% 자르기';
+  if (n === 100) return '100% 잉크' + (pageAutoOn(sc, p) ? ' 자동' : '');
+  if (n < 160) return n + '% 음표';
+  if (n === 160) return '160% 음표만';
+  return n + '% 확대 ' + Math.round(zoomFromSize(n) * 100) + '%';
 }
 function syncAdjustUI() {
   const cur = currentEntry(); const sc = cur ? cur.score : null;
@@ -1092,8 +1110,8 @@ function syncAdjustUI() {
     pick.classList.toggle('hidden', !(S.adjMode === 'page' && two));
     if (two) {
       const b0 = pick.querySelector('[data-sel="0"]'), b1 = pick.querySelector('[data-sel="1"]');
-      if (b0) { b0.textContent = (S.idx + 1) + '쪽 · 왼쪽'; b0.classList.toggle('on', S.adjSel === 0); }
-      if (b1) { b1.textContent = (S.idx + 2) + '쪽 · 오른쪽'; b1.classList.toggle('on', S.adjSel === 1); }
+      if (b0) { b0.textContent = (S.idx + 1) + '쪽'; b0.title = '왼쪽 쪽만'; b0.classList.toggle('on', S.adjSel === 0); }
+      if (b1) { b1.textContent = (S.idx + 2) + '쪽'; b1.title = '오른쪽 쪽만'; b1.classList.toggle('on', S.adjSel === 1); }
     }
   }
   const ac = $id('btnAutoCrop');
@@ -1102,6 +1120,7 @@ function syncAdjustUI() {
   syncFillUI(sc);
   const zl = $id('chkZoomLock'); if (zl) zl.checked = !!S.zoomLock;
   const hint = $id('zoomLockHint'); if (hint) hint.textContent = S.zoomLock ? '켜면 손이 스쳐도 확대 배율이 고정돼요' : '끄면 두 손가락으로 자유롭게 확대할 수 있어요';
+  const fsb = $id('btnPopFs'); if (fsb) { fsb.classList.toggle('on', !!S.uiHidden); const ft = fsb.querySelector('span'); if (ft) ft.textContent = S.uiHidden ? '도구 보기' : '전체화면'; }
   // '현재 페이지' 모드에서 조정 중인 쪽을 무대에 살짝 표시
   const selIdx = (S.adjMode === 'page' && tgt) ? tgt.idx : -1;
   for (const l of S.layers) l.holder.classList.toggle('adj-target', selIdx >= 0 && l.entryIdx === selIdx);
@@ -1186,7 +1205,7 @@ function applyStagePaper() {
 }
 
 function scoreFill(sc) { return !!(sc && sc.fill); }
-function scoreSpreadLone() { return !!(S.layout === 'single' && S.double); }
+function scoreSpreadLone() { return spreadActive(); }
 
 /* 한 장(또는 가로 2쪽)을 담는 .pages 래퍼를 만든다. 스와이프 미리보기(peek)와 본 화면이 같은 계산을 쓰도록 분리 */
 function buildNormalWrap(idx, m, extraCls) {
@@ -1195,7 +1214,7 @@ function buildNormalWrap(idx, m, extraCls) {
   // 전체 화면(집중 모드): 여백 0 — 악보가 맨 위~맨 아래, 좌~우 끝까지 화면을 가득 채운다
   const full = S.uiHidden;
   const padT = full ? 0 : m.top + 1, padB = full ? 0 : m.bot + 1, padX = full ? 0 : 2;
-  const idxs = S.double ? [idx, idx + 1].filter((i) => i < S.entries.length) : [idx];
+  const idxs = spreadActive() ? [idx, idx + 1].filter((i) => i < S.entries.length) : [idx];
   const double = idxs.length > 1;
   // v11: 2페이지 펼침면 모드에서 홀수 쪽수라 마지막 한 장만 남을 때도(단독 쪽)
   //   가운데로 키우지 않고 왼쪽 한쪽 슬롯 자리에만, 앞선 펼침면 한 쪽과 똑같은 스케일로 놓는다(오른쪽은 빈 종이색).
@@ -1350,7 +1369,7 @@ async function drawLayer(layer, seq) {
 
 let prefetching = false;
 async function prefetchAround() {
-  if (prefetching) return; const i = S.idx + ((S.double && S.layout === 'single') ? 2 : 1);
+  if (prefetching) return; const i = S.idx + (spreadActive() ? 2 : 1);
   const ent = S.entries[i]; if (!ent) return;
   prefetching = true;
   try { if (ent.score.kind === 'pdf') await getPdfPage(ent.score, ent.p); else await getImageBitmap(ent.score, ent.p); } catch (e) {}
@@ -1527,7 +1546,7 @@ function updateChrome() {
   $$('#popPage .pg-tile[data-layout]').forEach((b) => {
     const l = b.dataset.layout; let on = false;
     if (l === 'single') on = S.layout === 'single' && !S.double;
-    else if (l === 'double') on = S.layout === 'single' && S.double;
+    else if (l === 'double') on = spreadActive();
     else on = S.layout === l;
     b.classList.toggle('on', on);
   });
@@ -1562,12 +1581,43 @@ function drawStroke(ctx, st, w, h) {
   if (pts.length === 1) {
     const r = Math.max(0.7, (st.size * w) / 2); ctx.beginPath(); ctx.arc(pts[0][0] * w, pts[0][1] * h, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;
   }
+  // v13: 점 사이를 중점(quadratic) 곡선으로 이어 빠른 펜 입력에서도 각진 느낌 없이 매끄럽게
+  const isHi = st.type === 'hi';
+  let sx = pts[0][0] * w, sy = pts[0][1] * h;
   for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    ctx.lineWidth = st.type === 'hi' ? Math.max(1, st.size * w * 2.4) : Math.max(0.6, st.size * w * (0.42 + (b[2] ?? 0.5) * 1.05));
-    ctx.beginPath(); ctx.moveTo(a[0] * w, a[1] * h); ctx.lineTo(b[0] * w, b[1] * h); ctx.stroke();
+    const q = pts[i], nx = pts[i + 1];
+    const ex = nx ? ((q[0] + nx[0]) / 2) * w : q[0] * w, ey = nx ? ((q[1] + nx[1]) / 2) * h : q[1] * h;
+    ctx.lineWidth = isHi ? Math.max(1, st.size * w * 2.4) : Math.max(0.6, st.size * w * (0.42 + (q[2] ?? 0.5) * 1.05));
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(q[0] * w, q[1] * h, ex, ey); ctx.stroke();
+    sx = ex; sy = ey;
   }
   ctx.restore();
+}
+/* v13 필기 민감도: 점 간 최소 거리(플레인 px). 예전 0.6px보다 촘촘히 받아 작은 글씨·점·쉼표도 그대로 찍힌다 */
+const INK_MIN_PX = 0.25;
+function appendStrokePoints(d, layer, evs) {
+  const ctx = layer.ic.getContext('2d'); const w = layer.ic.width, h = layer.ic.height;
+  const pts = d.item.pts;
+  for (const ev of evs) {
+    const pt = normalizedFromEvent(ev, layer);
+    const prev = pts[pts.length - 1];
+    if (Math.abs(pt[0] - prev[0]) * layer.planeW < INK_MIN_PX && Math.abs(pt[1] - prev[1]) * layer.planeH < INK_MIN_PX) continue;
+    // 펜 압력은 살짝 섞어(지수 평활) 폭이 떨지 않고 자연스럽게 변하게
+    const prRaw = (ev.pointerType === 'pen' && ev.pressure > 0) ? ev.pressure : 0.5;
+    const pr = d.lastPr == null ? prRaw : (d.lastPr * 0.35 + prRaw * 0.65);
+    d.lastPr = pr; pt[2] = pr;
+    pts.push(pt);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = d.item.color;
+    const alpha = d.item.alpha == null ? 1 : d.item.alpha;
+    const isHi = d.item.type === 'hi';
+    if (isHi) { ctx.globalAlpha = 0.36 * alpha; ctx.lineWidth = Math.max(1, d.item.size * w * 2.4); }
+    else { ctx.globalAlpha = alpha; ctx.lineWidth = Math.max(0.6, d.item.size * w * (0.42 + pr * 1.05)); }
+    const cx = prev[0] * w, cy = prev[1] * h;
+    const ex = ((prev[0] + pt[0]) / 2) * w, ey = ((prev[1] + pt[1]) / 2) * h;
+    const sx = d.lastMid ? d.lastMid[0] : pts[0][0] * w, sy = d.lastMid ? d.lastMid[1] : pts[0][1] * h;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke(); ctx.restore();
+    d.lastMid = [ex, ey];
+  }
 }
 function drawStamp(ctx, it, w, h) {
   const cx = it.x * w, cy = it.y * h, sp = it.size * w;
@@ -1700,7 +1750,7 @@ function wireStagePointer() {
       }
       const [x, y, pr] = normalizedFromEvent(e, layer);
       const item = { type: S.tool === 'hi' ? 'hi' : 'pen', color: S.color, size: S.tool === 'hi' ? hiWidthNorm() : strokeWidthNorm(), alpha: S.alpha, pts: [[x, y, pr]] };
-      draw = { kind: 'stroke', layer, item, pointerId: e.pointerId };
+      draw = { kind: 'stroke', layer, item, pointerId: e.pointerId, lastMid: null, lastPr: null };
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
       return;
     }
@@ -1724,18 +1774,7 @@ function wireStagePointer() {
         return;
       }
       const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
-      const ctx = layer.ic.getContext('2d'); const w = layer.ic.width, h = layer.ic.height;
-      for (const ev of evs) {
-        const pt = normalizedFromEvent(ev, layer);
-        const prev = draw.item.pts[draw.item.pts.length - 1];
-        if (Math.abs(pt[0] - prev[0]) * layer.planeW < 0.6 && Math.abs(pt[1] - prev[1]) * layer.planeH < 0.6) continue;
-        draw.item.pts.push(pt);
-        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = draw.item.color;
-        const alpha = draw.item.alpha == null ? 1 : draw.item.alpha;
-        if (draw.item.type === 'hi') { ctx.globalAlpha = 0.36 * alpha; ctx.lineWidth = Math.max(1, draw.item.size * w * 2.4); }
-        else { ctx.globalAlpha = alpha; ctx.lineWidth = Math.max(0.6, draw.item.size * w * (0.42 + pt[2] * 1.05)); }
-        ctx.beginPath(); ctx.moveTo(prev[0] * w, prev[1] * h); ctx.lineTo(pt[0] * w, pt[1] * h); ctx.stroke(); ctx.restore();
-      }
+      appendStrokePoints(draw, layer, evs);
       return;
     }
     if (erasing && e.pointerId === erasing.pointerId) { e.preventDefault(); eraseAt(erasing.layer, e.clientX, e.clientY); return; }
@@ -1744,6 +1783,15 @@ function wireStagePointer() {
       handleSwipeMove(e, swipe);
     }
   });
+
+  // v13: Apple Pencil 등 고주파 입력 — pointerrawupdate가 있으면 합쳐지기 전 점을 바로 받는다(같은 점은 거리 필터가 거름)
+  if ('onpointerrawupdate' in window) {
+    stage.addEventListener('pointerrawupdate', (e) => {
+      if (!draw || e.pointerId !== draw.pointerId || draw.kind !== 'stroke') return;
+      if (e.cancelable) e.preventDefault();
+      appendStrokePoints(draw, draw.layer, [e]);
+    });
+  }
 
   function endPointer(e) {
     ptrs.delete(e.pointerId);
@@ -1757,7 +1805,8 @@ function wireStagePointer() {
         } else { redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page)?.items || []); }
         return;
       }
-      if (d.item.pts.length > 1) {
+      // v13: 점을 한 번 찍어도(포인트 1개) 점·쉼표로 바로 저장 — 예전엔 2점 이상만 저장해서 짧은 점이 사라졌다
+      if (d.item.pts.length >= 1 && !cancelled) {
         addHistoryAdd(d.layer, d.item).then(() => redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page).items));
       } else { redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page)?.items || []); }
       return;
@@ -1768,18 +1817,21 @@ function wireStagePointer() {
       const ti = tapInfo; tapInfo = null;
       const dt = performance.now() - ti.t;
       if (!cancelled && !ti.moved && dt < 500) {
+        if (S.uiHidden) {
+          // v13 전체 화면: 탭 위치를 '쪽'이 아니라 '화면' 기준으로 나눈다 — 확대(180~200%)해서 쪽이 화면보다 넓어도
+          // 화면 오른쪽 28% = 다음 쪽, 왼쪽 28% = 이전 쪽, 가운데 44% = 도구 다시 보기(해제). 항상 100% 넘어간다.
+          const sr = stage.getBoundingClientRect();
+          const vx = sr.width ? (ti.x - sr.left) / sr.width : 0.5;
+          if (vx > 0.72) { stepDir(1); return; }
+          if (vx < 0.28) { stepDir(-1); return; }
+          toggleUI();
+          return;
+        }
         if (openPopId) { hidePop(); return; }
         const el = document.elementFromPoint(ti.x, ti.y);
         const holderEl = el && el.closest ? el.closest('.page-holder') : null;
         const r = holderEl ? holderEl.getBoundingClientRect() : stage.getBoundingClientRect();
         const fx = r.width ? (ti.x - r.left) / r.width : 0.5;
-        if (S.uiHidden) {
-          // 전체 화면: 양끝 탭 = 쪽 넘김, 가운데 탭 = 도구 다시 보기 (해제)
-          if (S.gesture && fx > 0.75) stepDir(1);
-          else if (S.gesture && fx < 0.25) stepDir(-1);
-          else toggleUI();
-          return;
-        }
         if (S.gesture) {
           if (fx < 0.25) stepDir(-1); else if (fx > 0.75) stepDir(1); else toggleUI();
         } else toggleUI();
@@ -1838,10 +1890,15 @@ function updatePinch() {
    세로 스크롤 모드: 기존 세로 스크롤만 한다(가로 스와이프 넘김 없음). */
 const SWIPE_SLOP = 10;        // px: 이 이상 움직이면 탭이 아니라 스와이프/팬
 const SWIPE_EDGE_PX = 72;     // 확대 상태 가장자리에서 이만큼 더 당기면 쪽 넘김
+const OVERFLOW_EPS = 6;       // px: 이 이하의 가로 미세 오버플로(반올림·서브픽셀 1~5px)는 '넘침 없음'으로 본다 — 스와이프가 팬에 먹히지 않게
+const FS_FLICK_VX = 0.5, FS_FLICK_PX = 40; // 전체 화면 확대 상태: 이보다 빠른 플릭은 가장자리까지 안 가도 쪽 넘김
 let swipe = null;             // 진행 중인 포인터의 스와이프 추적
 let pendingSwipeFinish = null; // 커밋/복귀 애니메이션을 서둘러 끝내야 할 때 부르는 함수
 
-function turnStepSize() { return (S.double && S.layout === 'single') ? 2 : 1; }
+/* v13: 세로(portrait) 화면에서는 '2페이지 펼침면' 설정이 켜져 있어도 한 쪽만 크게 보여 준다. 가로로 돌리면 다시 펼침면 */
+function isPortraitView() { return window.innerHeight > window.innerWidth + 1; }
+function spreadActive() { return !!(S.double && S.layout === 'single' && !isPortraitView()); }
+function turnStepSize() { return spreadActive() ? 2 : 1; }
 function turnTarget(turn) {
   const n = S.entries.length; if (!n) return -1;
   const step = turnStepSize();
@@ -1940,10 +1997,11 @@ function handleSwipeMove(e, tr) {
     if (tr.axis === 'h') {
       if (S.layout === 'scroll' || openPopId) tr.mode = 'pan';
       else {
-        const max = Math.max(0, stage.scrollWidth - stage.clientWidth);
-        const canPan = max > 1 && ((dx < 0 && tr.sl < max - 1) || (dx > 0 && tr.sl > 1));
+        const rawMax = Math.max(0, stage.scrollWidth - stage.clientWidth);
+        const max = rawMax > OVERFLOW_EPS ? rawMax : 0;                 // 1~6px 미세 오버플로는 없는 것으로
+        const canPan = max > 0 && ((dx < 0 && tr.sl < max - 1) || (dx > 0 && tr.sl > 1));
         if (canPan) tr.mode = 'pan';
-        else if (max > 1) startEdgePull(tr, dx < 0 ? 1 : -1);           // 확대 상태의 가장자리
+        else if (max > 0) startEdgePull(tr, dx < 0 ? 1 : -1);           // 확대 상태의 가장자리
         else { tr.mode = 'swipe'; if (!beginSwipeDrag(tr)) tr.mode = 'pan'; }
       }
       if (!tr.captured) { try { stage.setPointerCapture(e.pointerId); tr.captured = true; } catch (err) {} }
@@ -1959,7 +2017,8 @@ function handleSwipeMove(e, tr) {
   if (tr.mode === 'pan') {
     e.preventDefault();
     if (S.layout === 'scroll') { stage.scrollLeft = tr.sl - dx; stage.scrollTop = tr.st - dy; return; }
-    const max = Math.max(0, stage.scrollWidth - stage.clientWidth);
+    const rawMax = Math.max(0, stage.scrollWidth - stage.clientWidth);
+    const max = rawMax > OVERFLOW_EPS ? rawMax : 0;
     const want = tr.sl - dx;
     if (want >= 0 && want <= max) { stage.scrollLeft = want; return; }
     stage.scrollLeft = clamp(want, 0, max);
@@ -1969,7 +2028,8 @@ function handleSwipeMove(e, tr) {
   }
   if (tr.mode === 'edge') {
     e.preventDefault();
-    const max = Math.max(0, stage.scrollWidth - stage.clientWidth);
+    const rawMax = Math.max(0, stage.scrollWidth - stage.clientWidth);
+    const max = rawMax > OVERFLOW_EPS ? rawMax : 0;
     const want = tr.sl - dx;
     const over = tr.turn < 0 ? Math.max(0, -want) : Math.max(0, want - max);
     tr.dragX = over;
@@ -1985,6 +2045,18 @@ function finishSwipe(tr, e, cancelled) {
   const xNow = e ? e.clientX : tr.x0 + tr.dragX;
   const vx = cancelled ? 0 : swipeVelocity(tr, xNow);
   const W = tr.W || stage.clientWidth;
+
+  if (tr.mode === 'pan') {
+    // v13: 전체 화면에서 확대된 악보 — 끝단에 닿지 않았어도 빠른 스와이프(플릭)면 쪽을 넘긴다
+    if (S.uiHidden && !cancelled && S.layout !== 'scroll' && !openPopId) {
+      const dx = (e ? e.clientX : xNow) - tr.x0;
+      if (Math.abs(dx) >= FS_FLICK_PX && Math.abs(vx) >= FS_FLICK_VX && Math.sign(vx) === Math.sign(dx)) {
+        const turn = dx < 0 ? 1 : -1;
+        if (turnTarget(turn) >= 0) stepDir(turn);
+      }
+    }
+    return;
+  }
 
   if (tr.mode === 'edge') {
     const over = tr.dragX || 0;
@@ -2509,6 +2581,17 @@ function hidePop() {
 function layoutPop() {
   if (!openPopId || !openPopAnchor) return;
   const el = $id(openPopId); if (!el) return;
+  if (openPopId === 'popAdjust') {
+    // v13 슬림 미니 바: 하단 바 바로 위(전체 화면이면 화면 맨 아래)에 가운데 정렬로 낮게 붙인다
+    const w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    const bb = $id('bottomBar').getBoundingClientRect();
+    const dockBottom = (S.uiHidden || !bb.height || bb.bottom <= 0) ? vh : bb.top;
+    el.style.left = Math.max(6, Math.round((vw - w) / 2)) + 'px';
+    el.style.top = Math.max(6, Math.round(dockBottom - h - (S.uiHidden ? 10 : 8))) + 'px';
+    el.classList.add('dock-bottom'); el.classList.remove('arrow-top');
+    return;
+  }
+  el.classList.remove('dock-bottom');
   const r = openPopAnchor.getBoundingClientRect();
   const w = el.offsetWidth, h = el.offsetHeight; const vw = window.innerWidth, vh = window.innerHeight;
   let left = r.left + r.width / 2 - w / 2;
@@ -2729,6 +2812,7 @@ function setInkMode(on) {
   if (on) { if (!['pen', 'hi', 'stamp', 'text', 'shape', 'eraser'].includes(S.tool)) S.tool = 'pen'; }
   $id('bottomBar').classList.toggle('hidden', on);
   $id('inkBar').classList.toggle('hidden', !on);
+  $id('viewer').classList.toggle('ink-on', on);   // v13: 전체 화면에서도 슬림 필기바를 띄운 채 필기
   buildInkTray(null);
   if (!on) { hidePop(); }
   // 좌우 < > 화살표는 악보를 가리므로 필기 모드에서도 띄우지 않는다
@@ -3453,7 +3537,7 @@ function showSetView(view) {
   if (view === 'detail') syncDetailUI();
   if (view === 'main') syncSettingsMain();
   if (view === 'pedal') { updatePedalUI(); renderPedalLog(); }
-  if (view === 'about') $id('aboutText').textContent = `트리니티스코어 (TrinityScore) v12 · ${S.scores.filter((s) => !s.deletedAt).length}권의 악보 · ${S.setlists.length}개의 곡목록 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
+  if (view === 'about') $id('aboutText').textContent = `트리니티스코어 (TrinityScore) v13 · ${S.scores.filter((s) => !s.deletedAt).length}권의 악보 · ${S.setlists.length}개의 곡목록 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
     + (('wakeLock' in navigator) ? '' : ' · 이 브라우저(iOS Safari)는 화면 꺼짐 방지(Wake Lock)를 지원하지 않아요. iPad 설정 → 디스플레이 및 밝기 → 자동 잠금을 「안 함」으로 두면 연주 중 화면이 꺼지지 않아요.');
 }
 function openSettings(view = 'main') {
@@ -3561,6 +3645,9 @@ function wireUI() {
     if (pop === 'info') { openInfo(); return; }
     if (pop === 'popFav') { showPop('popFav', b, { markOn: true }); if (openPopId === 'popFav') renderFavList(); return; }
     if (pop === 'popAdjust') {
+      S.adjMode = 'doc'; S.adjSel = 0;   // v13: 열면 항상 '전체'에서 시작(현재 페이지는 눌러서 고른다)
+      $id('adjMore')?.classList.add('hidden');
+      $id('btnAdjMore')?.setAttribute('aria-expanded', 'false');
       showPop('popAdjust', b, { markOn: true });
       if (openPopId === 'popAdjust') { syncAdjustUI(); requestAnimationFrame(layoutPop); }
       return;
@@ -3644,9 +3731,14 @@ function wireUI() {
   });
   // v12: 문서 전체 / 현재 페이지 세그먼트
   $$('#adjScope .seg-btn').forEach((b) => b.addEventListener('click', () => {
-    S.adjMode = b.dataset.scope === 'page' ? 'page' : 'doc';
-    try { localStorage.setItem('ts_adjmode', S.adjMode); } catch (err) {}
-    if (!adjSpreadDouble()) S.adjSel = 0;
+    const mode = b.dataset.scope === 'page' ? 'page' : 'doc';
+    S.adjMode = mode; S.adjSel = 0;
+    const cur = currentEntry();
+    if (cur && mode === 'doc') {
+      // 전체로 돌아오면 쪽별 override를 지워 왼쪽·오른쪽이 함께 움직이게 통일
+      if (clearPageOverrides(cur.score)) { saveScoreRecord(cur.score, true); applyLiveCrop(cur.score.id); scheduleRender(30); }
+      toast('전체 — 양쪽 페이지가 함께 조절돼요', 1200);
+    } else toast('현재 페이지 — 고른 쪽만 조절돼요', 1200);
     syncAdjustUI();
     requestAnimationFrame(layoutPop);
   }));
@@ -3670,12 +3762,28 @@ function wireUI() {
     syncAdjustUI(); applyLiveCrop(sc.id); saveScoreRecord(sc, true); scheduleRender(30);
     toast(S.adjMode === 'page' ? '이 쪽을 0% 원본 크기로 되돌렸어요' : '문서 전체를 0% 원본 크기로 되돌렸어요', 1500);
   });
-  const adjMore = $id('adjMore'); if (adjMore) adjMore.addEventListener('toggle', () => requestAnimationFrame(layoutPop));
+  // v13: '세부' 접이식(버튼) — 펼쳐도 미니 바가 위로만 자라고, layoutPop이 다시 하단 고정
+  $id('btnAdjMore')?.addEventListener('click', () => {
+    const box = $id('adjMore'); if (!box) return;
+    const open = box.classList.toggle('hidden') === false;
+    $id('btnAdjMore').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $id('btnAdjMore').classList.toggle('on', open);
+    const lab = $id('btnAdjMore').querySelector('span'); if (lab) lab.textContent = open ? '세부 ▴' : '세부 ▾';
+    requestAnimationFrame(layoutPop);
+  });
+  // v13: 미니 바에서 바로 전체 화면 토글 — 전체 화면에서도 미니 바가 화면 맨 아래에 낮게 남아 크기를 보며 조절
+  $id('btnPopFs')?.addEventListener('click', () => {
+    toggleUI(true);
+    syncAdjustUI();
+    requestAnimationFrame(layoutPop);
+    setTimeout(layoutPop, 80);
+  });
   // v10: 위·아래 / 좌·우 더 자르기 — 서로 독립적인 미세 트림(쪽당 %). 가로 Vc. I 같은 음표 라벨을 살리려면 위·아래만 올린다
   const onTrimInput = (key) => (e) => {
     const ent = currentEntry(); if (!ent) return;
     const max = key === 'trimY' ? 40 : 30;
     const v = clamp(parseInt(e.target.value, 10) || 0, 0, max);
+    if (S.adjMode === 'doc') clearPageOverrides(ent.score);
     ent.score[key] = v;
     syncTrimUI(ent.score);
     applyLiveCrop(ent.score.id);
@@ -3689,6 +3797,7 @@ function wireUI() {
   $id('btnFillMode').addEventListener('click', () => {
     const ent = currentEntry(); if (!ent) return;
     const sc = ent.score;
+    if (S.adjMode === 'doc') clearPageOverrides(sc);
     sc.fill = !sc.fill;
     saveScoreRecord(sc, true);
     syncAdjustUI();
@@ -3699,6 +3808,7 @@ function wireUI() {
   // v11: 확대 배율(100~200%) — 기본 fit(한눈에/꼭 채우기) 위에 곱해져 더 크게 볼 수 있다(악보별 저장)
   $id('zoomSlider').addEventListener('input', (e) => {
     const ent = currentEntry(); if (!ent) return;
+    if (S.adjMode === 'doc') clearPageOverrides(ent.score);
     const v = clamp(parseInt(e.target.value, 10) || 100, 100, 200);
     $id('zoomVal').textContent = v + '%';
     setScoreZoom(ent.score, v / 100, { live: true, render: 260 });

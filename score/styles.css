@@ -185,6 +185,10 @@ body.theme-dark .pages.spread .page-holder:last-child{box-shadow:0 5px 20px rgba
 #viewer.ui-hidden .dots, #viewer.ui-hidden .edge-metro, #viewer.ui-hidden #inkTray, #viewer.ui-hidden .edge-nav,
 #viewer.ui-hidden .gesture-zones{opacity:0; visibility:hidden; pointer-events:none}
 #viewer.ui-hidden .stage{--topH:0px}
+/* v13: 전체 화면 필기 — 슬림 필기바(와 기호·모양 트레이)만 위에 살짝 떠 있고 악보는 화면을 꽉 채운다 */
+#viewer.ui-hidden.ink-on .inkbar{opacity:1; visibility:visible; pointer-events:auto; top:calc(var(--safe-t) + 4px); height:42px; z-index:40;
+  background:rgba(255,253,249,.78); max-width:calc(100vw - 10px)}
+#viewer.ui-hidden.ink-on #inkTray{opacity:1; visibility:visible; pointer-events:auto; top:calc(var(--safe-t) + 50px); z-index:39}
 /* v10: 전체 화면에서는 상태바 바로 밑까지 악보 종이색이 이어지도록 상단 안전영역 스크림·테두리 띠를 없앤다 */
 html.fullscreen-paper, html.fullscreen-paper body{background:var(--paper-bg,#fff) !important}
 html.fullscreen-paper #viewer{background:var(--paper-bg,#fff)}
@@ -308,9 +312,39 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 .fav-item .fi-x{width:30px; height:30px; border-radius:50%; color:var(--muted); display:flex; align-items:center; justify-content:center}
 .fav-empty{padding:40px 16px; text-align:center; color:var(--muted); font-size:13px; line-height:1.6}
 
-/* 페이지 조정 팝오버 */
-#popAdjust{width:min(332px, calc(100vw - 16px))}
-/* v12: 문서 전체 / 현재 페이지 세그먼트 · 큰 크기 슬라이더 · 초기화 · 접이식 세부 조정 */
+/* 페이지 조정 팝오버 — v13: 악보를 최대한 덜 가리는 슬림 미니 바(높이 ~90px, 2줄) */
+.pop.dock-bottom::after{display:none}
+#popAdjust{width:min(760px, calc(100vw - 12px)); padding:0; border-radius:16px; overflow:hidden;
+  background:var(--glass-strong, var(--panel)); backdrop-filter:blur(18px) saturate(1.35); -webkit-backdrop-filter:blur(18px) saturate(1.35);
+  box-shadow:0 8px 24px rgba(32,34,30,.24), 0 1px 3px rgba(0,0,0,.08)}
+#popAdjust .adj-l1{display:flex; align-items:center; gap:8px; padding:7px 10px 2px; min-width:0}
+#popAdjust .adj-l2{display:flex; align-items:center; gap:5px; padding:2px 10px 8px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
+#popAdjust .adj-l2::-webkit-scrollbar{display:none}
+#popAdjust .adj-scope{flex:0 0 auto; margin:0; padding:2px; border-radius:9px}
+#popAdjust .adj-scope .seg-btn{min-height:28px; padding:0 11px; font-size:12.5px; border-radius:7px}
+#popAdjust .adj-pagepick{flex:0 0 auto; display:flex; gap:4px; margin:0}
+#popAdjust .adj-pagepick .pick-btn{min-height:28px; padding:0 9px; border-radius:8px; border:1.5px solid var(--line); background:var(--panel); color:var(--accent); font-weight:700; font-size:12px; white-space:nowrap}
+#popAdjust .adj-pagepick .pick-btn.on{border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent)}
+#popAdjust .adj-size-title{flex:0 0 auto; font-size:11.5px; font-weight:700; color:var(--muted); margin-left:2px}
+#popAdjust #sizeSlider{flex:1 1 auto; min-width:70px; height:34px; accent-color:var(--accent); cursor:pointer; margin:0}
+#popAdjust .adj-size-val{flex:0 0 auto; min-width:74px; max-width:130px; text-align:right; font-size:12px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; white-space:nowrap}
+.mini-btn{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; height:30px; padding:0 11px; border-radius:999px; border:1.5px solid var(--line); background:var(--panel); color:var(--accent); font-weight:700; font-size:12px; white-space:nowrap}
+.mini-btn:active{background:var(--accent-soft)}
+.mini-btn.ghost{color:var(--muted)}
+.mini-btn.on{background:var(--accent-soft); border-color:var(--accent)}
+.mini-btn.auto-crop{background:var(--accent); color:#fff; border-color:transparent}
+.mini-btn.auto-crop.on{background:var(--accent-dark); box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.mini-btn .ic{width:15px; height:15px; stroke-width:2}
+.adj-lock-mini{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--muted); cursor:pointer; position:relative; white-space:nowrap; padding:0 2px}
+.adj-lock-mini .sw-ui{width:32px; height:19px}
+.adj-lock-mini .sw-ui::after{width:13px; height:13px; left:3px; top:3px}
+.adj-lock-mini .sw:checked + .sw-ui::after{transform:translateX(13px)}
+#popAdjust .fs-btn{margin-left:auto}
+#popAdjust .adj-more-box{border-top:1px solid var(--line); padding:6px 12px 8px; background:var(--panel); max-height:min(46vh, 360px); overflow:auto}
+#popAdjust .adj-more-box .adj-row.small.btns{margin:6px 0 2px}
+#popAdjust .adj-more-box .mini-btn.fill-mode{height:34px; width:100%; justify-content:center; font-size:12.5px}
+#popAdjust .adj-more-box .mini-btn.fill-mode.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
+@media (max-width:520px){ #popAdjust .adj-size-val{min-width:0; font-size:11px} #popAdjust .adj-l1{gap:5px; padding:6px 8px 2px} #popAdjust .adj-l2{padding:2px 8px 7px} }
 .adj-scope{margin-bottom:9px}
 .adj-scope .seg-btn{min-height:38px; font-size:15px}
 .adj-pagepick{display:flex; gap:6px; margin:0 0 9px}
