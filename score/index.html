@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-startup-image" href="icon-512.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body class="theme-cream">
 
@@ -115,15 +115,23 @@
     <button class="btool" id="btnInkMode"><svg class="ic"><use href="#i-pen"/></svg><span>필기모드</span></button>
   </nav>
 
-  <nav id="inkBar" class="inkbar hidden">
+  <nav id="inkBar" class="inkbar hidden" aria-label="필기 도구">
+    <button class="iq pen" data-quick="pen" data-color="#1F6FB2" title="파랑 펜"><i style="background:#1F6FB2"></i></button>
+    <button class="iq pen" data-quick="pen" data-color="#C0392B" title="빨강 펜"><i style="background:#C0392B"></i></button>
+    <button class="iq pen" data-quick="pen" data-color="#2C2F2B" title="검정 펜"><i style="background:#2C2F2B"></i></button>
+    <span class="ink-sep"></span>
+    <button class="iq hi" data-quick="hi" data-color="#FFD60A" title="노랑 형광펜"><i style="background:#FFD60A"></i></button>
+    <button class="iq hi" data-quick="hi" data-color="#7CE0A3" title="연두 형광펜"><i style="background:#7CE0A3"></i></button>
+    <span class="ink-sep"></span>
     <button id="inkColorBtn" class="itool swatch" title="색·굵기·투명도"><span id="inkSwatch"><i id="inkSwatchDot"></i></span></button>
-    <button class="itool" data-ink="stamp"><span class="gl">♯</span><span>기호</span></button>
-    <button class="itool" data-ink="text"><span class="gl">Aa</span><span>텍스트</span></button>
-    <button class="itool" data-ink="shape"><span class="gl">∠</span><span>모양</span></button>
-    <button class="itool" data-ink="eraser"><svg class="ic"><use href="#i-eraser"/></svg><span>지우개</span></button>
-    <button class="itool" id="btnUndo" title="실행 취소"><svg class="ic"><use href="#i-undo"/></svg><span>실행 취소</span></button>
-    <button class="itool" id="btnRedo" title="다시 실행"><svg class="ic"><use href="#i-redo"/></svg><span>재실행</span></button>
-    <button class="itool exit" id="btnInkExit" title="필기모드 끝내기"><span class="exit-x"><svg class="ic"><use href="#i-x"/></svg></span></button>
+    <button class="itool" data-ink="eraser" title="지우개"><svg class="ic"><use href="#i-eraser"/></svg><span class="ilbl">지우개</span></button>
+    <button class="itool" data-ink="stamp" title="음악 기호 (b♯)"><span class="gl">b♯</span><span class="ilbl">기호</span></button>
+    <button class="itool" data-ink="text" title="텍스트"><span class="gl">Aa</span><span class="ilbl">텍스트</span></button>
+    <button class="itool" data-ink="shape" title="헤어핀·도형"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12l15-7M4 12l15 7" fill="none"/></svg><span class="ilbl">도형</span></button>
+    <span class="ink-sep"></span>
+    <button class="itool" id="btnUndo" title="실행 취소"><svg class="ic"><use href="#i-undo"/></svg></button>
+    <button class="itool" id="btnRedo" title="다시 실행"><svg class="ic"><use href="#i-redo"/></svg></button>
+    <button class="itool exit" id="btnInkExit" title="필기 모드 끝내기"><span class="exit-x"><svg class="ic"><use href="#i-x"/></svg></span></button>
   </nav>
 
   <div id="inkTray" class="ink-tray hidden"></div>
@@ -164,27 +172,33 @@
   <div class="seg seg-fill" id="pageSeg">
     <button class="seg-btn on" data-pg="nav">넘기기</button>
     <button class="seg-btn" data-pg="order">순서매기기</button>
+    <button class="seg-btn" data-pg="book">책갈피</button>
   </div>
   <div id="pgNavPane" class="pg-pane">
     <div class="pg-row">
       <span class="pg-label">레이아웃</span>
       <div class="pg-tiles">
-        <button class="pg-tile" data-layout="single"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="11" y="4" width="18" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="25" cy="30" r="5.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2.2"/><text x="25" y="32.6" text-anchor="middle" font-size="8" fill="currentColor" font-family="sans-serif">1</text></svg></span><span>1 페이지</span></button>
-        <button class="pg-tile" data-layout="scroll"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="11" y="3" width="18" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 8v20M17 25l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="30.5" r="5.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2.2"/><text x="26" y="33" text-anchor="middle" font-size="8" fill="currentColor" font-family="sans-serif">1</text></svg></span><span>스크롤</span></button>
-        <button class="pg-tile" data-layout="half"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="11" y="4" width="18" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M19 22c3 1 5 3 6 5M19 26c1.5 1 2.5 2 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 20h18" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/><circle cx="26.5" cy="30.5" r="5.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2.2"/><text x="26" y="33" text-anchor="middle" font-size="7" fill="currentColor" font-family="sans-serif">½</text></svg></span><span>절반반</span></button>
+        <button class="pg-tile" data-layout="single"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="11" y="4" width="18" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 10h10M15 14h10M15 20h6" stroke="currentColor" stroke-width="1.5" opacity=".45"/><circle cx="26" cy="31" r="5.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2.2"/><text x="26" y="33.6" text-anchor="middle" font-size="8" fill="currentColor" font-family="sans-serif">1</text></svg></span><span>1 페이지</span></button>
+        <button class="pg-tile" data-layout="double"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="4" y="6" width="15" height="28" rx="1.6" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="21" y="6" width="15" height="28" rx="1.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7 11h9M7 14h9M24 11h9M24 14h9" stroke="currentColor" stroke-width="1.3" opacity=".45"/><text x="11.5" y="29" text-anchor="middle" font-size="9" fill="currentColor" font-family="sans-serif" font-weight="700">1</text><text x="28.5" y="29" text-anchor="middle" font-size="9" fill="currentColor" font-family="sans-serif" font-weight="700">2</text></svg></span><span>2 페이지</span></button>
+        <button class="pg-tile" data-layout="scroll"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="11" y="3" width="18" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 9v18M17 23l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="30.5" r="5.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2.2"/><text x="26" y="33" text-anchor="middle" font-size="8" fill="currentColor" font-family="sans-serif">1</text></svg></span><span>스크롤</span></button>
       </div>
     </div>
     <div class="pg-row">
       <span class="pg-label">애니메이션</span>
-      <div class="pg-tiles two">
-        <button class="pg-tile" data-anim="stack"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="9" y="4" width="22" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><text x="16" y="24" text-anchor="middle" font-size="13" fill="currentColor" font-family="sans-serif" font-weight="700">1</text><path d="M23 14c2.5 1.5 3.5 3.5 3.5 6.5s-1 5-3.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span>스택</span></button>
-        <button class="pg-tile" data-anim="scroll"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="5" y="4" width="13" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="22" y="4" width="13" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><text x="11.5" y="24" text-anchor="middle" font-size="10" fill="currentColor" font-family="sans-serif" font-weight="700">1</text><text x="28.5" y="24" text-anchor="middle" font-size="10" fill="currentColor" font-family="sans-serif" font-weight="700">2</text></svg></span><span>스크롤</span></button>
+      <div class="pg-tiles">
+        <button class="pg-tile" data-anim="stack"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="9" y="4" width="22" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><text x="17" y="24" text-anchor="middle" font-size="13" fill="currentColor" font-family="sans-serif" font-weight="700">1</text><path d="M23 14c2.5 1.5 3.5 3.5 3.5 6.5s-1 5-3.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span>스택</span></button>
+        <button class="pg-tile" data-anim="scroll"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="8" y="2" width="24" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 30v5M16 31l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>스크롤</span></button>
+        <button class="pg-tile" data-anim="half"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="3" y="7" width="16" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="21" y="7" width="16" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 20h16" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M21 20h16" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><text x="11" y="16" text-anchor="middle" font-size="9" fill="currentColor" font-family="sans-serif" font-weight="700">1</text><text x="29" y="16" text-anchor="middle" font-size="9" fill="currentColor" font-family="sans-serif" font-weight="700">2</text><text x="11" y="30" text-anchor="middle" font-size="9" fill="currentColor" font-family="sans-serif" font-weight="700" opacity=".55">2</text><text x="29" y="30" text-anchor="middle" font-size="9" fill="currentColor" font-family="sans-serif" font-weight="700" opacity=".55">3</text></svg></span><span>1-2 · 2-3</span></button>
       </div>
     </div>
-    <label class="switch-row"><span>가로 2쪽 보기</span><input id="chkDouble" type="checkbox" class="sw"><i class="sw-ui"></i></label>
+    <label class="switch-row"><span>2페이지 펼침면 보기</span><input id="chkDouble" type="checkbox" class="sw"><i class="sw-ui"></i></label>
   </div>
   <div id="pgOrderPane" class="pg-pane hidden">
     <div id="pgThumbGrid" class="pg-thumb-grid"></div>
+  </div>
+  <div id="pgBookPane" class="pg-pane hidden">
+    <div id="pgBookHead" class="pg-book-head"></div>
+    <div id="pgBookList" class="pg-book-list"></div>
   </div>
 </div>
 
@@ -291,11 +305,11 @@
   <!-- 다운로드 -->
   <section id="panelDownload" class="drawer-panel hidden">
     <div class="dl-title">다운로드</div>
-    <div class="dl-grid">
-      <button id="tileImslp" class="dl-tile"><svg class="ic dl-ic"><use href="#i-musician"/></svg><span>무료 클래식 악보</span></button>
-      <button id="tileImport" class="dl-tile"><svg class="ic dl-ic"><use href="#i-cloud"/></svg><span>파일 가져오기</span></button>
-      <button id="tileCamera" class="dl-tile"><svg class="ic dl-ic"><use href="#i-camera"/></svg><span>카메라 캡처</span></button>
-      <button id="tileBlank" class="dl-tile"><svg class="ic dl-ic"><use href="#i-staff"/></svg><span>빈 오선지</span></button>
+    <div class="dl-list">
+      <button id="tileImport" class="dl-row"><svg class="ic dl-ic"><use href="#i-cloud"/></svg><span class="dl-nm">파일 가져오기</span><span class="dl-sub">PDF · 이미지 (Files)</span><svg class="ic chev"><use href="#i-chev-r"/></svg></button>
+      <button id="tileImslp" class="dl-row"><svg class="ic dl-ic"><use href="#i-musician"/></svg><span class="dl-nm">무료 클래식 악보</span><span class="dl-sub">IMSLP</span><svg class="ic chev"><use href="#i-chev-r"/></svg></button>
+      <button id="tileCamera" class="dl-row"><svg class="ic dl-ic"><use href="#i-camera"/></svg><span class="dl-nm">카메라 캡처</span><span class="dl-sub">종이 악보 스캔</span><svg class="ic chev"><use href="#i-chev-r"/></svg></button>
+      <button id="tileBlank" class="dl-row"><svg class="ic dl-ic"><use href="#i-staff"/></svg><span class="dl-nm">빈 오선지</span><span class="dl-sub">바로 필기</span><svg class="ic chev"><use href="#i-chev-r"/></svg></button>
     </div>
     <p class="dl-hint">무료 클래식 악보는 IMSLP에서 검색해 PDF를 받아 바로 열 수 있어요. 카메라 캡처는 종이 악보를 찍어 바로 필기용 악보로 만들어 줘요.</p>
   </section>
@@ -372,7 +386,7 @@
         <button class="set-row" id="rowAbout">
           <svg class="ic set-row-ic"><use href="#i-question"/></svg>
           <span class="set-row-t">앱 정보</span>
-          <span class="set-row-v">v5</span>
+          <span class="set-row-v">v7</span>
           <svg class="ic chev"><use href="#i-chev-r"/></svg>
         </button>
       </div>
@@ -478,9 +492,9 @@
           <h3>다운로드</h3>
           <p><b>무료 클래식 악보</b>는 IMSLP에서 찾아 PDF를 받은 뒤 「받은 PDF 바로 열기」로 넣어요. <b>파일 가져오기</b>는 기기의 PDF·이미지, <b>카메라 캡처</b>는 찍은 사진을 악보로 만들어요. <b>빈 오선지</b>는 바로 필기할 수 있는 5선지를 만들어요.</p>
           <h3>필기모드</h3>
-          <p>아래 <b>필기모드</b>를 누르면 필기 도구가 나타나요. 색·굵기·투명도, 기호(♯ ♭ ♮ f p cresc. 보잉 운지 등), 텍스트, 모양(화살표·동그라미·네모·크레셴도), 지우개, 실행 취소·재실행을 쓸 수 있어요. S펜 전용 모드에서는 펜만 필기해요.</p>
+          <p>아래 <b>필기모드</b>를 누르면 위쪽에 슬림 필기바가 떠요. 파랑·빨강·검정 펜과 노랑·연두 형광펜, 색·굵기·투명도, 음악 기호(활 ⊓ ∨, 변화표, 페르마타, V.S., in 2·3·4·6, //, 셈여림, 악기 약어 등), 텍스트, 헤어핀·도형(크레센도 <, 데크레센도 >, 슬러, 화살표·동그라미·네모), 지우개, 실행 취소·재실행을 쓸 수 있어요. S펜 전용 모드에서는 펜만 필기해요.</p>
           <h3>페이지 넘기기</h3>
-          <p>화면 좌우를 탭하거나, 화면을 좌우로 슥 밀거나, 쪽 점 슬라이더를 끌거나, 블루투스 풋페달을 밟아 넘겨요. <b>페이지</b>에서 1 페이지·스크롤·절반반 레이아웃과 가로 2쪽 보기를 고를 수 있어요.</p>
+          <p>화면 좌우를 탭하거나, 화면을 좌우로 슥 밀거나, 쪽 점 슬라이더를 끌거나, 블루투스 풋페달을 밟아 넘겨요. <b>페이지</b>에서 1 페이지·2 페이지·스크롤 레이아웃과 넘김 애니메이션(스택·스크롤·1-2·2-3 반쪽 넘김), 책갈피를 고를 수 있어요.</p>
           <h3>정보 · 공유</h3>
           <p><b>정보</b>에서 제목·작곡가·태그를 편집하고 책 표지를 바꿀 수 있어요. 공유·메일보내기·인쇄하기로 악보를 내보내요.</p>
           <h3>연습 도구</h3>
@@ -731,6 +745,6 @@
 <input type="file" id="jsonInput" accept="application/json,.json" hidden>
 <input type="file" id="coverInput" accept="image/*" hidden>
 <script src="vendor/pdf.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

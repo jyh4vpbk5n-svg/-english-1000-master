@@ -1,13 +1,17 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v6: 가로 스와이프 페이지 넘김) */
-const CACHE = 'trinityscore-v6';
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v7: Piascore 기준 크롬·필기바·페이지 팝오버 완성) */
+const CACHE = 'trinityscore-v7';
 const ASSETS = [
-  './', 'index.html', 'styles.css', 'app.js', 'manifest.json',
+  './', 'index.html', 'styles.css?v=7', 'app.js?v=7', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'demo/page1.png', 'demo/page2.png', 'demo/page3.png'
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.all(ASSETS.map((u) => c.add(u).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
