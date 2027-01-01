@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#FAF7F0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,176 +17,554 @@
 <link rel="apple-touch-startup-image" href="icon-512.png">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body class="theme-white">
+<body class="theme-cream">
 
-<!-- ===================== 보관함 (Library) ===================== -->
-<section id="library" class="screen">
-  <header class="lib-head">
-    <div class="brand">
-      <img src="icon-192.png" alt="">
-      <div>
-        <h1>트리니티스코어</h1>
-        <small>TrinityScore · 내 악보 보관함</small>
+<!-- ===================== SVG 아이콘 스프라이트 ===================== -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.3 16.3L21 21"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.2" cy="7.2" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.6 4.6L19 6.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.5 6h17M8 6V3.8h8V6M6 6l1 14.2h10L18 6M10 10.5v6M14 10.5v6"/></symbol>
+  <symbol id="i-metro" viewBox="0 0 24 24"><path d="M9.5 2.8h5l4.3 18.4H5.2z"/><path d="M12.2 8l4.3 8.2"/><path d="M8.2 15.5h7.6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8"/><path d="M12 9.5v4l2.6 2"/><path d="M9.5 2.5h5M12 2.5v3"/></symbol>
+  <symbol id="i-tuner" viewBox="0 0 24 24"><path d="M12 3v18M8 3v5a4 4 0 0 0 8 0V3M8 21h8"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M7 6v7.5M10.7 6v7.5M14.3 6v7.5M18 6v7.5"/><path d="M7 6v4M10.7 6v4M14.3 6v4M18 6v4" stroke-width="3.2" stroke-linecap="butt"/></symbol>
+  <symbol id="i-musician" viewBox="0 0 24 24"><path d="M11.5 2.8c-3.4 0-5.6 2.4-5.6 5.2 0 1.4.5 2.4 1.2 3.3.5.6.7 1 .7 1.8v1.6h7.4v-1.6c0-.8.2-1.2.7-1.8.7-.9 1.2-1.9 1.2-3.3 0-2.8-2.2-5.2-5.6-5.2z"/><path d="M8.8 14.7c-1.2 1.4-1.5 3.4-.8 5.1.5 1.1 1.5 1.4 2.6.8 1-.5 1.8-1.5 2.4-2.7"/><circle cx="17.4" cy="17.4" r="3.2"/><path d="M19.8 19.8L22 22"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5a4.6 4.6 0 0 1-.5-9.2 6.1 6.1 0 0 1 11.6 1.4 3.9 3.9 0 0 1-.3 7.8"/><path d="M12 11.5v8M8.8 16.3L12 19.5l3.2-3.2"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.2h3.1L8.6 5.8h6.8l1.5 2.4H20a1.3 1.3 0 0 1 1.3 1.3v9.2A1.3 1.3 0 0 1 20 20H4a1.3 1.3 0 0 1-1.3-1.3V9.5A1.3 1.3 0 0 1 4 8.2z"/><circle cx="12" cy="14" r="3.9"/></symbol>
+  <symbol id="i-staff" viewBox="0 0 24 24"><path d="M3.5 3.8h11v6.4"/><path d="M3.5 3.8v16.4h9.4"/><path d="M6 7.4h6.5M6 9.4h6.5M6 11.4h4"/><path d="M12.6 19.6l1.2-4.2 6-6 2.6 2.6-6 6z"/></symbol>
+  <symbol id="i-fav" viewBox="0 0 24 24"><path d="M8.5 6h11.5M8.5 12h11.5M8.5 18h11.5"/><circle cx="4.2" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="18" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M6.5 2.5v15h15M2.5 6.5h15v15"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="5" y="2.8" width="14" height="18.4" rx="2"/><circle cx="15" cy="16.2" r="3.5" fill="var(--panel, #fff)"/><path d="M15 14.4v1.9l1.3 1.1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1.1-4.2L16.6 4.3a2.1 2.1 0 0 1 3.1 3.1L8.2 18.9z"/><path d="M14.4 6.5l3.1 3.1"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2.5"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2.5"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M9 20h11"/><path d="M4.6 15.2l7.6-7.6a1.9 1.9 0 0 1 2.7 0l4.5 4.5a1.9 1.9 0 0 1 0 2.7L15.3 18.9a1.9 1.9 0 0 1-1.3.5H9.2z"/><path d="M9.4 10.4l6.2 6.2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7.2a1.3 1.3 0 0 0 1.3 1.3h11.4A1.3 1.3 0 0 0 19 19.2V12"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.8" y="5" width="18.4" height="14" rx="2"/><path d="M3.4 7l8.6 6 8.6-6"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="8.5" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><circle cx="5.5" cy="5.5" r="2.3"/><circle cx="18.5" cy="18.5" r="2.3"/><circle cx="18.5" cy="5.5" r="2.3"/><path d="M7.8 5.5h8.4M18.5 7.8v8.4M7.5 7.8l8.7 8.7"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h7M15 6h5M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2.4 2.4 0 0 1 2.4-2.4H20v15.8H6.4A2.4 2.4 0 0 0 4 20.8z"/><path d="M4 18.4a2.4 2.4 0 0 1 2.4-2.4H20"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-gesture" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M8.4 14.2a4.6 4.6 0 0 0 7.2 0"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 4.5L7.5 12l7.5 7.5"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 4.5l7.5 7.5L9 19.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17.5V5l10-2v12.5"/><circle cx="6.4" cy="17.6" r="2.6"/><circle cx="16.4" cy="15.6" r="2.6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.8" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.7M8.5 21.2h7"/></symbol>
+  <symbol id="i-backup" viewBox="0 0 24 24"><path d="M4 12v7.2A1.8 1.8 0 0 0 5.8 21h12.4A1.8 1.8 0 0 0 20 19.2V12"/><path d="M12 3v12M8 7l4-4 4 4"/></symbol>
+  <symbol id="i-check-plain" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+</svg>
+
+<!-- ===================== 메인 뷰어 ===================== -->
+<main id="viewer">
+  <header id="topBar">
+    <button id="btnDrawer" class="tb-btn" title="악보 목록 열기">
+      <svg class="ic"><use href="#i-list"/></svg><span>목록</span>
+    </button>
+    <div class="vtitle"><b id="vTitle">트리니티스코어</b><span id="vMeta"></span></div>
+    <button id="btnGesture" class="tb-btn" title="제스처 안내">
+      <svg class="ic"><use href="#i-gesture"/></svg><span>제스처</span>
+    </button>
+  </header>
+
+  <div id="tabBar" class="tabbar" role="tablist"></div>
+
+  <div id="stage" class="stage">
+    <div id="stageEmpty" class="empty-wrap">
+      <div class="empty-book">
+        <svg class="ic big"><use href="#i-book"/></svg>
+        <h2>아직 열린 악보가 없어요</h2>
+        <p>왼쪽 위 <b>목록</b>에서 악보를 고르거나,<br>무료 클래식 악보·파일·카메라·빈 오선지로 새 악보를 추가해 보세요.</p>
+        <button id="stageEmptyBtn" class="btn primary round">목록 열기</button>
       </div>
     </div>
-    <div class="lib-actions">
-      <button id="btnAddScore" class="btn primary">＋ 악보 추가</button>
-      <button id="btnImslpOpen" class="btn">🔎 IMSLP 검색</button>
-      <button id="btnRestoreJson" class="btn ghost" title="백업 JSON 불러오기">백업 불러오기</button>
+  </div>
+
+  <div id="gestureZones" class="gesture-zones hidden">
+    <div class="gz left"><svg class="ic"><use href="#i-chev-l"/></svg><span>이전 쪽</span></div>
+    <div class="gz mid"><svg class="ic"><use href="#i-eye"/></svg><span>도구 숨기기</span></div>
+    <div class="gz right"><svg class="ic"><use href="#i-chev-r"/></svg><span>다음 쪽</span></div>
+  </div>
+
+  <button id="edgeMetro" class="edge-metro" title="메트로놈">
+    <svg class="ic"><use href="#i-metro"/></svg><span>메트로놈</span>
+  </button>
+  <button id="edgePrev" class="edge-nav prev hidden" title="이전 쪽"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+  <button id="edgeNext" class="edge-nav next hidden" title="다음 쪽"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+
+  <div id="pageDots" class="dots" aria-label="쪽 이동">
+    <div id="dotsTrack" class="dots-track"></div>
+    <div id="dotsKnob" class="dots-knob"></div>
+  </div>
+
+  <nav id="bottomBar" class="bottombar">
+    <button class="btool" data-pop="popFav"><svg class="ic"><use href="#i-fav"/></svg><span>즐겨찾기</span></button>
+    <button class="btool" data-pop="popAdjust"><svg class="ic"><use href="#i-adjust"/></svg><span>페이지 조정</span></button>
+    <button class="btool" data-pop="popPage"><svg class="ic"><use href="#i-page"/></svg><span>페이지</span></button>
+    <button class="btool" data-pop="info"><svg class="ic"><use href="#i-info"/></svg><span>정보</span></button>
+    <button class="btool" id="btnInkMode"><svg class="ic"><use href="#i-pen"/></svg><span>필기모드</span></button>
+  </nav>
+
+  <nav id="inkBar" class="inkbar hidden">
+    <button id="inkColorBtn" class="itool swatch" title="색·굵기·투명도"><span id="inkSwatch"><i id="inkSwatchDot"></i></span></button>
+    <button class="itool" data-ink="stamp"><span class="gl">♯</span><span>기호</span></button>
+    <button class="itool" data-ink="text"><span class="gl">Aa</span><span>텍스트</span></button>
+    <button class="itool" data-ink="shape"><span class="gl">∠</span><span>모양</span></button>
+    <button class="itool" data-ink="eraser"><svg class="ic"><use href="#i-eraser"/></svg><span>지우개</span></button>
+    <button class="itool" id="btnUndo" title="실행 취소"><svg class="ic"><use href="#i-undo"/></svg><span>실행 취소</span></button>
+    <button class="itool" id="btnRedo" title="다시 실행"><svg class="ic"><use href="#i-redo"/></svg><span>재실행</span></button>
+    <button class="itool exit" id="btnInkExit" title="필기모드 끝내기"><span class="exit-x"><svg class="ic"><use href="#i-x"/></svg></span></button>
+  </nav>
+
+  <div id="inkTray" class="ink-tray hidden"></div>
+</main>
+
+<!-- ===================== 뷰어 팝오버 ===================== -->
+<div id="popFav" class="pop hidden">
+  <div class="pop-head">
+    <svg class="ic"><use href="#i-fav"/></svg>
+    <span class="pop-title">즐겨찾기</span>
+    <button id="favAdd" class="pop-plus" title="현재 쪽 즐겨찾기 추가"><svg class="ic"><use href="#i-plus"/></svg></button>
+  </div>
+  <div id="favList" class="fav-list"></div>
+</div>
+
+<div id="popAdjust" class="pop hidden">
+  <div class="pop-pad">
+    <div class="pop-center-title">모든 페이지를 확대하십시오</div>
+    <div class="adj-row">
+      <svg class="ic adj-s"><use href="#i-page"/></svg>
+      <input id="adjSlider" type="range" min="70" max="170" step="5" value="100">
+      <svg class="ic adj-l"><use href="#i-page"/></svg>
     </div>
+    <div class="adj-divider"></div>
+    <button id="btnPageAdjust" class="pill-btn">현재 페이지 조정</button>
+    <div id="curAdjust" class="cur-adjust hidden">
+      <div class="adj-row small">
+        <span class="lbl">이 쪽만</span>
+        <input id="curAdjSlider" type="range" min="60" max="200" step="5" value="100">
+        <span id="curAdjVal" class="adj-val">100%</span>
+      </div>
+      <button id="btnCurReset" class="link-btn">이 쪽 확대 초기화</button>
+    </div>
+  </div>
+</div>
+
+<div id="popPage" class="pop page-pop hidden">
+  <div class="seg seg-fill" id="pageSeg">
+    <button class="seg-btn on" data-pg="nav">넘기기</button>
+    <button class="seg-btn" data-pg="order">순서매기기</button>
+  </div>
+  <div id="pgNavPane" class="pg-pane">
+    <div class="pg-row">
+      <span class="pg-label">레이아웃</span>
+      <div class="pg-tiles">
+        <button class="pg-tile" data-layout="single"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="11" y="4" width="18" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="25" cy="30" r="5.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2.2"/><text x="25" y="32.6" text-anchor="middle" font-size="8" fill="currentColor" font-family="sans-serif">1</text></svg></span><span>1 페이지</span></button>
+        <button class="pg-tile" data-layout="scroll"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="11" y="3" width="18" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 8v20M17 25l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="30.5" r="5.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2.2"/><text x="26" y="33" text-anchor="middle" font-size="8" fill="currentColor" font-family="sans-serif">1</text></svg></span><span>스크롤</span></button>
+        <button class="pg-tile" data-layout="half"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="11" y="4" width="18" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M19 22c3 1 5 3 6 5M19 26c1.5 1 2.5 2 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 20h18" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/><circle cx="26.5" cy="30.5" r="5.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2.2"/><text x="26" y="33" text-anchor="middle" font-size="7" fill="currentColor" font-family="sans-serif">½</text></svg></span><span>절반반</span></button>
+      </div>
+    </div>
+    <div class="pg-row">
+      <span class="pg-label">애니메이션</span>
+      <div class="pg-tiles two">
+        <button class="pg-tile" data-anim="stack"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="9" y="4" width="22" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><text x="16" y="24" text-anchor="middle" font-size="13" fill="currentColor" font-family="sans-serif" font-weight="700">1</text><path d="M23 14c2.5 1.5 3.5 3.5 3.5 6.5s-1 5-3.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span>스택</span></button>
+        <button class="pg-tile" data-anim="scroll"><span class="tile-ic"><svg viewBox="0 0 40 40"><rect x="5" y="4" width="13" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="22" y="4" width="13" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><text x="11.5" y="24" text-anchor="middle" font-size="10" fill="currentColor" font-family="sans-serif" font-weight="700">1</text><text x="28.5" y="24" text-anchor="middle" font-size="10" fill="currentColor" font-family="sans-serif" font-weight="700">2</text></svg></span><span>스크롤</span></button>
+      </div>
+    </div>
+    <label class="switch-row"><span>가로 2쪽 보기</span><input id="chkDouble" type="checkbox" class="sw"><i class="sw-ui"></i></label>
+  </div>
+  <div id="pgOrderPane" class="pg-pane hidden">
+    <div id="pgThumbGrid" class="pg-thumb-grid"></div>
+  </div>
+</div>
+
+<div id="popColor" class="pop color-pop hidden">
+  <div class="cp-grid">
+    <div id="cpWidths" class="cp-widths"></div>
+    <div class="cp-mid">
+      <canvas id="cpSV" width="176" height="92"></canvas>
+      <canvas id="cpHue" width="176" height="16"></canvas>
+      <canvas id="cpAlpha" width="176" height="16"></canvas>
+      <div id="cpPresets" class="cp-presets"></div>
+    </div>
+    <div class="cp-right">
+      <div class="cp-preview"><span id="cpDot"></span></div>
+      <button id="cpHi" class="chip">형광펜</button>
+    </div>
+  </div>
+</div>
+
+<div id="popMetro" class="pop mini-metro hidden">
+  <div class="mm-head"><svg class="ic"><use href="#i-metro"/></svg><b>메트로놈</b><span id="miniBpmVal" class="mm-val">80</span><span class="mm-unit">BPM</span></div>
+  <input id="miniBpmSlider" type="range" min="30" max="220" value="80">
+  <div class="mm-row">
+    <button id="miniMinus" class="btn small">−5</button>
+    <button id="miniPlay" class="btn small primary">▶ 시작</button>
+    <button id="miniPlus" class="btn small">+5</button>
+    <button id="miniTap" class="btn small">탭</button>
+    <select id="miniBeat"><option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option><option value="6">6/8</option></select>
+  </div>
+  <div class="mm-row"><span class="lbl">음량</span><input id="miniVol" type="range" min="0" max="100" value="60"></div>
+</div>
+
+<div id="popGesture" class="pop gesture-pop hidden">
+  <div class="pop-pad">
+    <label class="switch-row"><span>화면 탭으로 페이지 넘기기</span><input id="chkGesture" type="checkbox" class="sw" checked><i class="sw-ui"></i></label>
+    <p class="hint">화면 왼쪽 25%를 탭하면 이전 쪽, 오른쪽 25%를 탭하면 다음 쪽, 가운데를 탭하면 도구를 숨기거나 다시 보여요.</p>
+    <p class="hint">두 손가락으로 벌리면 확대, 필기모드에서는 펜만 필기해요.</p>
+  </div>
+</div>
+
+<!-- ===================== 라이브러리 서랍 ===================== -->
+<div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+<aside id="drawer" class="drawer" aria-label="악보 보관함">
+  <header class="drawer-head">
+    <button id="btnSettings" class="dh-icon" title="설정"><svg class="ic"><use href="#i-gear"/></svg></button>
+    <div class="seg drawer-seg" role="tablist">
+      <button class="seg-btn on" data-dtab="all">모든 악보</button>
+      <button class="seg-btn" data-dtab="lists">곡목록</button>
+      <button class="seg-btn" data-dtab="download">다운로드</button>
+    </div>
+    <button id="btnDrawerClose" class="dh-icon" title="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
   </header>
 
-  <div class="lib-search">
-    <input id="searchInput" type="search" placeholder="악보 제목 검색" autocomplete="off">
-    <div id="catChips" class="chips" role="tablist">
-      <button class="chip on" data-cat="전체">전체</button>
-      <button class="chip" data-cat="첼로">첼로</button>
-      <button class="chip" data-cat="플루트">플루트</button>
-      <button class="chip" data-cat="피아노">피아노</button>
-      <button class="chip" data-cat="기타">기타</button>
+  <!-- 모든 악보 -->
+  <section id="panelAll" class="drawer-panel">
+    <div id="selectTop" class="select-top hidden">
+      <span>악보를 선택하세요.</span>
+      <button id="btnSelClose" class="dh-icon"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="allSubbar" class="subbar">
+      <button id="btnTagFilter" class="sub-btn">태그</button>
+      <button id="btnSearchToggle" class="sub-btn ic-only" title="검색"><svg class="ic"><use href="#i-search"/></svg></button>
+      <input id="searchInput" class="inline-search hidden" type="search" placeholder="검색" autocomplete="off">
+      <button id="btnSelectMode" class="sub-btn">선택</button>
+      <button id="btnSortMore" class="sub-btn ic-only" title="정렬·보기 모드"><svg class="ic"><use href="#i-dots"/></svg></button>
+    </div>
+    <div id="selectActions" class="select-actions hidden">
+      <button id="btnSelAll" class="sel-all" title="전체 선택"><svg class="ic"><use href="#i-circle"/></svg></button>
+      <button data-sact="del">삭제</button>
+      <button data-sact="edit">편집</button>
+      <button data-sact="list">곡목록</button>
+      <button data-sact="tag">태그</button>
+      <button data-sact="cancel">취소</button>
+    </div>
+    <div id="tagBar" class="tagbar hidden"></div>
+    <div class="recent-head">최근의 (<span id="recentCount">0</span>)</div>
+    <div id="drawerScroll" class="drawer-scroll">
+      <div id="scoreGrid" class="cover-grid"></div>
+      <div id="scoreList" class="cover-list hidden"></div>
+      <div id="libEmpty" class="empty hidden"></div>
+    </div>
+  </section>
+
+  <!-- 곡목록 -->
+  <section id="panelLists" class="drawer-panel hidden">
+    <div class="subbar">
+      <div class="search-wrap"><svg class="ic"><use href="#i-search"/></svg><input id="setlistSearch" type="search" placeholder="검색" autocomplete="off"></div>
+      <button id="btnSetlistEdit" class="sub-btn">편집</button>
+      <button id="btnNewSetlist" class="sub-btn ic-only" title="새 곡목록"><svg class="ic"><use href="#i-plus"/></svg></button>
+    </div>
+    <div class="sl-header">
+      <button data-ssort="name" class="sl-h on">이름</button>
+      <button data-ssort="updated" class="sl-h">마지막 업데이트</button>
+      <button data-ssort="count" class="sl-h">#</button>
+    </div>
+    <div id="setlistsList" class="setlists-list"></div>
+    <div id="setlistsEmpty" class="setlists-empty">
+      <svg class="empty-arrow" viewBox="0 0 48 48"><path d="M24 44V14M14 24l10-10 10 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6h28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <p>세트 리스트에 항목을 추가하기 위해<br>“+”를 눌러주세요</p>
+    </div>
+  </section>
+
+  <!-- 다운로드 -->
+  <section id="panelDownload" class="drawer-panel hidden">
+    <div class="dl-title">다운로드</div>
+    <div class="dl-grid">
+      <button id="tileImslp" class="dl-tile"><svg class="ic dl-ic"><use href="#i-musician"/></svg><span>무료 클래식 악보</span></button>
+      <button id="tileImport" class="dl-tile"><svg class="ic dl-ic"><use href="#i-cloud"/></svg><span>파일 가져오기</span></button>
+      <button id="tileCamera" class="dl-tile"><svg class="ic dl-ic"><use href="#i-camera"/></svg><span>카메라 캡처</span></button>
+      <button id="tileBlank" class="dl-tile"><svg class="ic dl-ic"><use href="#i-staff"/></svg><span>빈 오선지</span></button>
+    </div>
+    <p class="dl-hint">무료 클래식 악보는 IMSLP에서 검색해 PDF를 받아 바로 열 수 있어요. 카메라 캡처는 종이 악보를 찍어 바로 필기용 악보로 만들어 줘요.</p>
+  </section>
+
+  <footer class="drawer-foot">
+    <button id="footMetro" title="메트로놈"><svg class="ic"><use href="#i-metro"/></svg><span>메트로놈</span></button>
+    <button id="footTimer" title="타이머·녹음"><svg class="ic"><use href="#i-mic"/></svg><span>타이머·녹음</span></button>
+    <button id="footTuner" title="튜너 (A4=442Hz)"><svg class="ic"><use href="#i-tuner"/></svg><span>튜너</span></button>
+    <button id="footKeys" title="건반"><svg class="ic"><use href="#i-keys"/></svg><span>건반</span></button>
+  </footer>
+</aside>
+
+<!-- 정렬 · 보기 모드 팝오버 (서랍 위) -->
+<div id="popSort" class="pop sort-pop hidden">
+  <div class="sort-head">정렬</div>
+  <button class="sort-opt" data-sort="recent"><span>최근 사용 순</span><svg class="ic chk"><use href="#i-check"/></svg></button>
+  <button class="sort-opt" data-sort="title"><span>제목</span><svg class="ic chk"><use href="#i-check"/></svg></button>
+  <button class="sort-opt" data-sort="artist"><span>아티스트</span><svg class="ic chk"><use href="#i-check"/></svg></button>
+  <div class="sort-head">보기 모드</div>
+  <button class="sort-opt" data-vm="grid"><span>격자보기</span><svg class="ic chk"><use href="#i-check"/></svg></button>
+  <button class="sort-opt" data-vm="list"><span>목록보기</span><svg class="ic chk"><use href="#i-check"/></svg></button>
+</div>
+
+<!-- ===================== 설정 패널 (딥 포레스트 그린 헤더) ===================== -->
+<div id="modalSettings" class="panel-layer hidden">
+  <div class="panel-back" data-setclose></div>
+  <div class="panel-card settings-panel">
+    <header class="set-head">
+      <button id="setBack" class="set-nav hidden" title="뒤로"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+      <h2 id="setTitle">설정</h2>
+      <button class="set-nav" data-setclose title="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="set-body">
+      <!-- 메인 -->
+      <div class="set-view" data-view="main">
+        <div class="set-group-label">페이지 넘기기</div>
+        <button class="set-row" id="rowSync">
+          <svg class="ic set-row-ic"><use href="#i-sync"/></svg>
+          <span class="set-row-t">페이지 넘기기 동기화</span>
+          <span class="set-row-v">연결되지 않음</span>
+          <svg class="ic chev"><use href="#i-chev-r"/></svg>
+        </button>
+        <div class="set-gap"></div>
+        <button class="set-row" id="rowPedal">
+          <svg class="ic set-row-ic"><use href="#i-metro"/></svg>
+          <span class="set-row-t">블루투스 페달 · 키 설정</span>
+          <span class="set-row-v" id="pedalRowVal"></span>
+          <svg class="ic chev"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="set-row" id="rowDetail">
+          <svg class="ic set-row-ic"><use href="#i-sliders"/></svg>
+          <span class="set-row-t">세부 설정</span>
+          <svg class="ic chev"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="set-row" id="rowTrash">
+          <svg class="ic set-row-ic"><use href="#i-trash"/></svg>
+          <span class="set-row-t">휴지통</span>
+          <span class="set-row-v" id="trashRowVal"></span>
+          <svg class="ic chev"><use href="#i-chev-r"/></svg>
+        </button>
+        <div class="set-gap"></div>
+        <button class="set-row" id="rowBackup">
+          <svg class="ic set-row-ic"><use href="#i-backup"/></svg>
+          <span class="set-row-t">공유 및 백업</span>
+          <svg class="ic chev"><use href="#i-chev-r"/></svg>
+        </button>
+        <div class="set-gap"></div>
+        <div class="set-group-label">지원</div>
+        <button class="set-row" id="rowGuide">
+          <svg class="ic set-row-ic"><use href="#i-book"/></svg>
+          <span class="set-row-t">사용 안내</span>
+          <svg class="ic chev"><use href="#i-chev-r"/></svg>
+        </button>
+        <button class="set-row" id="rowAbout">
+          <svg class="ic set-row-ic"><use href="#i-question"/></svg>
+          <span class="set-row-t">앱 정보</span>
+          <span class="set-row-v">v5</span>
+          <svg class="ic chev"><use href="#i-chev-r"/></svg>
+        </button>
+      </div>
+
+      <!-- 세부 설정 -->
+      <div class="set-view hidden" data-view="detail">
+        <div class="set-sec">
+          <h3>테마</h3>
+          <div class="theme-chips" id="themeRow">
+            <button class="chip" data-theme="cream">미색 (기본)</button>
+            <button class="chip" data-theme="white">화이트</button>
+            <button class="chip" data-theme="sepia">세피아</button>
+            <button class="chip" data-theme="dark">다크</button>
+          </div>
+          <p class="hint">미색은 크림빛 종이 바탕에 포레스트 그린 포인트, 화이트는 밝은 회백색 바탕에 하늘빛 포인트예요.</p>
+        </div>
+        <div class="set-sec">
+          <h3>필기 · 화면</h3>
+          <label class="set-toggle"><span><b>S펜 / Apple Pencil 전용 모드</b><small>켜면 손가락은 넘기기·확대만 하고 펜만 필기해요 (팜리젝션)</small></span><input id="chkPenOnly" type="checkbox" class="sw" checked><i class="sw-ui"></i></label>
+          <label class="set-toggle"><span><b>화면 꺼짐 방지</b><small>악보를 보는 동안 화면이 꺼지지 않게 해요</small></span><input id="chkAwake" type="checkbox" class="sw" checked><i class="sw-ui"></i></label>
+          <label class="set-toggle"><span><b>페이지 넘기기 제스처</b><small>화면 좌우를 탭해 쪽을 넘겨요</small></span><input id="chkGesture2" type="checkbox" class="sw" checked><i class="sw-ui"></i></label>
+          <p class="hint" id="awakeHint"></p>
+        </div>
+      </div>
+
+      <!-- 페달 -->
+      <div class="set-view hidden" data-view="pedal">
+        <p class="hint">AirTurn·PageFlip·Donners·iRig BlueTurn 등 대부분의 HID 페달은 <b>기기 블루투스 설정에서 연결</b>하면 키보드처럼 키를 보내요. 아래 기본 키에 바로 반응합니다.</p>
+        <div class="card">
+          <h3>키 매핑</h3>
+          <div class="row wrap">
+            <button id="btnLearnPrev" class="btn">◀ 이전 페이지 키 배우기</button>
+            <button id="btnLearnNext" class="btn">다음 페이지 키 배우기 ▶</button>
+            <button id="btnPedalReset" class="btn ghost">기본값으로</button>
+          </div>
+          <div id="learnStatus" class="learn-status"></div>
+          <div id="pedalMapInfo" class="map-info"></div>
+          <div class="row wrap">
+            <label class="lbl">더블입력 방지(디바운스)</label>
+            <input id="pedalDebounce" type="range" min="0" max="1000" step="50" value="350">
+            <span id="pedalDebounceVal">350ms</span>
+          </div>
+          <div class="row">
+            <label class="switch"><input id="pedalHalfSync" type="checkbox" checked><span>하프 페이지 넘김과 연동</span></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>실시간 페달 신호 테스트</h3>
+          <p class="hint">아래 창을 열어 둔 채 페달을 밟아 보세요. 들어오는 키와 인식 결과가 바로 표시됩니다.</p>
+          <div id="pedalLast" class="pedal-last">아직 신호 없음</div>
+          <div class="row wrap">
+            <button id="testPrevBtn" class="btn small">◀ 이전 테스트</button>
+            <button id="testNextBtn" class="btn small">다음 테스트 ▶</button>
+            <button id="testClearBtn" class="btn small ghost">기록 지우기</button>
+          </div>
+          <ul id="pedalLog" class="pedal-log"></ul>
+        </div>
+        <div class="card">
+          <h3>Web Bluetooth 페달 검색 <small>(실험적)</small></h3>
+          <button id="btnBle" class="btn">🔍 블루투스 기기 검색</button>
+          <div id="bleStatus" class="ble-status">아직 검색하지 않음</div>
+          <p class="hint" id="bleGuide"></p>
+          <p class="hint">※ 실제 페달과의 페어링은 페달 기종·태블릿에 따라 달라서 실기기에서 최종 확인이 필요합니다.</p>
+        </div>
+      </div>
+
+      <!-- 휴지통 -->
+      <div class="set-view hidden" data-view="trash">
+        <p class="hint">삭제한 악보는 휴지통에 보관돼요. 복원하거나 완전히 지울 수 있어요.</p>
+        <div id="trashList" class="trash-list"></div>
+        <button id="btnTrashEmpty" class="btn ghost danger">휴지통 비우기</button>
+      </div>
+
+      <!-- 공유 및 백업 -->
+      <div class="set-view hidden" data-view="backup">
+        <div class="card">
+          <h3>백업 내보내기</h3>
+          <p class="hint">악보 정보와 필기·곡목록을 JSON 파일 하나로 저장해요. (원본 PDF 파일은 포함되지 않아요)</p>
+          <div class="row wrap">
+            <button id="btnExportJson" class="btn primary">JSON 백업 내보내기</button>
+            <button id="btnShareBackup" class="btn">공유 시트로 보내기</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>백업 불러오기</h3>
+          <p class="hint">같은 기기에서 만든 백업을 불러와 필기와 곡목록을 합쳐요.</p>
+          <button id="btnRestoreJson" class="btn">백업 JSON 불러오기</button>
+        </div>
+        <div class="card">
+          <h3>현재 악보 내보내기</h3>
+          <div class="row wrap">
+            <button id="btnExportPng" class="btn">현재 쪽 PNG 저장</button>
+          </div>
+          <p class="hint" id="backupAbout"></p>
+        </div>
+      </div>
+
+      <!-- 사용 안내 -->
+      <div class="set-view hidden" data-view="guide">
+        <div class="guide-list">
+          <h3>악보 열기</h3>
+          <p>왼쪽 위 <b>목록</b>을 눌러 서랍을 열고 책 표지를 누르면 새 탭으로 악보가 열려요. 여러 악보를 탭으로 열어 두고 바로 바꿀 수 있어요.</p>
+          <h3>다운로드</h3>
+          <p><b>무료 클래식 악보</b>는 IMSLP에서 찾아 PDF를 받은 뒤 「받은 PDF 바로 열기」로 넣어요. <b>파일 가져오기</b>는 기기의 PDF·이미지, <b>카메라 캡처</b>는 찍은 사진을 악보로 만들어요. <b>빈 오선지</b>는 바로 필기할 수 있는 5선지를 만들어요.</p>
+          <h3>필기모드</h3>
+          <p>아래 <b>필기모드</b>를 누르면 필기 도구가 나타나요. 색·굵기·투명도, 기호(♯ ♭ ♮ f p cresc. 보잉 운지 등), 텍스트, 모양(화살표·동그라미·네모·크레셴도), 지우개, 실행 취소·재실행을 쓸 수 있어요. S펜 전용 모드에서는 펜만 필기해요.</p>
+          <h3>페이지 넘기기</h3>
+          <p>화면 좌우를 탭하거나, 쪽 점 슬라이더를 끌거나, 블루투스 풋페달을 밟아 넘겨요. <b>페이지</b>에서 1 페이지·스크롤·절반반 레이아웃과 가로 2쪽 보기를 고를 수 있어요.</p>
+          <h3>정보 · 공유</h3>
+          <p><b>정보</b>에서 제목·작곡가·태그를 편집하고 책 표지를 바꿀 수 있어요. 공유·메일보내기·인쇄하기로 악보를 내보내요.</p>
+          <h3>연습 도구</h3>
+          <p>서랍 아래에서 메트로놈, 타이머·녹음, 튜너(A4=442Hz 기준음), 건반을 열 수 있어요. 뷰어 왼쪽 가장자리의 메트로놈 핸들로도 바로 켤 수 있어요.</p>
+        </div>
+      </div>
+
+      <!-- 앱 정보 -->
+      <div class="set-view hidden" data-view="about">
+        <div class="card">
+          <h3>트리니티스코어 (TrinityScore)</h3>
+          <p class="hint" id="aboutText"></p>
+        </div>
+      </div>
     </div>
   </div>
+</div>
 
-  <div class="setlist-bar">
-    <span class="sl-title">세트리스트</span>
-    <div id="setlistChips" class="chips"></div>
-    <button id="btnNewSetlist" class="chip add">＋ 새 세트리스트</button>
-  </div>
-
-  <div id="scoreGrid" class="grid"></div>
-  <p id="libEmpty" class="empty hidden">악보가 없습니다. <b>＋ 악보 추가</b>로 PDF·이미지 악보를 넣어 보세요.</p>
-</section>
-
-<!-- ===================== 뷰어 (Viewer) ===================== -->
-<section id="viewer" class="screen hidden">
-  <header id="topBar" class="bar top">
-    <button id="btnBack" class="icon-btn" title="보관함으로">‹</button>
-    <div class="vtitle">
-      <b id="vTitle">악보</b>
-      <span id="vMeta">1 / 1쪽</span>
-    </div>
-    <div class="vactions">
-      <button id="btnPenOnly" class="chip on" title="켜면 S펜만 필기하고 손가락은 페이지 넘김·확대만 합니다">🖊 S펜 전용</button>
-      <button id="btnLayout" class="chip" title="1쪽 / 2쪽 보기">1쪽</button>
-      <button id="btnHalf" class="chip" title="하프 페이지 넘김">◫ 하프</button>
-      <button id="btnPedal" class="chip" title="블루투스 풋페달 설정">🎹 페달</button>
-      <button id="btnPractice" class="chip" title="메트로놈 · 기준음 · 타이머">⏱ 연습</button>
-      <button id="btnShareOpen" class="chip" title="공유">📤 공유</button>
-      <button id="btnMore" class="chip" title="더보기">⋯</button>
-    </div>
-  </header>
-
-  <div id="stage" class="stage"></div>
-
-  <button id="uiHandle" class="ui-handle" title="툴바 보이기/숨기기">▲ 도구</button>
-
-  <div id="bottomBar" class="bar bottom">
-    <button id="btnPrev" class="icon-btn" title="이전 페이지">◀</button>
-    <input id="pageSlider" type="range" min="1" max="1" value="1" step="1">
-    <span id="pageLabel" class="page-label">1 / 1</span>
-    <button id="btnNext" class="icon-btn" title="다음 페이지">▶</button>
-    <button id="btnStar" class="icon-btn" title="이 페이지 북마크">☆</button>
-    <span class="sep"></span>
-    <button id="btnZoomOut" class="icon-btn" title="축소">−</button>
-    <input id="zoomSlider" type="range" min="50" max="300" value="100" step="5">
-    <button id="btnZoomIn" class="icon-btn" title="확대">＋</button>
-    <span id="zoomLabel" class="zoom-label">100%</span>
-  </div>
-
-  <div id="toolDock" class="dock">
-    <div class="dock-row">
-      <button class="tool" data-tool="pen">✒️ 펜</button>
-      <button class="tool" data-tool="hi">🟡 형광펜</button>
-      <button class="tool" data-tool="eraser">🧽 지우개</button>
-      <button class="tool" data-tool="stamp">🎵 스탬프</button>
-      <button class="tool" data-tool="text">💬 메모</button>
-      <button class="tool" data-tool="none">✋ 넘기기</button>
-      <span class="sep"></span>
-      <input id="sizeSlider" type="range" min="1" max="14" value="3" title="굵기">
-      <div id="colorRow" class="colors"></div>
-      <span class="sep"></span>
-      <button id="btnUndo" title="실행 취소">↶ 되돌리기</button>
-      <button id="btnRedo" title="다시 실행">↷</button>
-      <button id="btnClearPage" title="이 페이지의 필기 모두 지우기">🗑 페이지 비우기</button>
-    </div>
-    <div id="stampRow" class="stamp-row hidden"></div>
-  </div>
-</section>
-
-<!-- ===================== 공통 모달 ===================== -->
+<!-- ===================== 공통 시트 ===================== -->
 <div id="modalBackdrop" class="modal-backdrop hidden">
 
-  <!-- 페달 설정 -->
-  <div id="modalPedal" class="sheet hidden">
-    <div class="sheet-head"><h2>🎹 블루투스 풋페달 설정</h2><button class="close" data-close>✕</button></div>
-    <div class="sheet-body">
-      <p class="hint">AirTurn·PageFlip·Donners·iRig BlueTurn 등 대부분의 HID 페달은 <b>기기 블루투스 설정에서 연결</b>하면 키보드처럼 키를 보내요. 아래 기본 키에 바로 반응합니다.</p>
-
-      <div class="card">
-        <h3>키 매핑</h3>
-        <div class="row wrap">
-          <button id="btnLearnPrev" class="btn">◀ 이전 페이지 키 배우기</button>
-          <button id="btnLearnNext" class="btn">다음 페이지 키 배우기 ▶</button>
-          <button id="btnPedalReset" class="btn ghost">기본값으로</button>
-        </div>
-        <div id="learnStatus" class="learn-status"></div>
-        <div id="pedalMapInfo" class="map-info"></div>
-        <div class="row wrap">
-          <label class="lbl">더블입력 방지(디바운스)</label>
-          <input id="pedalDebounce" type="range" min="0" max="1000" step="50" value="350">
-          <span id="pedalDebounceVal">350ms</span>
-        </div>
-        <div class="row">
-          <label class="switch"><input id="pedalHalfSync" type="checkbox" checked><span>하프 페이지 넘김과 연동</span></label>
-        </div>
+  <!-- 정보 시트 -->
+  <div id="modalInfo" class="sheet sheet-wide hidden">
+    <div class="info-head">
+      <button id="infoClose" class="link-btn">닫다</button>
+      <h2 id="infoTitle">악보</h2>
+      <button id="infoEdit" class="link-btn strong">편집</button>
+    </div>
+    <div class="info-body">
+      <div class="info-left">
+        <button id="infoCover" class="info-cover" title="책 표지를 바꾸려면 누르세요"></button>
+        <div class="info-cover-cap">책 표지를 위해<br>터치</div>
+        <dl class="info-meta">
+          <dt>악보 유형</dt><dd id="infoType">-</dd>
+          <dt>악보 ID</dt><dd id="infoId">-</dd>
+          <dt>마지막으로 열어본 날</dt><dd id="infoLast">-</dd>
+          <dt>파일 크기</dt><dd id="infoSize">-</dd>
+          <dt>쪽 수</dt><dd id="infoPages">-</dd>
+        </dl>
       </div>
-
-      <div class="card">
-        <h3>실시간 페달 신호 테스트</h3>
-        <p class="hint">아래 창을 열어 둔 채 페달을 밟아 보세요. 들어오는 키와 인식 결과가 바로 표시됩니다.</p>
-        <div id="pedalLast" class="pedal-last">아직 신호 없음</div>
-        <div class="row wrap">
-          <button id="testPrevBtn" class="btn small">◀ 이전 테스트</button>
-          <button id="testNextBtn" class="btn small">다음 테스트 ▶</button>
-          <button id="testClearBtn" class="btn small ghost">기록 지우기</button>
+      <div class="info-right">
+        <div class="ifield"><label>제목</label><input data-f="title" readonly></div>
+        <div class="ifield"><label>설명</label><input data-f="description" readonly placeholder="-"></div>
+        <div class="ifield"><label>키워드</label><input data-f="keywords" readonly placeholder="-"></div>
+        <div class="ifield"><label>아티스트</label><input data-f="artist" readonly placeholder="-"></div>
+        <div class="ifield"><label>작곡가</label><input data-f="composer" readonly placeholder="-"></div>
+        <div class="ifield"><label>작사가</label><input data-f="lyricist" readonly placeholder="-"></div>
+        <div class="ifield"><label>장르</label><input data-f="genre" readonly placeholder="-"></div>
+        <div class="ifield"><label>악기</label><input data-f="instrument" readonly placeholder="-"></div>
+        <div class="ifield"><label>배포자</label><input data-f="publisher" readonly placeholder="-"></div>
+        <div class="itags">
+          <svg class="ic"><use href="#i-tag"/></svg>
+          <div id="infoTags" class="itag-list"></div>
+          <input id="infoTagInput" class="itag-input hidden" placeholder="태그 입력 후 Enter">
         </div>
-        <ul id="pedalLog" class="pedal-log"></ul>
-      </div>
-
-      <div class="card">
-        <h3>Web Bluetooth 페달 검색 <small>(실험적)</small></h3>
-        <button id="btnBle" class="btn">🔍 블루투스 기기 검색</button>
-        <div id="bleStatus" class="ble-status">아직 검색하지 않음</div>
-        <p class="hint" id="bleGuide"></p>
-        <p class="hint">※ 실제 페달과의 페어링은 페달 기종·태블릿에 따라 달라서 실기기에서 최종 확인이 필요합니다.</p>
+        <div class="icover-row hidden" id="infoCoverRow">
+          <button id="btnCoverAuto" class="chip">자동 표지</button>
+          <button id="btnCoverThumb" class="chip">악보 1쪽 표지</button>
+          <button id="btnCoverImg" class="chip">사진 표지</button>
+        </div>
       </div>
     </div>
-  </div>
-
-  <!-- 공유 -->
-  <div id="modalShare" class="sheet hidden">
-    <div class="sheet-head"><h2>📤 공유</h2><button class="close" data-close>✕</button></div>
-    <div class="sheet-body">
-      <p class="hint">카카오톡·이메일·문자 등으로 보내면 기기 공유 시트가 열립니다. (지원하지 않는 브라우저에서는 파일로 저장됩니다.)</p>
-      <label class="lbl" for="shareMemo">함께 보낼 메모 (선택)</label>
-      <input id="shareMemo" type="text" placeholder="예: 이번 주 첼로 레슨 1~3쪽이에요">
-      <div class="share-grid">
-        <button id="btnSharePagePng" class="btn primary">🖼 현재 페이지 이미지(PNG)로 보내기</button>
-        <button id="btnSharePdf" class="btn">📄 원본 PDF 파일 보내기</button>
-        <button id="btnShareEmail" class="btn">✉️ 이메일로 보내기 (mailto)</button>
-        <button id="btnShareJson" class="btn">💾 필기 백업(JSON) 보내기</button>
-      </div>
+    <div class="info-foot">
+      <button id="infoShare" class="ifoot-btn"><svg class="ic"><use href="#i-share"/></svg><span>공유</span></button>
+      <button id="infoEmail" class="ifoot-btn"><svg class="ic"><use href="#i-mail"/></svg><span>메일보내기</span></button>
+      <button id="infoPrint" class="ifoot-btn"><svg class="ic"><use href="#i-print"/></svg><span>인쇄하기</span></button>
+      <button id="infoMore" class="ifoot-btn small"><span>더 보내기</span></button>
+    </div>
+    <div id="infoMoreRow" class="info-more hidden">
+      <button id="btnSharePagePng" class="btn small">현재 쪽 PNG(필기 포함)</button>
+      <button id="btnSharePdf" class="btn small">원본 PDF 보내기</button>
+      <button id="btnShareJson" class="btn small">필기 백업(JSON)</button>
+      <button id="btnShareEmail" class="btn small hidden">이메일(mailto)</button>
+      <input id="shareMemo" type="text" placeholder="함께 보낼 메모 (선택)">
       <div id="shareStatus" class="share-status"></div>
-      <p class="hint">※ 이메일 앱은 파일을 직접 첨부하지 못하니, 파일은 위의 <b>보내기</b> 버튼으로 공유 시트에서 이메일을 골라 주세요.</p>
     </div>
   </div>
 
   <!-- IMSLP 검색 -->
-  <div id="modalImslp" class="sheet hidden">
-    <div class="sheet-head"><h2>🔎 IMSLP 악보 검색</h2><button class="close" data-close>✕</button></div>
+  <div id="modalImslp" class="sheet sheet-wide hidden">
+    <div class="sheet-head green"><h2>무료 클래식 악보</h2><button class="close" data-close><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="sheet-body">
+      <p class="hint">IMSLP(국제 악보 도서관)에서 무료로 공개된 클래식 악보를 찾아요. PDF를 받은 뒤 아래 <b>「받은 PDF 바로 열기」</b>로 넣으면 돼요.</p>
       <div class="imslp-row">
-        <input id="imslpQ" type="search" placeholder="작곡가·곡명 (한글/영문)" autocomplete="off">
+        <input id="imslpQ" type="search" placeholder="작곡가·곡명 검색" autocomplete="off">
         <select id="imslpInst">
           <option value="전체">전체</option>
           <option value="첼로">첼로</option>
@@ -198,117 +576,148 @@
         <button id="btnImslpGo" class="btn primary">검색</button>
       </div>
       <div class="row wrap">
-        <a id="imslpDirectLink" class="btn" target="_blank" rel="noopener">IMSLP에서 직접 검색 ↗</a>
-        <a id="imslpGoogleLink" class="btn" target="_blank" rel="noopener">구글 보조 검색 (site:imslp.org) ↗</a>
+        <a id="imslpDirectLink" class="btn small" target="_blank" rel="noopener">IMSLP에서 직접 검색 ↗</a>
+        <a id="imslpGoogleLink" class="btn small" target="_blank" rel="noopener">구글 보조 검색 (site:imslp.org) ↗</a>
       </div>
       <div id="imslpChips" class="chips imslp-chips"></div>
       <div id="imslpResults" class="imslp-results"></div>
       <div class="imslp-bottom">
-        <p class="hint">IMSLP에서 PDF를 받은 뒤 아래 버튼을 누르면 바로 트리니티스코어에 추가됩니다.</p>
         <button id="btnImslpAdd" class="btn primary">＋ 받은 PDF 바로 열기</button>
-        <p class="tiny">※ IMSLP는 외부 사이트로 CORS·15초 대기 페이지 때문에 이 앱에서 자동으로 PDF를 내려받아 바로 넣을 수는 없습니다. 검색으로 찾아 → IMSLP에서 내려받기 → 위 버튼으로 추가하세요.</p>
+        <p class="tiny">※ IMSLP는 외부 사이트로 CORS·대기 페이지 때문에 이 앱에서 자동으로 PDF를 내려받아 바로 넣을 수는 없어요. 검색으로 찾기 → IMSLP에서 내려받기 → 위 버튼으로 추가하세요.</p>
       </div>
     </div>
   </div>
 
-  <!-- 썸네일 그리드 -->
-  <div id="modalThumbs" class="sheet hidden">
-    <div class="sheet-head"><h2 id="thumbsTitle">쪽 미리보기</h2><button class="close" data-close>✕</button></div>
-    <div class="sheet-body">
-      <div id="bookmarkChips" class="chips"></div>
-      <div id="thumbsGrid" class="thumbs-grid"></div>
-    </div>
-  </div>
-
-  <!-- 더보기 -->
-  <div id="modalMore" class="sheet hidden">
-    <div class="sheet-head"><h2>⋯ 더보기</h2><button class="close" data-close>✕</button></div>
-    <div class="sheet-body">
-      <div class="card">
-        <h3>배경 테마</h3>
-        <div class="row wrap" id="themeRow">
-          <button class="chip" data-theme="white">화이트</button>
-          <button class="chip" data-theme="sepia">세피아 종이톤</button>
-          <button class="chip" data-theme="dark">다크</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>화면 · 도구</h3>
-        <div class="row wrap">
-          <label class="switch"><input id="chkAwake" type="checkbox" checked><span>악보 보는 동안 화면 꺼짐 방지</span></label>
-        </div>
-        <div class="row wrap">
-          <button id="btnThumbs" class="btn">▦ 쪽 썸네일 그리드</button>
-          <button id="btnRotateMode" class="btn hidden">회전</button>
-          <button id="btnReload" class="btn ghost">새로고침</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>내보내기 · 백업</h3>
-        <div class="row wrap">
-          <button id="btnExportPng" class="btn">🖼 현재 페이지 PNG 저장</button>
-          <button id="btnExportJson" class="btn">💾 필기 백업 JSON 저장</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>정보</h3>
-        <p class="hint" id="moreAbout"></p>
-      </div>
-    </div>
-  </div>
-
-  <!-- 세트리스트 편집 -->
+  <!-- 곡목록 상세 -->
   <div id="modalSetlist" class="sheet hidden">
-    <div class="sheet-head"><h2 id="setlistTitle">세트리스트</h2><button class="close" data-close>✕</button></div>
+    <div class="sheet-head green"><h2 id="setlistTitle">곡목록</h2><button class="close" data-close><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="sheet-body">
       <div class="row wrap">
         <button id="btnSetlistPlay" class="btn primary">▶ 이 순서로 연주하기</button>
-        <button id="btnSetlistRename" class="btn">✏️ 이름 바꾸기</button>
-        <button id="btnSetlistDelete" class="btn ghost">🗑 세트리스트 삭제</button>
+        <button id="btnSetlistAdd" class="btn">＋ 악보 추가</button>
+        <button id="btnSetlistRename" class="btn">이름 바꾸기</button>
+        <button id="btnSetlistDelete" class="btn ghost danger">삭제</button>
       </div>
       <div id="setlistItems" class="setlist-items"></div>
     </div>
   </div>
-</div>
 
-<!-- 연습 보조 플로팅 패널 -->
-<div id="practicePanel" class="floating hidden">
-  <div class="float-head" id="practiceHead">
-    <b>⏱ 연습 도구</b>
-    <button id="btnPracticeClose" title="닫기">✕</button>
+  <!-- 곡목록에 넣을 악보 고르기 -->
+  <div id="modalPickScore" class="sheet hidden">
+    <div class="sheet-head green"><h2 id="pickScoreTitle">악보 추가</h2><button class="close" data-close><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body"><div id="pickScoreList" class="pick-list"></div></div>
   </div>
-  <div class="float-body">
-    <div class="p-sec">
-      <div class="p-row"><b>메트로놈</b>
-        <button id="metroToggle" class="btn small primary">▶ 시작</button>
+
+  <!-- 선택 편집(분류·태그) -->
+  <div id="modalBulk" class="sheet narrow hidden">
+    <div class="sheet-head green"><h2 id="bulkTitle">선택한 악보 편집</h2><button class="close" data-close><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body">
+      <label class="lbl">분류</label>
+      <div class="chips" id="bulkCat">
+        <button class="chip" data-cat="">그대로 두기</button>
+        <button class="chip" data-cat="첼로">첼로</button>
+        <button class="chip" data-cat="플루트">플루트</button>
+        <button class="chip" data-cat="피아노">피아노</button>
+        <button class="chip" data-cat="기타">기타</button>
       </div>
-      <div class="p-row">
-        <span class="val" id="bpmVal">80</span><span class="unit">BPM</span>
-        <input id="bpmSlider" type="range" min="30" max="220" value="80">
+      <label class="lbl" style="display:block;margin-top:12px">태그 추가 (쉼표로 구분)</label>
+      <input id="bulkTags" type="text" placeholder="예: 레슨, 1월 연주회">
+      <div class="row wrap" style="margin-top:12px">
+        <button id="btnBulkApply" class="btn primary">적용</button>
+        <button id="btnBulkCancel" class="btn ghost">취소</button>
       </div>
-      <div class="p-row wrap">
-        <button class="btn small" id="bpmMinus">−5</button>
-        <button class="btn small" id="bpmPlus">+5</button>
-        <button class="btn small" id="bpmTap">탭 템포</button>
-        <select id="beatSel">
-          <option value="2">2/4</option><option value="3">3/4</option>
-          <option value="4" selected>4/4</option><option value="6">6/8</option>
-        </select>
-      </div>
-      <div class="p-row"><span class="lbl">음량</span><input id="metroVol" type="range" min="0" max="100" value="60"></div>
     </div>
-    <div class="p-sec">
-      <div class="p-row"><b>기준음</b>
-        <select id="tunerBase"><option value="442" selected>A4 = 442Hz (첼로)</option><option value="440">A4 = 440Hz</option></select>
+  </div>
+
+  <!-- 곡목록에 추가 -->
+  <div id="modalSetPick" class="sheet narrow hidden">
+    <div class="sheet-head green"><h2>곡목록에 추가</h2><button class="close" data-close><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body">
+      <div id="setPickList" class="pick-list"></div>
+      <div class="row" style="margin-top:12px">
+        <input id="newSetName" type="text" placeholder="새 곡목록 이름">
+        <button id="btnNewSetAdd" class="btn primary">새로 만들기</button>
       </div>
-      <div class="p-row wrap" id="toneRow"></div>
-      <div class="p-row"><span class="lbl">음량</span><input id="toneVol" type="range" min="0" max="100" value="35"></div>
     </div>
-    <div class="p-sec">
-      <div class="p-row"><b>연습 타이머</b><span id="timerVal" class="timer-val">00:00</span></div>
-      <div class="p-row wrap">
-        <button id="timerToggle" class="btn small primary">▶ 시작</button>
-        <button id="timerReset" class="btn small">↺ 초기화</button>
+  </div>
+
+  <!-- 연습 도구 (메트로놈 · 타이머·녹음 · 튜너) -->
+  <div id="modalTools" class="sheet hidden">
+    <div class="sheet-head green"><h2>연습 도구</h2><button class="close" data-close><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body">
+      <div class="card" id="secMetro">
+        <h3><svg class="ic inline-ic"><use href="#i-metro"/></svg> 메트로놈</h3>
+        <div class="p-row"><b>박자</b>
+          <select id="beatSel">
+            <option value="2">2/4</option><option value="3">3/4</option>
+            <option value="4" selected>4/4</option><option value="6">6/8</option>
+          </select>
+          <button id="bpmTap" class="btn small">탭 템포</button>
+          <span class="val" id="bpmVal">80</span><span class="unit">BPM</span>
+        </div>
+        <div class="p-row"><input id="bpmSlider" type="range" min="30" max="220" value="80"></div>
+        <div class="p-row wrap">
+          <button class="btn small" id="bpmMinus">−5</button>
+          <button id="metroToggle" class="btn primary small">▶ 시작</button>
+          <button class="btn small" id="bpmPlus">+5</button>
+          <span class="lbl">음량</span><input id="metroVol" type="range" min="0" max="100" value="60">
+        </div>
+      </div>
+      <div class="card" id="secTimer">
+        <h3><svg class="ic inline-ic"><use href="#i-timer"/></svg> 타이머 · 녹음</h3>
+        <div class="p-row"><span id="timerVal" class="timer-val">00:00</span>
+          <button id="timerToggle" class="btn small primary">▶ 시작</button>
+          <button id="timerReset" class="btn small">초기화</button>
+        </div>
+        <div class="p-row wrap">
+          <button id="recToggle" class="btn small"><svg class="ic inline-ic"><use href="#i-mic"/></svg> 녹음 시작</button>
+          <span id="recTime" class="rec-time">00:00</span>
+          <button id="recSave" class="btn small hidden">녹음 저장</button>
+        </div>
+        <audio id="recAudio" class="rec-audio hidden" controls></audio>
+        <p class="hint">연습을 녹음해 들어 보며 연주를 점검할 수 있어요. (마이크 권한이 필요해요)</p>
+      </div>
+      <div class="card" id="secTuner">
+        <h3><svg class="ic inline-ic"><use href="#i-tuner"/></svg> 튜너 · 기준음</h3>
+        <div class="p-row"><b>기준 음높이</b>
+          <select id="tunerBase"><option value="442" selected>A4 = 442Hz (첼로)</option><option value="440">A4 = 440Hz</option></select>
+        </div>
+        <div class="p-row wrap" id="toneRow"></div>
+        <div class="p-row"><span class="lbl">음량</span><input id="toneVol" type="range" min="0" max="100" value="35"></div>
+        <p class="hint">버튼을 누르면 해당 음의 기준음을 재생해요. 줄을 맞추거나 음정을 확인할 때 쓰세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 건반 -->
+  <div id="modalKeys" class="sheet narrow keys-sheet hidden">
+    <div class="sheet-head green"><h2>건반 · 1옥타브</h2><button class="close" data-close><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body">
+      <div id="keysWrap" class="keys-wrap"></div>
+      <p class="hint">건반을 누르면 A4=442Hz 기준의 피아노 소리가 나요. (도(C4)부터 다음 도(C5)까지)</p>
+    </div>
+  </div>
+
+  <!-- 입력 -->
+  <div id="modalPrompt" class="sheet narrow hidden">
+    <div class="sheet-head green"><h2 id="promptTitle">입력</h2><button class="close" id="promptClose"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body">
+      <input id="promptInput" type="text" autocomplete="off">
+      <div class="row wrap" style="margin-top:14px">
+        <button id="promptOk" class="btn primary">확인</button>
+        <button id="promptCancel" class="btn ghost">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 간단 확인 -->
+  <div id="modalConfirm" class="sheet narrow hidden">
+    <div class="sheet-head green"><h2 id="confirmTitle">확인</h2></div>
+    <div class="sheet-body">
+      <p id="confirmMsg" class="confirm-msg"></p>
+      <div class="row wrap" style="margin-top:14px">
+        <button id="confirmOk" class="btn primary">확인</button>
+        <button id="confirmCancel" class="btn ghost">취소</button>
       </div>
     </div>
   </div>
@@ -317,7 +726,9 @@
 <div id="toast" class="toast"></div>
 
 <input type="file" id="fileInput" accept="application/pdf,image/*" multiple hidden>
+<input type="file" id="cameraInput" accept="image/*" capture="environment" multiple hidden>
 <input type="file" id="jsonInput" accept="application/json,.json" hidden>
+<input type="file" id="coverInput" accept="image/*" hidden>
 <script src="vendor/pdf.min.js"></script>
 <script src="app.js"></script>
 </body>

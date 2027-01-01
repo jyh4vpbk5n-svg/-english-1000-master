@@ -1,14 +1,14 @@
 {
   "name": "트리니티스코어 - TrinityScore",
   "short_name": "트리니티스코어",
-  "description": "피아스코어 스타일 악보 뷰어 — S펜 필기, 하프 페이지 넘김, 블루투스 풋페달, 메트로놈·442Hz 기준음, IMSLP 검색",
+  "description": "피아스코어 스타일 악보 뷰어 — 미색+그린 테마, 책 표지 보관함 서랍, 열린 악보 탭, S펜 필기, 하프 페이지 넘김, 블루투스 풋페달, 메트로놈·442Hz 튜너·건반, IMSLP 검색",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "background_color": "#FAF7F0",
+  "theme_color": "#2F6F4E",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

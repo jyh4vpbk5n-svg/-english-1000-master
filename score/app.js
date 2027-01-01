@@ -1,17 +1,19 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) — 피아스코어형 악보 뷰어
+   트리니티스코어 (TrinityScore) v5 — 파이스코어 스타일 악보 뷰어
+   미색 + 포레스트 그린 테마 · 서랍 보관함 · 책 표지 격자 · 열린 악보 탭 · 필기모드
    ========================================================================== */
 'use strict';
 
 /* ------------------------------ helpers ------------------------------ */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const $id = (x) => document.getElementById(x);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
 const APP_URL = 'https://jyh4vpbk5n-svg.github.io/-english-1000-master/score/';
-const $id = (x) => document.getElementById(x);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const svgEsc = esc;
 
 let toastTimer = null;
 function toast(msg, ms = 2400) {
@@ -23,11 +25,29 @@ function fmtTime(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
+function fmtDate(ts) {
+  if (!ts) return '-';
+  const d = new Date(ts); const p = (n) => String(n).padStart(2, '0');
+  const h = d.getHours(); const ampm = h < 12 ? '오전' : '오후'; const hh = h % 12 || 12;
+  return `${d.getFullYear()}. ${p(d.getMonth() + 1)}. ${p(d.getDate())}. ${ampm} ${hh}:${p(d.getMinutes())}`;
+}
+function fmtDateShort(ts) {
+  if (!ts) return '-';
+  const d = new Date(ts); const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}. ${p(d.getMonth() + 1)}. ${p(d.getDate())}.`;
+}
+function fmtBytes(n) {
+  if (!n && n !== 0) return '-';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1048576).toFixed(1) + ' MB';
+}
 function downloadBlob(blob, name) {
   const a = document.createElement('a'); const url = URL.createObjectURL(blob);
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+function safeName(s) { return String(s).replace(/[\\/:*?"<>|]/g, '_'); }
 
 /* ------------------------------ pdf.js ------------------------------ */
 if (window.pdfjsLib) {
@@ -61,7 +81,7 @@ const dbAll = (store) => dbReq(store, 'readonly', (s) => s.getAll());
 const dbPut = (store, val) => dbReq(store, 'readwrite', (s) => s.put(val));
 const dbDel = (store, key) => dbReq(store, 'readwrite', (s) => s.delete(key));
 
-/* annotations cache: key `${scoreId}:${page}` -> {items:[], undo:[], redo:[]} */
+/* annotations cache: key `${scoreId}:${page}` -> {items:[]} */
 const annCache = new Map();
 const histCache = new Map();
 async function getAnn(scoreId, p) {
@@ -93,7 +113,6 @@ function hist(key) { if (!histCache.has(key)) histCache.set(key, { undo: [], red
 const pdfDocs = new Map();   // scoreId -> Promise<doc>
 const pdfPages = new Map();  // scoreId:page -> {page, vp}
 const imgBitmaps = new Map();// scoreId:page -> {bmp}
-const pdfSrcSeq = [];
 
 async function getPdfDoc(score) {
   if (!pdfDocs.has(score.id)) {
@@ -128,7 +147,6 @@ async function getImageBitmap(score, p) {
   while (imgBitmaps.size > 24) { const k = imgBitmaps.keys().next().value; const o = imgBitmaps.get(k); imgBitmaps.delete(k); try { o.bmp.close(); } catch (e) {} }
   return bmp;
 }
-/* createImageBitmap with fallback for older iPadOS Safari (HTMLImageElement) */
 async function loadImageBlob(blob) {
   if (window.createImageBitmap) { try { return await createImageBitmap(blob); } catch (e) { /* fallback below */ } }
   return await new Promise((res, rej) => {
@@ -142,7 +160,6 @@ function getDims(score, p) {
   const d = score.pageDims && score.pageDims[p];
   return d && d.w ? d : { w: 1000, h: 1414 };
 }
-/* Render a page into the given canvas at pxW width (pxH from dims). */
 async function renderPageCanvas(score, p, canvas, pxW) {
   const dims = getDims(score, p);
   const pxH = Math.max(1, Math.round(pxW * dims.h / dims.w));
@@ -168,120 +185,188 @@ function dropScoreCaches(scoreId) {
   for (const k of Array.from(pdfPages.keys())) if (k.startsWith(scoreId + ':')) pdfPages.delete(k);
   for (const k of Array.from(imgBitmaps.keys())) if (k.startsWith(scoreId + ':')) { try { imgBitmaps.get(k).bmp.close(); } catch (e) {} imgBitmaps.delete(k); }
   for (const k of Array.from(annCache.keys())) if (k.startsWith(scoreId + ':')) annCache.delete(k);
+  if (sharePngCache && sharePngCache.key && sharePngCache.key.startsWith(scoreId + ':')) sharePngCache = null;
 }
 
-/* ------------------------------ state ------------------------------ */
-const COLORS = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#ea580c', '#7c3aed'];
+/* ------------------------------ 상수 · 상태 ------------------------------ */
+const COLORS = ['#2C2F2B', '#C0392B', '#1F6FB2', '#2F6F4E', '#D97706', '#7C3AED', '#DB2777', '#0EA5E9'];
+const SIZES = [1.6, 2.1, 2.7, 3.4, 4.2, 5.2, 6.4, 8];
 const STAMPS = [
-  ['⊓', '다운보우'], ['∨', '업보우'], ['>', '악센트'], ['^', '마르카토'],
-  ['♭', '플랫'], ['♯', '샤프'], ['♮', '내추럴'],
-  ['p', '피아노'], ['mp', '메초피아노'], ['mf', '메초포르테'], ['f', '포르테'], ['ff', '포르티시모'],
-  ['𝄐', '페르마타'], ["'", '숨표'], ['0', '운지 0'], ['1', '운지 1'], ['2', '운지 2'], ['3', '운지 3'], ['4', '운지 4'],
+  ['♯', '샤프'], ['♭', '플랫'], ['♮', '내추럴'], ['f', '포르테'], ['p', '피아노'], ['pp', '피아니시모'], ['ff', '포르티시모'],
+  ['cresc.', '크레셴도'], ['dim.', '디미누엔도'], ['⊓', '다운보우'], ['∨', '업보우'], ['𝄐', '페르마타'], ['>', '악센트'], ['^', '마르카토'], ["'", '숨표'],
+  ['0', '운지 0'], ['1', '운지 1'], ['2', '운지 2'], ['3', '운지 3'], ['4', '운지 4'], ['5', '운지 5'],
 ];
+const SHAPES = [['arrow', '화살표', 'M4 20L20 4M20 4h-8M20 4v8'], ['circle', '동그라미', 'M6 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0'], ['rect', '네모', 'M4 6h16v12H4z'], ['wedge', '크레셴도', 'M3 12l18-8v16z']];
 const CATS = ['첼로', '플루트', '피아노', '기타'];
 
 const S = {
-  screen: 'library',
-  scores: [],
-  cat: '전체', q: '',
-  setlists: [],
-  entries: [], idx: 0, playlist: null,
-  viewMode: 'single', half: false, zoom: 1,
-  tool: 'pen', penOnly: true, color: '#111827', size: 3, stampGlyph: '∨',
-  uiHidden: false,
+  scores: [], setlists: [],
+  tabs: [], tabIdx: -1,
+  entries: [], idx: 0,
+  layout: localStorage.getItem('ts_layout') || 'single',   // single | scroll | half
+  anim: localStorage.getItem('ts_anim') || 'stack',       // stack | scroll
+  double: localStorage.getItem('ts_double') === '1',
+  zoom: 1, pageZoom: {},
+  inkMode: false, tool: 'pen', penOnly: localStorage.getItem('ts_penonly') !== '0',
+  color: '#C0392B', size: 3.4, alpha: 1, stampGlyph: '∨', shape: 'arrow',
+  uiHidden: false, gesture: localStorage.getItem('ts_gesture') !== '0',
   awake: localStorage.getItem('ts_awake') !== '0',
-  theme: localStorage.getItem('ts_theme') || 'white',
-  layers: [],
+  theme: localStorage.getItem('ts_theme') || 'cream',
+  turnDir: 0,
+  lib: {
+    q: '', tag: '', sort: localStorage.getItem('ts_sort') || 'recent', view: localStorage.getItem('ts_view') || 'grid',
+    selecting: false, sel: new Set(), tagBar: false, searchOpen: false,
+    listSort: 'name', listEdit: false, listQ: '',
+  },
+  drawerOpen: false, drawerTab: 'all',
 };
 window.TS = { S };
 
-/* ------------------------------ library ------------------------------ */
+/* ------------------------------ 테마 ------------------------------ */
 function applyTheme() {
   document.body.className = 'theme-' + S.theme;
   const meta = $('meta[name=theme-color]');
-  if (meta) meta.setAttribute('content', S.theme === 'dark' ? '#15171c' : S.theme === 'sepia' ? '#f1e8d2' : '#4f46e5');
+  const colors = { cream: '#FAF7F0', white: '#F4F5F7', sepia: '#F1E8D2', dark: '#141712' };
+  if (meta) meta.setAttribute('content', colors[S.theme] || '#FAF7F0');
+  $$('#themeRow .chip').forEach((c) => c.classList.toggle('on', c.dataset.theme === S.theme));
 }
 
+/* ==========================================================================
+   책 표지 (SVG 자동 생성)
+   ========================================================================== */
+const COVER_STYLES = ['crimson', 'sky', 'cream', 'forest', 'navy', 'sepia'];
+function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h; }
+function autoCoverStyle(score) { return COVER_STYLES[hashStr((score.title || '') + (score.id || '')) % COVER_STYLES.length]; }
+function wrapTitle(t, max = 10, maxLines = 3) {
+  const words = String(t).replace(/\s+/g, ' ').trim().split(' ');
+  const lines = []; let cur = '';
+  for (const w of words) {
+    if (!cur) { cur = w; continue; }
+    if ((cur + ' ' + w).length <= max) cur += ' ' + w;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  const out = [];
+  for (let l of lines) {
+    while (l.length > max + 2) { out.push(l.slice(0, max)); l = l.slice(max); }
+    out.push(l);
+  }
+  if (out.length > maxLines) { out.length = maxLines; out[maxLines - 1] = out[maxLines - 1].slice(0, max - 1) + '…'; }
+  return out.length ? out : [''];
+}
+function coverTextLines(lines, x, y, size, fill, o = {}) {
+  const { weight = 700, family = "Georgia,'Nanum Myeongjo','Noto Serif KR','Apple SD Gothic Neo',serif", anchor = 'middle', lh = 1.28, opacity = 1 } = o;
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}" opacity="${opacity}">` +
+    lines.map((l, i) => `<tspan x="${x}" dy="${i ? Math.round(size * lh) : 0}">${svgEsc(l)}</tspan>`).join('') + `</text>`;
+}
+function coverSVG(score) {
+  const style = score.coverStyle && COVER_STYLES.includes(score.coverStyle) ? score.coverStyle : autoCoverStyle(score);
+  const title = score.title || '악보';
+  const sub = score.artist || score.composer || '';
+  let body = '';
+  if (style === 'crimson') {
+    // 클래식 빨간 양장 + 왼쪽 피아노 건반 책등
+    let keys = '';
+    for (let y = 0; y <= 400; y += 14) keys += `<line x1="0" y1="${y}" x2="46" y2="${y}"/>`;
+    let blacks = '';
+    for (let g = 0, y = 7; y < 400; g++, y += 14) {
+      const oct = g % 7;
+      if ([0, 1, 3, 4, 5].includes(oct)) blacks += `<rect x="18" y="${y}" width="28" height="8" rx="1"/>`;
+    }
+    const lines = wrapTitle(title, 9, 3);
+    body = `<defs><linearGradient id="cg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A53333"/><stop offset="1" stop-color="#7C1D1D"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#cg1)"/>
+      <rect x="0" y="0" width="46" height="400" fill="#F4EDDC"/>
+      <g stroke="#A79C86" stroke-width="1">${keys}</g>
+      <g fill="#231F1B">${blacks}</g>
+      <rect x="46" y="0" width="3" height="400" fill="#5E1414" opacity=".65"/>
+      <rect x="62" y="22" width="216" height="356" fill="none" stroke="#DCB55C" stroke-width="1.4" opacity=".75"/>
+      <rect x="68" y="28" width="204" height="344" fill="none" stroke="#DCB55C" stroke-width=".7" opacity=".55"/>
+      ${coverTextLines(lines, 170, 190 - (lines.length - 1) * 11, 26, '#FFF7E8', { weight: 700 })}
+      <line x1="128" y1="${212 + (lines.length - 1) * 16}" x2="212" y2="${212 + (lines.length - 1) * 16}" stroke="#DCB55C" stroke-width="1.2" opacity=".8"/>`;
+  } else if (style === 'sky') {
+    const lines = wrapTitle(title, 9, 3);
+    body = `<defs><linearGradient id="cg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9AD4EF"/><stop offset="1" stop-color="#57A6CF"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#cg2)"/>
+      <g fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" opacity=".42">
+        <path d="M196 330 C150 340 140 290 196 268 C256 244 262 170 200 142 C138 114 72 150 60 214 C48 280 108 330 170 304"/>
+        <path d="M170 304 C206 288 214 246 190 226 C166 206 128 220 126 250"/>
+        <path d="M196 142 C204 90 232 58 252 34"/>
+      </g>
+      ${coverTextLines(lines, 22, 58, 25, '#153A5E', { anchor: 'start', weight: 700 })}
+      ${sub ? `<text x="22" y="${76 + lines.length * 30}" font-family="Georgia,serif" font-size="13" fill="#1D4E78" opacity=".85">${svgEsc(sub.slice(0, 20))}</text>` : ''}`;
+  } else if (style === 'cream') {
+    const lines = wrapTitle(title, 10, 3);
+    body = `<defs><linearGradient id="cg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E6AE"/><stop offset="1" stop-color="#E0CB82"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#cg3)"/>
+      <rect x="18" y="14" width="264" height="372" fill="none" stroke="#B9A257" stroke-width="1" opacity=".55"/>
+      ${coverTextLines(lines, 150, 170 - (lines.length - 1) * 12, 27, '#4B3A12', { weight: 700 })}
+      <line x1="60" y1="322" x2="240" y2="322" stroke="#8C7A3D" stroke-width="1.6"/>
+      <line x1="60" y1="328" x2="240" y2="328" stroke="#8C7A3D" stroke-width=".8"/>
+      <line x1="60" y1="326" x2="60" y2="352" stroke="#8C7A3D" stroke-width="1"/>`;
+  } else if (style === 'forest') {
+    const lines = wrapTitle(title, 9, 3);
+    body = `<defs><linearGradient id="cg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A5C44"/><stop offset="1" stop-color="#173A2A"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#cg4)"/>
+      <rect x="20" y="20" width="260" height="360" fill="none" stroke="#D2B26A" stroke-width="1.5" opacity=".85"/>
+      <rect x="27" y="27" width="246" height="346" fill="none" stroke="#D2B26A" stroke-width=".7" opacity=".6"/>
+      <path d="M150 52 l10 12 -10 12 -10 -12z" fill="none" stroke="#D2B26A" stroke-width="1.4"/>
+      ${coverTextLines(lines, 150, 190 - (lines.length - 1) * 12, 27, '#F6EEDB', { weight: 700 })}
+      <line x1="120" y1="${218 + (lines.length - 1) * 18}" x2="180" y2="${218 + (lines.length - 1) * 18}" stroke="#D2B26A" stroke-width="1.2" opacity=".8"/>
+      ${sub ? `<text x="150" y="318" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="14" fill="#D9C48F" opacity=".9">${svgEsc(sub.slice(0, 22))}</text>` : ''}`;
+  } else if (style === 'navy') {
+    const lines = wrapTitle(title, 9, 3);
+    let staff = '';
+    for (let i = 0; i < 5; i++) staff += `<line x1="0" y1="${300 + i * 9}" x2="300" y2="${300 + i * 9}" stroke="#8FA6D6" stroke-width=".8" opacity=".35"/>`;
+    body = `<defs><linearGradient id="cg5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22365C"/><stop offset="1" stop-color="#121D33"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#cg5)"/>
+      ${staff}
+      <g fill="#D9B45A" opacity=".9"><circle cx="60" cy="70" r="1.6"/><circle cx="96" cy="48" r="1.1"/><circle cx="232" cy="80" r="1.4"/><circle cx="252" cy="52" r="1"/></g>
+      ${coverTextLines(lines, 150, 168 - (lines.length - 1) * 12, 27, '#E9C97A', { weight: 700 })}
+      <line x1="90" y1="${200 + (lines.length - 1) * 18}" x2="210" y2="${200 + (lines.length - 1) * 18}" stroke="#D9B45A" stroke-width="1.1" opacity=".85"/>`;
+  } else {
+    // sepia — 18세기 초상화 메달리온
+    const lines = wrapTitle(title, 11, 2);
+    const nm = (score.composer || score.artist || 'Classic').slice(0, 18);
+    body = `<defs><linearGradient id="cg6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D0AE97"/><stop offset="1" stop-color="#B8917A"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#cg6)"/>
+      <rect x="0" y="0" width="300" height="46" fill="#7C5F4E" opacity=".55"/>
+      <g stroke="#E7D2BF" stroke-width="1" opacity=".5"><line x1="0" y1="14" x2="300" y2="14"/><line x1="0" y1="24" x2="300" y2="24"/><line x1="0" y1="34" x2="300" y2="34"/></g>
+      <rect x="0" y="352" width="300" height="48" fill="#7C5F4E" opacity=".4"/>
+      <text x="28" y="180" font-family="Georgia,serif" font-style="italic" font-size="15" fill="#4A3323">${svgEsc(nm)}</text>
+      <line x1="28" y1="192" x2="118" y2="192" stroke="#4A3323" stroke-width=".9" opacity=".7"/>
+      <ellipse cx="205" cy="214" rx="62" ry="76" fill="#E9D7C4" stroke="#7A5A45" stroke-width="2"/>
+      <clipPath id="cgclip"><ellipse cx="205" cy="214" rx="60" ry="74"/></clipPath>
+      <g clip-path="url(#cgclip)">
+        <ellipse cx="205" cy="252" rx="44" ry="58" fill="#5C4133"/>
+        <circle cx="205" cy="192" r="30" fill="#D9B79B"/>
+        <path d="M174 184 C172 150 196 138 210 140 C232 140 244 160 238 188 C230 166 214 156 198 160 C184 164 178 174 174 184z" fill="#EFE6D6"/>
+      </g>
+      ${coverTextLines(lines, 150, 342, 19, '#FFF4E4', { weight: 700 })}`;
+  }
+  return `<svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${svgEsc(title)} 표지">${body}</svg>`;
+}
+function coverHTML(score) {
+  if (score.coverImg) return `<div class="cover"><img src="${score.coverImg}" alt=""></div>`;
+  if (score.coverMode === 'thumb' && score.thumb) return `<div class="cover"><img src="${score.thumb}" alt=""></div>`;
+  return `<div class="cover">${coverSVG(score)}</div>`;
+}
+
+/* ==========================================================================
+   데이터 로드 · 가져오기 · 내보내기
+   ========================================================================== */
 async function loadScores() {
   S.scores = (await dbAll('scores')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   S.setlists = (await dbAll('setlists')).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 
-function renderLibrary() {
-  const grid = $id('scoreGrid');
-  grid.innerHTML = '';
-  const list = S.scores.filter((s) => (S.cat === '전체' || s.category === S.cat) && (!S.q || s.title.toLowerCase().includes(S.q.toLowerCase())));
-  $id('libEmpty').classList.toggle('hidden', list.length > 0);
-  $id('libEmpty').innerHTML = S.scores.length === 0 ? '악보가 없습니다. <b>＋ 악보 추가</b>로 PDF·이미지 악보를 넣어 보세요.' : '조건에 맞는 악보가 없습니다.';
-  for (const sc of list) {
-    const card = document.createElement('div'); card.className = 'card-score'; card.dataset.id = sc.id;
-    const bm = (sc.bookmarks || []).length;
-    card.innerHTML = `
-      <div class="thumb" title="열기">
-        ${sc.thumb ? `<img src="${sc.thumb}" alt="">` : '<div style="color:#9aa1b2;font-weight:700">악보</div>'}
-        <span class="badge">${esc(sc.category || '기타')}</span>
-        ${sc.builtIn ? '<span class="badge demo">데모</span>' : ''}
-      </div>
-      <div class="info">
-        <div class="title">${esc(sc.title)}</div>
-        <div class="sub">${sc.pageCount}쪽${bm ? ` · ★ ${bm}` : ''}${sc.kind === 'pdf' ? ' · PDF' : ' · 이미지'}</div>
-      </div>
-      <div class="acts">
-        <button data-act="rename" title="제목 바꾸기">✏️ 이름</button>
-        <button data-act="cat" title="분류 바꾸기">📁 분류</button>
-        <button data-act="set" title="세트리스트에 추가">＋ 세트</button>
-        <button data-act="del" title="삭제">🗑</button>
-      </div>`;
-    card.querySelector('.thumb').addEventListener('click', () => openScore(sc, 0));
-    card.querySelector('.info').addEventListener('click', () => openScore(sc, 0));
-    card.querySelectorAll('.acts button').forEach((b) => b.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const act = b.dataset.act;
-      if (act === 'rename') {
-        const t = prompt('새 제목', sc.title); if (t && t.trim()) { sc.title = t.trim(); sc.updatedAt = Date.now(); await dbPut('scores', sc); renderLibrary(); }
-      } else if (act === 'cat') {
-        const next = CATS[(CATS.indexOf(sc.category) + 1) % CATS.length];
-        sc.category = next; sc.updatedAt = Date.now(); await dbPut('scores', sc);
-        toast(`분류를 「${next}」로 바꿨어요`); renderLibrary();
-      } else if (act === 'set') {
-        await addToSetlistFlow(sc);
-      } else if (act === 'del') {
-        if (!confirm(`「${sc.title}」 악보를 삭제할까요?\n(필기와 원본 파일이 함께 지워집니다)`)) return;
-        await deleteScore(sc.id); toast('삭제했습니다'); renderLibrary();
-      }
-    }));
-    grid.appendChild(card);
-  }
-  renderSetlistChips();
-}
-
-function renderSetlistChips() {
-  const box = $id('setlistChips'); box.innerHTML = '';
-  for (const sl of S.setlists) {
-    const b = document.createElement('button'); b.className = 'chip'; b.textContent = `♪ ${sl.name} (${sl.items.length})`;
-    b.addEventListener('click', () => openSetlistModal(sl.id));
-    box.appendChild(b);
-  }
-}
-
-async function deleteScore(id) {
-  const sc = S.scores.find((s) => s.id === id); const pc = sc ? sc.pageCount : 0;
-  for (let i = 0; i < pc; i++) {
-    await dbDel('files', id + ':' + i); await dbDel('annotations', id + ':' + i);
-  }
-  await dbDel('scores', id);
-  for (const sl of S.setlists) if (sl.items.includes(id)) { sl.items = sl.items.filter((x) => x !== id); await dbPut('setlists', sl); }
-  dropScoreCaches(id); S.scores = S.scores.filter((s) => s.id !== id);
-}
-
-/* ---- import ---- */
 async function makeThumbFromCanvas(canvas) {
   const c = document.createElement('canvas'); const tw = 300; const th = Math.round(tw * canvas.height / canvas.width);
   c.width = tw; c.height = th; const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tw, th);
   ctx.drawImage(canvas, 0, 0, tw, th);
   return c.toDataURL('image/jpeg', 0.72);
 }
-function defaultCategory() { return S.cat !== '전체' ? S.cat : '기타'; }
+function defaultCategory() { return S.lib.tag && CATS.includes(S.lib.tag) ? S.lib.tag : '기타'; }
 
 async function importPdf(file) {
   toast(`「${stripExt(file.name)}」 읽는 중…`, 6000);
@@ -289,7 +374,6 @@ async function importPdf(file) {
   const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
   const n = doc.numPages; const dims = [];
   for (let i = 0; i < n; i++) { const pg = await doc.getPage(i + 1); const vp = pg.getViewport({ scale: 1 }); dims.push({ w: vp.width, h: vp.height }); }
-  // thumbnail
   const pg1 = await doc.getPage(1); const vp1 = pg1.getViewport({ scale: 1 }); const scale = 320 / vp1.width;
   const vpt = pg1.getViewport({ scale });
   const tc = document.createElement('canvas'); tc.width = Math.round(vpt.width); tc.height = Math.round(vpt.height);
@@ -299,17 +383,18 @@ async function importPdf(file) {
   await doc.destroy();
   const score = {
     id: uid(), title: stripExt(file.name), category: defaultCategory(), kind: 'pdf', pageCount: n, pageDims: dims,
-    thumb, bookmarks: [], createdAt: Date.now(), updatedAt: Date.now(),
+    thumb, bookmarks: [], tags: [], fileName: file.name, sizeBytes: file.size, createdAt: Date.now(), updatedAt: Date.now(), lastOpenedAt: Date.now(),
   };
   await dbPut('scores', score);
   await dbPut('files', { key: score.id + ':0', scoreId: score.id, idx: 0, blob: file });
   return score;
 }
-async function importImages(files) {
-  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+async function importImages(files, forcedTitle) {
+  files = files.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   toast(`이미지 ${files.length}장 가져오는 중…`, 4000);
-  const dims = []; let firstCanvas = null;
+  const dims = []; let firstCanvas = null; let total = 0;
   for (const f of files) {
+    total += f.size || 0;
     const bmp = await loadImageBlob(f); dims.push({ w: bmp.width, h: bmp.height });
     if (!firstCanvas) {
       const tw = 320, th = Math.round(tw * bmp.height / bmp.width);
@@ -319,8 +404,8 @@ async function importImages(files) {
     try { bmp.close(); } catch (e) {}
   }
   const thumb = await makeThumbFromCanvas(firstCanvas);
-  const title = files.length > 1 ? `${stripExt(files[0].name)} 외 ${files.length - 1}장` : stripExt(files[0].name);
-  const score = { id: uid(), title, category: defaultCategory(), kind: 'image', pageCount: files.length, pageDims: dims, thumb, bookmarks: [], createdAt: Date.now(), updatedAt: Date.now() };
+  const title = forcedTitle || (files.length > 1 ? `${stripExt(files[0].name)} 외 ${files.length - 1}장` : stripExt(files[0].name));
+  const score = { id: uid(), title, category: defaultCategory(), kind: 'image', pageCount: files.length, pageDims: dims, thumb, bookmarks: [], tags: [], sizeBytes: total, createdAt: Date.now(), updatedAt: Date.now(), lastOpenedAt: Date.now() };
   await dbPut('scores', score);
   for (let i = 0; i < files.length; i++) await dbPut('files', { key: score.id + ':' + i, scoreId: score.id, idx: i, blob: files[i] });
   return score;
@@ -335,143 +420,226 @@ async function importFiles(fileList) {
     if (imgs.length) { if (imgs.length > 1) toast(`이미지 ${imgs.length}장을 한 권으로 묶었어요`, 3000); added.push(await importImages(imgs)); }
   } catch (e) { console.error(e); toast('가져오기 실패: ' + (e && e.message ? e.message : e), 4000); }
   await loadScores(); renderLibrary();
-  if (added.length) toast(`${added.length}권의 악보를 추가했어요 ✨`);
+  if (added.length) { toast(`${added.length}권의 악보를 추가했어요 ✨`); openScore(added[added.length - 1], 0); }
 }
 
-/* ---- demo seed ---- */
+/* ---- 데모 시드 ---- */
 async function seedDemo() {
   try {
     const seeded = await dbGet('meta', 'seeded'); if (seeded) return;
     const existing = await dbAll('scores');
     if (existing.length === 0) {
-      const dims = { w: 1240, h: 1754 }; const id = 'demo-ode';
-      let thumb = null;
+      const dims = { w: 1240, h: 1754 };
+      const blobs = [];
       for (let i = 0; i < 3; i++) {
         const r = await fetch(`demo/page${i + 1}.png`); if (!r.ok) throw new Error('demo fetch ' + r.status);
-        const blob = await r.blob();
-        await dbPut('files', { key: id + ':' + i, scoreId: id, idx: i, blob });
-        if (i === 0) {
-          const bmp = await loadImageBlob(blob); const tw = 320; const th = Math.round(tw * bmp.height / bmp.width);
-          const c = document.createElement('canvas'); c.width = tw; c.height = th; c.getContext('2d').drawImage(bmp, 0, 0, tw, th);
-          thumb = await makeThumbFromCanvas(c); try { bmp.close(); } catch (e) {}
-        }
+        blobs.push(await r.blob());
       }
-      const score = {
-        id, title: '환희의 송가 (기본 데모)', category: '첼로', kind: 'image', pageCount: 3,
-        pageDims: [dims, dims, dims], thumb, bookmarks: [1], createdAt: Date.now(), updatedAt: Date.now(), builtIn: true,
-      };
-      await dbPut('scores', score);
+      const bmp = await loadImageBlob(blobs[0]); const tw = 320; const th = Math.round(tw * bmp.height / bmp.width);
+      const c = document.createElement('canvas'); c.width = tw; c.height = th; c.getContext('2d').drawImage(bmp, 0, 0, tw, th);
+      const thumb = await makeThumbFromCanvas(c); try { bmp.close(); } catch (e) {}
+      const now = Date.now();
+      const DEMOS = [
+        { id: 'demo-ode', title: '환희의 송가 (기본 데모)', category: '첼로', coverStyle: 'crimson', instrument: '첼로', composer: 'L. v. Beethoven', artist: 'L. v. Beethoven', genre: '클래식', tags: ['데모', '연습'], bookmarks: [1], mins: 0 },
+        { id: 'demo-piano', title: '환희의 송가 · 피아노 반주', category: '피아노', coverStyle: 'sky', instrument: '피아노', composer: 'L. v. Beethoven', genre: '클래식', tags: ['데모', '반주'], bookmarks: [], mins: 18 },
+        { id: 'demo-flute', title: '환희의 송가 · 플루트', category: '플루트', coverStyle: 'cream', instrument: '플루트', composer: 'L. v. Beethoven', genre: '클래식', tags: ['데모'], bookmarks: [0, 2], mins: 95 },
+        { id: 'demo-duo', title: '환희의 송가 · 첼로와 피아노', category: '첼로', coverStyle: 'sepia', instrument: '첼로', composer: 'L. v. Beethoven', artist: 'Joseph Haydn', genre: '클래식', tags: ['데모', '앙상블'], bookmarks: [], mins: 60 * 26 },
+        { id: 'demo-strings', title: '환희의 송가 · 현악 합주', category: '기타', coverStyle: 'forest', instrument: '현악 합주', genre: '클래식', tags: ['데모', '앙상블'], bookmarks: [], mins: 60 * 50 },
+        { id: 'demo-violin', title: '환희의 송가 · 바이올린', category: '기타', coverStyle: 'navy', instrument: '바이올린', genre: '클래식', tags: ['데모'], bookmarks: [], mins: 60 * 75 },
+      ];
+      for (const d of DEMOS) {
+        for (let i = 0; i < 3; i++) await dbPut('files', { key: d.id + ':' + i, scoreId: d.id, idx: i, blob: blobs[i] });
+        const score = {
+          id: d.id, title: d.title, category: d.category, kind: 'image', pageCount: 3, pageDims: [dims, dims, dims], thumb,
+          bookmarks: d.bookmarks || [], tags: d.tags || [], coverStyle: d.coverStyle, instrument: d.instrument, composer: d.composer, artist: d.artist || '',
+          genre: d.genre, description: '트리니티스코어 기본 데모 악보', keywords: '데모, 환희의 송가', builtIn: true,
+          createdAt: now - 60 * 60 * 24 * 7 - d.mins * 60000, updatedAt: now - d.mins * 60000, lastOpenedAt: now - d.mins * 60000,
+        };
+        await dbPut('scores', score);
+      }
     }
     await dbPut('meta', { k: 'seeded', v: true });
   } catch (e) { console.warn('seedDemo skipped:', e); }
 }
 
-/* ---- setlists ---- */
-async function addToSetlistFlow(sc) {
-  if (S.setlists.length === 0) {
-    const name = prompt('새 세트리스트 이름', '연주 순서 1'); if (!name || !name.trim()) return;
-    const sl = { id: uid(), name: name.trim(), items: [sc.id], createdAt: Date.now() }; await dbPut('setlists', sl);
-    S.setlists.push(sl); toast(`세트리스트 「${sl.name}」에 추가했어요`); renderLibrary(); return;
+/* ==========================================================================
+   열린 악보 탭 & 페이지 진입
+   ========================================================================== */
+function loadTabsState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('ts_tabs_v1') || 'null');
+    if (raw && Array.isArray(raw.tabs)) { S.tabs = raw.tabs; S.tabIdx = raw.idx ?? 0; }
+  } catch (e) {}
+}
+function saveTabsState() {
+  try { localStorage.setItem('ts_tabs_v1', JSON.stringify({ tabs: S.tabs, idx: S.tabIdx })); } catch (e) {}
+}
+function pruneTabs() {
+  S.tabs = S.tabs.filter((t) => t && (t.listId ? S.setlists.find((x) => x.id === t.listId) : S.scores.find((x) => x.id === t.scoreId && !x.deletedAt)));
+  if (S.tabIdx >= S.tabs.length) S.tabIdx = S.tabs.length - 1;
+  if (S.tabIdx < 0 && S.tabs.length) S.tabIdx = 0;
+  saveTabsState();
+}
+function activeTab() { return S.tabs[S.tabIdx] || null; }
+function buildEntries(tab) {
+  if (!tab) return [];
+  if (tab.listId) {
+    const sl = S.setlists.find((x) => x.id === tab.listId);
+    if (sl) {
+      const out = [];
+      for (const sid of sl.items) {
+        const sc = S.scores.find((x) => x.id === sid && !x.deletedAt);
+        if (!sc) continue;
+        for (let p = 0; p < sc.pageCount; p++) out.push({ score: sc, p });
+      }
+      if (out.length) return out;
+    }
   }
-  if (S.setlists.length === 1) { await addToSetlist(S.setlists[0], sc.id); return; }
-  const list = S.setlists.map((s, i) => `${i + 1}. ${s.name} (${s.items.length})`).join('\n');
-  const ans = prompt(`어느 세트리스트에 추가할까요? 번호를 입력하세요.\n${list}\n새로 만들려면 0`, '1');
-  if (ans === null) return;
-  const n = parseInt(ans, 10);
-  if (n === 0) {
-    const name = prompt('새 세트리스트 이름', '연주 순서 ' + (S.setlists.length + 1)); if (!name || !name.trim()) return;
-    const sl = { id: uid(), name: name.trim(), items: [sc.id], createdAt: Date.now() }; await dbPut('setlists', sl); S.setlists.push(sl);
-    toast(`세트리스트 「${sl.name}」에 추가했어요`); renderLibrary(); return;
-  }
-  const sl = S.setlists[n - 1]; if (!sl) { toast('번호가 맞지 않아요'); return; }
-  await addToSetlist(sl, sc.id);
+  const sc = S.scores.find((x) => x.id === tab.scoreId && !x.deletedAt);
+  if (!sc) return [];
+  const out = []; for (let p = 0; p < sc.pageCount; p++) out.push({ score: sc, p });
+  return out;
 }
-async function addToSetlist(sl, scoreId) {
-  if (!sl.items.includes(scoreId)) sl.items.push(scoreId);
-  await dbPut('setlists', sl); toast(`세트리스트 「${sl.name}」에 추가했어요`); renderLibrary();
+function syncEntriesFromTab() {
+  const tab = activeTab();
+  S.entries = buildEntries(tab);
+  S.idx = tab ? clamp(tab.page || 0, 0, Math.max(0, S.entries.length - 1)) : 0;
 }
-
-let currentSetlistId = null;
-function openSetlistModal(id) {
-  const sl = S.setlists.find((s) => s.id === id); if (!sl) return;
-  currentSetlistId = id;
-  $id('setlistTitle').textContent = `♪ ${sl.name}`;
-  renderSetlistItems();
-  openModal('modalSetlist');
-}
-function renderSetlistItems() {
-  const sl = S.setlists.find((s) => s.id === currentSetlistId); const box = $id('setlistItems'); box.innerHTML = '';
-  if (!sl) return;
-  if (sl.items.length === 0) { box.innerHTML = '<p class="hint">아직 악보가 없습니다. 보관함에서 악보 카드의 「＋ 세트」를 눌러 추가하세요.</p>'; return; }
-  sl.items.forEach((sid, i) => {
-    const sc = S.scores.find((s) => s.id === sid);
-    const row = document.createElement('div'); row.className = 'si';
-    row.innerHTML = `<span class="num">${i + 1}</span><span class="nm">${esc(sc ? sc.title : '(삭제된 악보)')}</span>
-      <button data-a="up" title="위로">↑</button><button data-a="down" title="아래로">↓</button><button data-a="rm" title="빼기">✕</button>`;
-    row.querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
-      const a = b.dataset.a;
-      if (a === 'up' && i > 0) [sl.items[i - 1], sl.items[i]] = [sl.items[i], sl.items[i - 1]];
-      if (a === 'down' && i < sl.items.length - 1) [sl.items[i + 1], sl.items[i]] = [sl.items[i], sl.items[i + 1]];
-      if (a === 'rm') sl.items.splice(i, 1);
-      await dbPut('setlists', sl); renderSetlistItems(); renderSetlistChips(); renderLibrary();
-    }));
-    box.appendChild(row);
-  });
-}
-async function playSetlist() {
-  const sl = S.setlists.find((s) => s.id === currentSetlistId); if (!sl || !sl.items.length) { toast('세트리스트가 비어 있어요'); return; }
-  const entries = [];
-  for (const sid of sl.items) { const sc = S.scores.find((s) => s.id === sid); if (!sc) continue; for (let p = 0; p < sc.pageCount; p++) entries.push({ score: sc, p }); }
-  if (!entries.length) { toast('불러올 악보가 없어요'); return; }
-  closeModal(); await openEntries(entries, 0, sl);
-}
-
-/* ------------------------------ viewer core ------------------------------ */
-let renderSeq = 0;
-let pendingRender = null;
-function scheduleRender(delay = 80) {
-  clearTimeout(pendingRender); pendingRender = setTimeout(() => renderStage(), delay);
-}
-
 function currentEntry() { return S.entries[S.idx]; }
 
 async function openScore(score, p = 0) {
-  const entries = []; for (let i = 0; i < score.pageCount; i++) entries.push({ score, p: i });
-  await openEntries(entries, clamp(p, 0, entries.length - 1), null);
+  if (!score) return;
+  const ex = S.tabs.findIndex((t) => !t.listId && t.scoreId === score.id);
+  if (ex >= 0) { S.tabIdx = ex; S.tabs[ex].page = p; }
+  else { S.tabs.push({ id: uid(), scoreId: score.id, page: p, listId: null }); S.tabIdx = S.tabs.length - 1; }
+  score.lastOpenedAt = Date.now();
+  try { await dbPut('scores', score); } catch (e) {}
+  saveTabsState(); syncEntriesFromTab(); closeDrawer(); hidePop();
+  setInkMode(false);
+  renderTabs(); requestWake(); await renderStage();
+  updateChrome();
 }
-async function openEntries(entries, idx, playlist) {
-  S.entries = entries; S.idx = idx; S.playlist = playlist; S.screen = 'viewer';
-  $id('library').classList.add('hidden'); $id('viewer').classList.remove('hidden');
-  $id('viewer').classList.remove('ui-hidden'); S.uiHidden = false;
-  S.zoom = 1; $id('zoomSlider').value = 100; $id('zoomLabel').textContent = '100%';
-  await renderStage(); requestWake();
+async function openSetlistTab(sl) {
+  if (!sl || !sl.items.length) { toast('곡목록이 비어 있어요'); return; }
+  const first = sl.items.find((sid) => S.scores.find((x) => x.id === sid && !x.deletedAt));
+  if (!first) { toast('불러올 악보가 없어요'); return; }
+  S.tabs.push({ id: uid(), scoreId: first, listId: sl.id, page: 0 });
+  S.tabIdx = S.tabs.length - 1;
+  saveTabsState(); syncEntriesFromTab(); closeDrawer(); hidePop(); closeModal();
+  renderTabs(); requestWake(); await renderStage();
+}
+function activateTab(i) {
+  if (i < 0 || i >= S.tabs.length || i === S.tabIdx) return;
+  S.tabIdx = i; saveTabsState(); syncEntriesFromTab(); renderTabs(); renderStage(); hidePop();
+}
+function closeTab(i) {
+  if (i < 0 || i >= S.tabs.length) return;
+  S.tabs.splice(i, 1);
+  if (S.tabs.length === 0) S.tabIdx = -1;
+  else if (S.tabIdx >= S.tabs.length) S.tabIdx = S.tabs.length - 1;
+  else if (i < S.tabIdx) S.tabIdx -= 1;
+  saveTabsState(); syncEntriesFromTab(); renderTabs(); renderStage();
+}
+async function closeTabsOfScore(scoreId) {
+  let changed = false;
+  for (let i = S.tabs.length - 1; i >= 0; i--) {
+    if (S.tabs[i].scoreId === scoreId && !S.tabs[i].listId) { S.tabs.splice(i, 1); changed = true; }
+  }
+  if (changed) {
+    if (S.tabs.length === 0) S.tabIdx = -1;
+    else S.tabIdx = clamp(S.tabIdx, 0, S.tabs.length - 1);
+    saveTabsState(); renderTabs();
+  }
+}
+function setPage(idx, opts = {}) {
+  const n = S.entries.length; if (!n) return;
+  idx = clamp(idx, 0, n - 1);
+  const prev = S.idx;
+  S.idx = idx;
+  const tab = activeTab(); if (tab) { tab.page = idx; saveTabsState(); }
+  if (S.layout === 'scroll' && opts.scroll === false) { updateChrome(); return; }
+  S.turnDir = idx > prev ? 1 : idx < prev ? -1 : 0;
+  if (opts.render === false) updateChrome(); else renderStage();
+}
+function goPrev() { if (S.idx <= 0) { toast('첫 페이지입니다', 900); return; } stepDir(-1); }
+function goNext() { if (S.idx >= S.entries.length - 1) { toast('마지막 페이지입니다', 900); return; } stepDir(1); }
+function stepDir(dir) {
+  const step = (S.double && S.layout === 'single') ? 2 : 1;
+  if (dir < 0) { if (S.idx <= 0) { toast('첫 페이지입니다', 900); return; } setPage(Math.max(0, S.idx - step)); }
+  else { if (S.idx >= S.entries.length - 1) { toast('마지막 페이지입니다', 900); return; } setPage(Math.min(S.entries.length - 1, S.idx + step)); }
+}
+function jumpPage(p) { setPage(p); }
+function toggleUI() {
+  hidePop();
+  if (!S.inkMode) $id('inkTray').classList.add('hidden');
+  S.uiHidden = !S.uiHidden; $id('viewer').classList.toggle('ui-hidden', S.uiHidden);
+  if (!S.uiHidden) { metrics(); if (S.entries.length) positionKnob(); }
+}
+
+/* ------------------------------ 렌더링 ------------------------------ */
+let renderSeq = 0;
+let pendingRender = null;
+let scrollObserver = null;
+function scheduleRender(delay = 80) {
+  clearTimeout(pendingRender); pendingRender = setTimeout(() => renderStage(), delay);
+}
+function metrics() {
+  const top = $id('topBar').offsetHeight + ($id('tabBar').classList.contains('hidden') ? 0 : $id('tabBar').offsetHeight);
+  const bot = (S.inkMode ? $id('inkBar').offsetHeight : $id('bottomBar').offsetHeight);
+  const de = document.documentElement.style;
+  de.setProperty('--topH', top + 'px'); de.setProperty('--botH', bot + 'px');
+  return { top, bot };
+}
+function effZoom(ent) {
+  const pz = S.pageZoom[ent.score.id + ':' + ent.p];
+  return S.zoom * (pz || 1);
 }
 
 async function renderStage() {
   const seq = ++renderSeq;
-  const stage = $id('stage'); stage.innerHTML = ''; S.layers = [];
-  if (!S.entries.length) return;
-  if (S.half) await renderHalf(seq); else await renderNormal(seq);
+  const stage = $id('stage');
+  if (scrollObserver) { try { scrollObserver.disconnect(); } catch (e) {} scrollObserver = null; }
+  Array.from(stage.children).forEach((ch) => { if (ch.id !== 'stageEmpty') ch.remove(); });
+  S.layers = [];
+  if (!S.entries.length) {
+    $id('stageEmpty').classList.remove('hidden');
+    stage.style.display = 'block';
+    metrics(); updateChrome(); return;
+  }
+  $id('stageEmpty').classList.add('hidden');
+  const m = metrics();
+  if (S.layout === 'half') await renderHalf(seq, m);
+  else if (S.layout === 'scroll') await renderScroll(seq, m);
+  else await renderNormal(seq, m);
   updateChrome();
 }
 
-const TOP_PAD = 64, BOTTOM_PAD = 64;
-async function renderNormal(seq) {
-  const stage = $id('stage'); const sw = stage.clientWidth, sh = stage.clientHeight;
-  const double = S.viewMode === 'double';
-  const idxs = double ? [S.idx, S.idx + 1].filter((i) => i < S.entries.length) : [S.idx];
-  const wrap = document.createElement('div'); wrap.className = 'pages'; stage.appendChild(wrap);
-  const fitH = Math.max(160, sh - TOP_PAD - BOTTOM_PAD - 16);
+async function renderNormal(seq, m) {
+  const stage = $id('stage'); stage.style.display = 'flex';
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  const padT = m.top + 10, padB = m.bot + 52;
+  const wrap = document.createElement('div'); wrap.className = 'pages';
+  wrap.style.padding = `${padT}px 10px ${padB}px`;
+  if (S.turnDir && S.anim) {
+    wrap.classList.add(S.anim === 'stack' ? 'stack-in' : 'slide-in');
+    wrap.style.setProperty('--from', ((S.turnDir < 0 ? -1 : 1) * (S.anim === 'stack' ? 26 : 46)) + 'px');
+  }
+  stage.appendChild(wrap);
+  const idxs = S.double ? [S.idx, S.idx + 1].filter((i) => i < S.entries.length) : [S.idx];
+  const double = idxs.length > 1;
+  const fitH = Math.max(150, sh - padT - padB);
   for (const i of idxs) {
     const ent = S.entries[i]; if (!ent) continue;
     const dims = getDims(ent.score, ent.p); const aspect = dims.w / dims.h;
-    let fitW = double ? Math.min((sw - 24 - 12) / 2, fitH * aspect) : Math.min(sw - 20, fitH * aspect);
+    const z = effZoom(ent);
+    let fitW = double ? Math.min((sw - 24 - 14) / 2, fitH * aspect) : Math.min(sw - 20, fitH * aspect);
     fitW = Math.max(140, fitW);
-    const cssW = fitW * S.zoom, cssH = cssW / aspect;
+    const cssW = fitW * z, cssH = cssW / aspect;
     const layer = makeLayer(ent, i, cssW, cssH);
     wrap.appendChild(layer.holder);
     drawLayer(layer, seq);
   }
+  S.turnDir = 0;
 }
 
 function makeLayer(ent, entryIdx, cssW, cssH) {
@@ -487,37 +655,46 @@ function makeLayer(ent, entryIdx, cssW, cssH) {
 }
 
 async function drawLayer(layer, seq) {
+  if (!layer || layer.drawing) return;
+  layer.drawing = true;
   const ent = S.entries[layer.entryIdx]; if (!ent) return;
   try {
     const pxW = Math.min(Math.round(layer.cssW * DPR() * 1.35), 2600);
     await renderPageCanvas(ent.score, ent.p, layer.pc, Math.max(200, pxW));
-    if (seq !== renderSeq) return;
+    if (seq !== undefined && seq !== renderSeq) return;
     const ann = await getAnn(ent.score.id, ent.p);
-    if (seq !== renderSeq) return;
+    if (seq !== undefined && seq !== renderSeq) return;
     layer.ready = true; redrawInk(layer, ann.items);
   } catch (e) { console.error('page render error', e); toast('페이지를 그리지 못했어요: ' + (e.message || e)); }
-  // prefetch next page
-  prefetchAround();
+  finally { layer.drawing = false; }
+  if (S.layout !== 'scroll') prefetchAround();
 }
 
 let prefetching = false;
 async function prefetchAround() {
-  if (prefetching) return; const i = S.idx + (S.viewMode === 'double' && !S.half ? 2 : 1);
+  if (prefetching) return; const i = S.idx + ((S.double && S.layout === 'single') ? 2 : 1);
   const ent = S.entries[i]; if (!ent) return;
   prefetching = true;
   try { if (ent.score.kind === 'pdf') await getPdfPage(ent.score, ent.p); else await getImageBitmap(ent.score, ent.p); } catch (e) {}
   prefetching = false;
 }
 
-async function renderHalf(seq) {
-  const stage = $id('stage'); const sw = stage.clientWidth, sh = stage.clientHeight;
-  const wrap = document.createElement('div'); wrap.className = 'half-wrap'; stage.appendChild(wrap);
-  const topBox = document.createElement('div'); topBox.className = 'half top'; const botBox = document.createElement('div'); botBox.className = 'half bottom';
+async function renderHalf(seq, m) {
+  const stage = $id('stage'); stage.style.display = 'block';
+  const sh = stage.clientHeight;
+  const wrap = document.createElement('div'); wrap.className = 'half-wrap';
+  wrap.style.paddingTop = m.top + 'px'; wrap.style.paddingBottom = m.bot + 'px';
+  stage.appendChild(wrap);
+  const sw = stage.clientWidth;
+  const topBox = document.createElement('div'); topBox.className = 'half top';
+  const botBox = document.createElement('div'); botBox.className = 'half bottom';
   wrap.append(topBox, botBox);
   const entBot = S.entries[S.idx]; const entTop = S.entries[S.idx + 1];
+  if (!entBot) return;
   const dims = getDims(entBot.score, entBot.p); const aspect = dims.w / dims.h;
-  const halfH = sh / 2 - 1;
-  const scale = Math.min((sw - 10) / dims.w, halfH / (dims.h / 2)) * Math.min(S.zoom, 1.35);
+  const avail = sh - m.top - m.bot;
+  const halfH = avail / 2 - 1;
+  const scale = Math.min((sw - 10) / dims.w, halfH / (dims.h / 2)) * Math.min(effZoom(entBot), 1.45);
   const pageW = dims.w * scale, pageH = dims.h * scale;
 
   if (entTop) {
@@ -533,86 +710,212 @@ async function renderHalf(seq) {
   botBox.appendChild(layer2.holder); drawLayer(layer2, seq);
 }
 
+async function renderScroll(seq, m) {
+  const stage = $id('stage'); stage.style.display = 'block';
+  const sw = stage.clientWidth;
+  const wrap = document.createElement('div'); wrap.className = 'scroll-wrap';
+  wrap.style.padding = `${m.top + 10}px 8px ${m.bot + 60}px`;
+  stage.appendChild(wrap);
+  const n = S.entries.length;
+  let curLayer = null;
+  for (let i = 0; i < n; i++) {
+    const ent = S.entries[i]; const dims = getDims(ent.score, ent.p); const aspect = dims.w / dims.h;
+    const z = effZoom(ent);
+    const base = Math.min(sw - 16, 1024);
+    const cssW = Math.max(140, base * z), cssH = cssW / aspect;
+    const layer = makeLayer(ent, i, cssW, cssH);
+    wrap.appendChild(layer.holder);
+    if (i === S.idx) curLayer = layer;
+  }
+  if (window.IntersectionObserver) {
+    scrollObserver = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (en.isIntersecting) {
+          const layer = S.layers.find((l) => l.holder === en.target);
+          if (layer) { drawLayer(layer, seq); scrollObserver.unobserve(en.target); }
+        }
+      }
+    }, { root: stage, rootMargin: '700px 0px 700px 0px' });
+    for (const l of S.layers) scrollObserver.observe(l.holder);
+  } else {
+    for (const l of S.layers) drawLayer(l, seq);
+  }
+  await new Promise((r) => requestAnimationFrame(r));
+  if (seq === renderSeq && curLayer) {
+    const top = curLayer.holder.offsetTop - m.top - 8;
+    stage.scrollTop = Math.max(0, top);
+  }
+}
+
+let scrollTick = null;
+function onStageScroll() {
+  if (S.layout !== 'scroll' || scrollTick) return;
+  scrollTick = requestAnimationFrame(() => {
+    scrollTick = null;
+    if (S.layout !== 'scroll') return;
+    const stage = $id('stage'); const mid = stage.scrollTop + stage.clientHeight / 2;
+    let best = S.idx, bd = Infinity;
+    for (const l of S.layers) {
+      const c = l.holder.offsetTop + l.holder.offsetHeight / 2;
+      const d = Math.abs(c - mid);
+      if (d < bd) { bd = d; best = l.entryIdx; }
+    }
+    if (best !== S.idx) {
+      S.idx = best; const tab = activeTab(); if (tab) { tab.page = best; saveTabsState(); }
+      updateChrome();
+    }
+  });
+}
+
+/* ------------------------------ 화면 갱신 ------------------------------ */
+function renderTabs() {
+  const bar = $id('tabBar');
+  bar.innerHTML = '';
+  S.tabs.forEach((t, i) => {
+    let title = '(삭제된 악보)';
+    if (t.listId) { const sl = S.setlists.find((x) => x.id === t.listId); title = '♪ ' + (sl ? sl.name : '곡목록'); }
+    else { const sc = S.scores.find((x) => x.id === t.scoreId); if (sc) title = sc.title; }
+    const el = document.createElement('div'); el.className = 'tab' + (i === S.tabIdx ? ' active' : '');
+    el.dataset.i = String(i); el.setAttribute('role', 'tab');
+    el.innerHTML = `<span class="tt">${esc(title)}</span><button class="tx" title="탭 닫기"><svg class="ic"><use href="#i-x"/></svg></button>`;
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.tx')) { e.stopPropagation(); closeTab(i); }
+      else activateTab(i);
+    });
+    bar.appendChild(el);
+  });
+  const show = S.tabs.length > 0;
+  bar.classList.toggle('hidden', !show);
+  const act = bar.querySelector('.tab.active');
+  if (act) { try { bar.scrollLeft = Math.max(0, act.offsetLeft - 60); } catch (e) {} }
+}
+
+function updateDots() {
+  const dotsBox = $id('pageDots'); const n = S.entries.length;
+  if (!n) { dotsBox.classList.add('hidden'); return; }
+  dotsBox.classList.remove('hidden');
+  const track = $id('dotsTrack');
+  if (track.children.length !== n) {
+    track.innerHTML = '';
+    for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'dot'; d.dataset.i = String(i); track.appendChild(d); }
+  }
+  $$('.dot', track).forEach((d, i) => d.classList.toggle('on', i === S.idx));
+  positionKnob();
+}
+function positionKnob() {
+  const n = S.entries.length; if (n < 1) return;
+  const track = $id('dotsTrack'); const dots = $$('.dot', track); if (!dots.length) return;
+  const box = $id('pageDots').getBoundingClientRect(); const knob = $id('dotsKnob');
+  const f = dots[0].getBoundingClientRect(); const l = dots[n - 1].getBoundingClientRect();
+  if (!box.width || !f.width) return;
+  const cy = f.top + f.height / 2 - box.top; knob.style.top = cy + 'px';
+  let x;
+  if (n === 1) x = box.width / 2;
+  else { const cx0 = f.left + f.width / 2 - box.left; const cx1 = l.left + l.width / 2 - box.left; x = cx0 + (cx1 - cx0) * (S.idx / (n - 1)); }
+  knob.style.left = x + 'px';
+}
+
 function updateChrome() {
-  const ent = currentEntry(); if (!ent) return;
-  const total = S.entries.length;
+  const ent = currentEntry();
+  if (!ent) {
+    $id('vTitle').textContent = '트리니티스코어'; $id('vMeta').textContent = '';
+    $id('pageDots').classList.add('hidden');
+    $id('edgePrev').classList.add('hidden'); $id('edgeNext').classList.add('hidden');
+    updateUndoButtons();
+    return;
+  }
   $id('vTitle').textContent = ent.score.title;
-  $id('vMeta').textContent = `${S.idx + 1} / ${total}쪽${S.half ? ' · 하프' : ''}${S.playlist ? ' · ♪ ' + S.playlist.name : ''}`;
-  $id('pageSlider').max = String(total); $id('pageSlider').value = String(S.idx + 1);
-  $id('pageLabel').textContent = `${S.idx + 1} / ${total}`;
-  const starred = (ent.score.bookmarks || []).includes(ent.p);
-  $id('btnStar').textContent = starred ? '★' : '☆';
-  $id('btnStar').style.color = starred ? '#f59e0b' : '';
-  $id('btnLayout').textContent = S.viewMode === 'double' ? '2쪽' : '1쪽';
-  $id('btnLayout').classList.toggle('on', S.viewMode === 'double');
-  $id('btnHalf').classList.toggle('on', S.half);
-  $id('btnPenOnly').classList.toggle('on', S.penOnly);
-  $id('btnPenOnly').textContent = S.penOnly ? '🖊 S펜 전용' : '👆 손가락 필기';
-  $id('zoomSlider').value = String(Math.round(S.zoom * 100)); $id('zoomLabel').textContent = Math.round(S.zoom * 100) + '%';
+  $id('vMeta').textContent = `(${S.idx + 1}/${S.entries.length})`;
+  updateDots();
+  $id('edgePrev').classList.toggle('hidden', !S.inkMode);
+  $id('edgeNext').classList.toggle('hidden', !S.inkMode);
+  // 페이지 팝오버 상태 동기화
+  $$('#popPage .pg-tile[data-layout]').forEach((b) => b.classList.toggle('on', b.dataset.layout === S.layout));
+  $$('#popPage .pg-tile[data-anim]').forEach((b) => b.classList.toggle('on', b.dataset.anim === S.anim));
+  const cd = $id('chkDouble'); if (cd) cd.checked = S.double;
+  const adj = $id('adjSlider'); if (adj) { adj.value = String(Math.round(S.zoom * 100)); }
+  const curKey = ent.score.id + ':' + ent.p; const pz = S.pageZoom[curKey];
+  const ca = $id('curAdjust'), cas = $id('curAdjSlider'), cav = $id('curAdjVal');
+  if (ca && !ca.classList.contains('hidden')) {
+    cas.value = String(Math.round((pz || 1) * 100)); cav.textContent = Math.round((pz || 1) * 100) + '%';
+  }
+  // 즐겨찾기 목록이 열려 있으면 갱신
+  if (!$id('popFav').classList.contains('hidden')) renderFavList();
+  if (!$id('popPage').classList.contains('hidden') && !$id('pgOrderPane').classList.contains('hidden') && !popPageBuilt) buildPgThumbs();
+  updateUndoButtons();
 }
 
-/* navigation */
-function goPrev() {
-  if (S.idx <= 0) { toast('첫 페이지입니다', 900); return; }
-  S.idx -= 1; renderStage();
-}
-function goNext() {
-  if (S.idx >= S.entries.length - 1) { toast('마지막 페이지입니다', 900); return; }
-  S.idx += 1; renderStage();
-}
-function stepDir(dir) {
-  const step = (S.viewMode === 'double' && !S.half) ? 2 : 1;
-  if (dir < 0) { if (S.idx <= 0) { toast('첫 페이지입니다', 900); return; } S.idx = Math.max(0, S.idx - step); }
-  else { if (S.idx >= S.entries.length - 1) { toast('마지막 페이지입니다', 900); return; } S.idx = Math.min(S.entries.length - 1, S.idx + step); }
-  renderStage();
-}
-function jumpPage(p) { S.idx = clamp(p, 0, S.entries.length - 1); renderStage(); }
-function toggleUI() {
-  S.uiHidden = !S.uiHidden; $id('viewer').classList.toggle('ui-hidden', S.uiHidden);
-}
-
-/* ------------------------------ annotation drawing ------------------------------ */
+/* ==========================================================================
+   필기(주석) 드로잉
+   ========================================================================== */
 function drawItem(ctx, it, w, h) {
   if (it.type === 'pen' || it.type === 'hi') drawStroke(ctx, it, w, h);
   else if (it.type === 'stamp') drawStamp(ctx, it, w, h);
   else if (it.type === 'text') drawTextItem(ctx, it, w, h);
+  else if (it.type === 'shape') drawShape(ctx, it, w, h);
 }
 function drawStroke(ctx, st, w, h) {
   const pts = st.pts; if (!pts || !pts.length) return;
+  const alpha = st.alpha == null ? 1 : st.alpha;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = st.color; ctx.fillStyle = st.color;
-  if (st.type === 'hi') ctx.globalAlpha = 0.38;
+  ctx.globalAlpha = (st.type === 'hi' ? 0.36 : 1) * alpha;
   if (pts.length === 1) {
     const r = Math.max(0.7, (st.size * w) / 2); ctx.beginPath(); ctx.arc(pts[0][0] * w, pts[0][1] * h, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;
   }
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
-    ctx.lineWidth = st.type === 'hi' ? Math.max(1, st.size * w) : Math.max(0.6, st.size * w * (0.42 + (b[2] ?? 0.5) * 1.05));
-    ctx.beginPath(); ctx.moveTo(a[0] * w, a[1] * h);
-    // midpoint smoothing for short segments
-    ctx.lineTo(b[0] * w, b[1] * h); ctx.stroke();
+    ctx.lineWidth = st.type === 'hi' ? Math.max(1, st.size * w * 2.4) : Math.max(0.6, st.size * w * (0.42 + (b[2] ?? 0.5) * 1.05));
+    ctx.beginPath(); ctx.moveTo(a[0] * w, a[1] * h); ctx.lineTo(b[0] * w, b[1] * h); ctx.stroke();
   }
   ctx.restore();
 }
 function drawStamp(ctx, it, w, h) {
   const cx = it.x * w, cy = it.y * h, sp = it.size * w;
+  const alpha = it.alpha == null ? 1 : it.alpha;
   if (it.glyph === '𝄐') {
-    ctx.save(); ctx.strokeStyle = it.color; ctx.fillStyle = it.color; ctx.lineWidth = Math.max(1.4, sp * 0.11); ctx.lineCap = 'round';
+    ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = it.color; ctx.fillStyle = it.color; ctx.lineWidth = Math.max(1.4, sp * 0.11); ctx.lineCap = 'round';
     const r = sp * 0.52, ac = cy - sp * 0.16;
     ctx.beginPath(); ctx.arc(cx, ac, r, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, ac + r * 0.95, Math.max(1.1, sp * 0.11), 0, Math.PI * 2); ctx.fill();
     ctx.restore(); return;
   }
-  ctx.save(); ctx.fillStyle = it.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `700 ${Math.round(sp)}px "Noto Music","Bravura","Noto Sans Symbols 2","Noto Sans Symbols","Segoe UI Symbol","Apple Symbols","DejaVu Sans",sans-serif`;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = it.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${Math.round(sp)}px "Noto Music","Bravura","Noto Sans Symbols 2","Noto Sans Symbols","Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Serif KR",serif`;
   ctx.fillText(it.glyph, cx, cy); ctx.restore();
 }
 function drawTextItem(ctx, it, w, h) {
-  const sp = it.size * w; ctx.save();
+  const sp = it.size * w; const alpha = it.alpha == null ? 1 : it.alpha;
+  ctx.save(); ctx.globalAlpha = alpha;
   ctx.font = `600 ${Math.round(sp)}px "Pretendard","Noto Sans KR",sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   const tw = ctx.measureText(it.text).width; const px = it.x * w, py = it.y * h;
-  const pad = sp * 0.3; const ww = Math.max(12, it.text.length) * sp * 0.6;
-  ctx.fillStyle = 'rgba(255,255,255,.82)'; roundRect(ctx, px - pad, py - sp * 0.72, Math.max(tw, ww) + pad * 2, sp * 1.44, sp * 0.35); ctx.fill();
+  const pad = sp * 0.3;
+  ctx.fillStyle = 'rgba(255,253,249,.82)'; roundRect(ctx, px - pad, py - sp * 0.72, tw + pad * 2, sp * 1.44, sp * 0.35); ctx.fill();
   ctx.fillStyle = it.color; ctx.fillText(it.text, px, py); ctx.restore();
+}
+
+function drawShape(ctx, it, w, h) {
+  const x1 = it.x1 * w, y1 = it.y1 * h, x2 = it.x2 * w, y2 = it.y2 * h;
+  const alpha = it.alpha == null ? 1 : it.alpha;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = it.color; ctx.fillStyle = it.color;
+  ctx.lineWidth = Math.max(1.2, it.size * w); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (it.shape === 'arrow') {
+    const ang = Math.atan2(y2 - y1, x2 - x1); const len = Math.max(10, it.size * w * 4.5);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - len * Math.cos(ang - 0.45), y2 - len * Math.sin(ang - 0.45));
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - len * Math.cos(ang + 0.45), y2 - len * Math.sin(ang + 0.45)); ctx.stroke();
+  } else if (it.shape === 'circle') {
+    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, rx), Math.max(2, ry), 0, 0, Math.PI * 2); ctx.stroke();
+  } else if (it.shape === 'rect') {
+    ctx.beginPath(); ctx.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); ctx.stroke();
+  } else if (it.shape === 'wedge') {
+    const dir = x2 >= x1 ? 1 : -1; const open = Math.max(6, Math.abs(x2 - x1) * 0.26);
+    const ym = y1; const xt = x2;
+    ctx.beginPath(); ctx.moveTo(xt, ym - open); ctx.lineTo(x1, ym); ctx.lineTo(xt, ym + open); ctx.stroke();
+  }
+  ctx.restore();
 }
 function roundRect(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -628,8 +931,7 @@ function redrawInk(layer, items) {
 }
 function layerByEntry(idx) { return S.layers.find((l) => l.entryIdx === idx); }
 
-/* ------------------------------ pointer input ------------------------------ */
-const stage = $id('stage');
+/* ------------------------------ 포인터 입력 ------------------------------ */
 const ptrs = new Map();
 let draw = null, erasing = null, pinch = null, tapInfo = null, pan = null;
 
@@ -639,12 +941,8 @@ function normalizedFromEvent(e, layer) {
   const pr = (e.pointerType === 'pen' && e.pressure > 0) ? e.pressure : 0.5;
   return [x, y, pr];
 }
-function activeLayer() {
-  // current bottom page layer (in half mode prefer bottom = current page)
-  const cur = layerByEntry(S.idx); if (cur) return cur; return S.layers[0];
-}
-function strokeWidthNorm() { return S.size / 800; }
-function hiWidthNorm() { return (S.size * 4.2) / 800; }
+function strokeWidthNorm() { return S.size / 560; }
+function hiWidthNorm() { return (S.size * 1.5) / 560; }
 
 async function addHistoryAdd(layer, item) {
   const ann = await getAnn(layer.scoreId, layer.page); const h = hist(ann.key);
@@ -657,100 +955,127 @@ async function eraseItemAt(layer, index) {
   redrawInk(layer, ann.items); saveAnn(ann.key); updateUndoButtons();
 }
 
-stage.addEventListener('pointerdown', (e) => {
-  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-  const holder = e.target.closest('.page-holder');
-  const layer = holder ? S.layers.find((l) => l.holder === holder) : null;
-  ptrs.set(e.pointerId, { type: e.pointerType, x: e.clientX, y: e.clientY });
-  const touchCount = Array.from(ptrs.values()).filter((p) => p.type === 'touch').length;
-  if (touchCount === 2) { startPinch(); abortDraw(); return; }
-  const isTouch = e.pointerType === 'touch';
-  const canDraw = S.tool !== 'none' && layer && (!isTouch || !S.penOnly);
-  if (canDraw) {
-    e.preventDefault();
-    if (S.tool === 'stamp') { placeStamp(layer, e); return; }
-    if (S.tool === 'text') { placeText(layer, e); return; }
-    if (S.tool === 'eraser') {
-      erasing = { layer, pointerId: e.pointerId };
+function wireStagePointer() {
+  const stage = $id('stage');
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    const holder = e.target.closest('.page-holder');
+    const layer = holder ? S.layers.find((l) => l.holder === holder) : null;
+    ptrs.set(e.pointerId, { type: e.pointerType, x: e.clientX, y: e.clientY });
+    const touchCount = Array.from(ptrs.values()).filter((p) => p.type === 'touch').length;
+    if (touchCount === 2) { startPinch(); abortDraw(); return; }
+    const isTouch = e.pointerType === 'touch';
+    const canDraw = S.inkMode && S.tool !== 'none' && layer && (!isTouch || !S.penOnly);
+    if (canDraw) {
+      e.preventDefault();
+      if (S.tool === 'stamp') { placeStamp(layer, e); return; }
+      if (S.tool === 'text') { placeText(layer, e); return; }
+      if (S.tool === 'eraser') {
+        erasing = { layer, pointerId: e.pointerId };
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+        eraseAt(layer, e.clientX, e.clientY); return;
+      }
+      if (S.tool === 'shape') {
+        const [x, y] = normalizedFromEvent(e, layer);
+        const item = { type: 'shape', shape: S.shape, x1: x, y1: y, x2: x, y2: y, color: S.color, size: S.size / 560, alpha: S.alpha };
+        draw = { kind: 'shape', layer, item, pointerId: e.pointerId };
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+      const [x, y, pr] = normalizedFromEvent(e, layer);
+      const item = { type: S.tool === 'hi' ? 'hi' : 'pen', color: S.color, size: S.tool === 'hi' ? hiWidthNorm() : strokeWidthNorm(), alpha: S.alpha, pts: [[x, y, pr]] };
+      draw = { kind: 'stroke', layer, item, pointerId: e.pointerId };
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
-      eraseAt(layer, e.clientX, e.clientY); return;
+      return;
     }
-    const [x, y, pr] = normalizedFromEvent(e, layer);
-    const item = { type: S.tool === 'hi' ? 'hi' : 'pen', color: S.color, size: S.tool === 'hi' ? hiWidthNorm() : strokeWidthNorm(), pts: [[x, y, pr]] };
-    draw = { layer, item, pointerId: e.pointerId, lastCount: 1 };
-    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
-    return;
-  }
-  tapInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
-  pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
-});
+    tapInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+    pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
+  });
 
-stage.addEventListener('pointermove', (e) => {
-  const p = ptrs.get(e.pointerId); if (p) { p.x = e.clientX; p.y = e.clientY; }
-  if (pinch) { updatePinch(); return; }
-  if (draw && e.pointerId === draw.pointerId) {
-    e.preventDefault();
-    const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
-    const layer = draw.layer; const ctx = layer.ic.getContext('2d'); const dpr = DPR(); const w = layer.ic.width, h = layer.ic.height;
-    for (const ev of evs) {
-      const pt = normalizedFromEvent(ev, layer);
-      const prev = draw.item.pts[draw.item.pts.length - 1];
-      if (Math.abs(pt[0] - prev[0]) * layer.cssW < 0.6 && Math.abs(pt[1] - prev[1]) * layer.cssH < 0.6) continue;
-      draw.item.pts.push(pt);
-      // incremental draw of last segment
-      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = draw.item.color;
-      if (draw.item.type === 'hi') { ctx.globalAlpha = 0.38; ctx.lineWidth = Math.max(1, draw.item.size * w); }
-      else ctx.lineWidth = Math.max(0.6, draw.item.size * w * (0.42 + pt[2] * 1.05));
-      ctx.beginPath(); ctx.moveTo(prev[0] * w, prev[1] * h); ctx.lineTo(pt[0] * w, pt[1] * h); ctx.stroke(); ctx.restore();
+  stage.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (p) { p.x = e.clientX; p.y = e.clientY; }
+    if (pinch) { updatePinch(); return; }
+    if (draw && e.pointerId === draw.pointerId) {
+      e.preventDefault();
+      const layer = draw.layer;
+      if (draw.kind === 'shape') {
+        const [x, y] = normalizedFromEvent(e, layer);
+        draw.item.x2 = x; draw.item.y2 = y;
+        const ann = annCache.get(layer.scoreId + ':' + layer.page);
+        redrawInk(layer, (ann ? ann.items : []).concat([draw.item]));
+        return;
+      }
+      const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+      const ctx = layer.ic.getContext('2d'); const w = layer.ic.width, h = layer.ic.height;
+      for (const ev of evs) {
+        const pt = normalizedFromEvent(ev, layer);
+        const prev = draw.item.pts[draw.item.pts.length - 1];
+        if (Math.abs(pt[0] - prev[0]) * layer.cssW < 0.6 && Math.abs(pt[1] - prev[1]) * layer.cssH < 0.6) continue;
+        draw.item.pts.push(pt);
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = draw.item.color;
+        const alpha = draw.item.alpha == null ? 1 : draw.item.alpha;
+        if (draw.item.type === 'hi') { ctx.globalAlpha = 0.36 * alpha; ctx.lineWidth = Math.max(1, draw.item.size * w * 2.4); }
+        else { ctx.globalAlpha = alpha; ctx.lineWidth = Math.max(0.6, draw.item.size * w * (0.42 + pt[2] * 1.05)); }
+        ctx.beginPath(); ctx.moveTo(prev[0] * w, prev[1] * h); ctx.lineTo(pt[0] * w, pt[1] * h); ctx.stroke(); ctx.restore();
+      }
+      return;
     }
-    return;
-  }
-  if (erasing && e.pointerId === erasing.pointerId) { e.preventDefault(); eraseAt(erasing.layer, e.clientX, e.clientY); return; }
-  if (pan && e.pointerId === pan.id && tapInfo) {
-    const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
-    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
-      tapInfo.moved = true;
-      if (stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight) {
-        stage.scrollLeft = pan.sl - dx; stage.scrollTop = pan.st - dy; e.preventDefault();
+    if (erasing && e.pointerId === erasing.pointerId) { e.preventDefault(); eraseAt(erasing.layer, e.clientX, e.clientY); return; }
+    if (pan && e.pointerId === pan.id && tapInfo) {
+      const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+        tapInfo.moved = true;
+        if (stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight) {
+          stage.scrollLeft = pan.sl - dx; stage.scrollTop = pan.st - dy; e.preventDefault();
+        }
+      }
+      return;
+    }
+    if (tapInfo && tapInfo.id === e.pointerId) {
+      if (Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) > 12) tapInfo.moved = true;
+    }
+  });
+
+  function endPointer(e) {
+    ptrs.delete(e.pointerId);
+    if (pinch && Array.from(ptrs.values()).filter((p) => p.type === 'touch').length < 2) { pinch = null; scheduleRender(60); }
+    if (draw && e.pointerId === draw.pointerId) {
+      const d = draw; draw = null;
+      if (d.kind === 'shape') {
+        if (Math.hypot((d.item.x2 - d.item.x1) * d.layer.cssW, (d.item.y2 - d.item.y1) * d.layer.cssH) > 8) {
+          addHistoryAdd(d.layer, d.item).then(() => redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page).items));
+        } else { redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page)?.items || []); }
+        return;
+      }
+      if (d.item.pts.length > 1) {
+        addHistoryAdd(d.layer, d.item).then(() => redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page).items));
+      } else { redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page)?.items || []); }
+      return;
+    }
+    if (erasing && e.pointerId === erasing.pointerId) { erasing = null; return; }
+    if (pan && e.pointerId === pan.id) pan = null;
+    if (tapInfo && tapInfo.id === e.pointerId) {
+      const ti = tapInfo; tapInfo = null;
+      const dt = performance.now() - ti.t;
+      if (!ti.moved && dt < 500) {
+        if (openPopId) { hidePop(); return; }
+        const el = document.elementFromPoint(ti.x, ti.y);
+        const holderEl = el && el.closest ? el.closest('.page-holder') : null;
+        const r = holderEl ? holderEl.getBoundingClientRect() : stage.getBoundingClientRect();
+        const fx = r.width ? (ti.x - r.left) / r.width : 0.5;
+        if (S.gesture) {
+          if (fx < 0.25) stepDir(-1); else if (fx > 0.75) stepDir(1); else toggleUI();
+        } else toggleUI();
       }
     }
-    return;
   }
-  if (tapInfo && tapInfo.id === e.pointerId) {
-    if (Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) > 12) tapInfo.moved = true;
-  }
-});
-
-function endPointer(e) {
-  ptrs.delete(e.pointerId);
-  if (pinch && Array.from(ptrs.values()).filter((p) => p.type === 'touch').length < 2) { pinch = null; scheduleRender(60); }
-  if (draw && e.pointerId === draw.pointerId) {
-    const d = draw; draw = null;
-    if (d.item.pts.length > 1) {
-      addHistoryAdd(d.layer, d.item).then(() => redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page).items));
-    } else { redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page)?.items || []); }
-    return;
-  }
-  if (erasing && e.pointerId === erasing.pointerId) { erasing = null; return; }
-  if (pan && e.pointerId === pan.id) pan = null;
-  if (tapInfo && tapInfo.id === e.pointerId) {
-    const ti = tapInfo; tapInfo = null;
-    const dt = performance.now() - ti.t;
-    if (!ti.moved && dt < 500) {
-      const el = document.elementFromPoint(ti.x, ti.y);
-      const holderEl = el && el.closest ? el.closest('.page-holder') : null;
-      const r = holderEl ? holderEl.getBoundingClientRect() : stage.getBoundingClientRect();
-      const fx = (ti.x - r.left) / r.width;
-      if (fx < 0.25) stepDir(-1); else if (fx > 0.75) stepDir(1); else toggleUI();
-    }
-  }
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+  stage.addEventListener('scroll', onStageScroll, { passive: true });
+  stage.addEventListener('dblclick', (e) => e.preventDefault());
+  document.addEventListener('gesturestart', (e) => { if (!$id('modalBackdrop').classList.contains('hidden') || S.drawerOpen) e.preventDefault(); }, { passive: false });
 }
-stage.addEventListener('pointerup', endPointer);
-stage.addEventListener('pointercancel', endPointer);
 function abortDraw() { draw = null; erasing = null; pan = null; }
-/* iOS Safari: block system pinch-zoom / double-tap zoom on the score viewer */
-document.addEventListener('gesturestart', (e) => { if (S.screen === 'viewer' || !$id('modalBackdrop').classList.contains('hidden')) e.preventDefault(); }, { passive: false });
-stage.addEventListener('dblclick', (e) => e.preventDefault());
 
 function startPinch() {
   const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch'); if (ts.length < 2) return;
@@ -760,18 +1085,21 @@ function updatePinch() {
   const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch'); if (ts.length < 2) return;
   const d = Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y);
   const z = Math.round(clamp(pinch.z0 * d / pinch.d0, 0.5, 3) * 100) / 100;
-  if (Math.abs(z - S.zoom) > 0.03) { S.zoom = z; scheduleRender(120); }
+  if (Math.abs(z - S.zoom) > 0.03) { S.zoom = z; scheduleRender(140); }
 }
 
 async function placeStamp(layer, e) {
   const [x, y] = normalizedFromEvent(e, layer);
-  const item = { type: 'stamp', glyph: S.stampGlyph, x, y, size: 0.062, color: S.color };
+  const g = S.stampGlyph;
+  const size = g.length > 2 ? 0.05 : g.length === 2 && /[a-z]/i.test(g) ? 0.058 : 0.062;
+  const item = { type: 'stamp', glyph: g, x, y, size, color: S.color, alpha: S.alpha };
   await addHistoryAdd(layer, item); redrawInk(layer, (await getAnn(layer.scoreId, layer.page)).items);
 }
 async function placeText(layer, e) {
   const [x, y] = normalizedFromEvent(e, layer);
-  const txt = prompt('메모를 입력하세요'); if (!txt || !txt.trim()) return;
-  const item = { type: 'text', text: txt.trim().slice(0, 60), x, y, size: 0.036, color: S.color };
+  const txt = await promptAsk('메모 입력', '악보에 넣을 짧은 글자', '');
+  if (!txt || !txt.trim()) return;
+  const item = { type: 'text', text: txt.trim().slice(0, 60), x, y, size: 0.034, color: S.color, alpha: S.alpha };
   await addHistoryAdd(layer, item); redrawInk(layer, (await getAnn(layer.scoreId, layer.page)).items);
 }
 function eraseAt(layer, cx, cy) {
@@ -785,7 +1113,7 @@ function eraseAt(layer, cx, cy) {
 }
 function hitItem(it, px, py, w, h, th) {
   if (it.type === 'pen' || it.type === 'hi') {
-    const pts = it.pts; const r = Math.max(th, (it.size * w) / 2);
+    const pts = it.pts; const r = Math.max(th, (it.size * w * (it.type === 'hi' ? 2.4 : 2)) / 2);
     if (pts.length === 1) return Math.hypot(pts[0][0] * w - px, pts[0][1] * h - py) < r + 2;
     for (let i = 1; i < pts.length; i++) {
       const ax = pts[i - 1][0] * w, ay = pts[i - 1][1] * h, bx = pts[i][0] * w, by = pts[i][1] * h;
@@ -795,6 +1123,7 @@ function hitItem(it, px, py, w, h, th) {
   }
   if (it.type === 'stamp') { const s = it.size * w * 0.6; return Math.abs(it.x * w - px) < s && Math.abs(it.y * h - py) < s; }
   if (it.type === 'text') { const s = it.size * w; const tw = it.text.length * s * 0.62; return px > it.x * w - s && px < it.x * w + tw && Math.abs(py - it.y * h) < s * 0.8; }
+  if (it.type === 'shape') { const s = Math.max(th, it.size * w * 3); return px > Math.min(it.x1, it.x2) * w - s && px < Math.max(it.x1, it.x2) * w + s && py > Math.min(it.y1, it.y2) * h - s && py < Math.max(it.y1, it.y2) * h + s; }
   return false;
 }
 function distToSeg(px, py, ax, ay, bx, by) {
@@ -803,7 +1132,7 @@ function distToSeg(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
-/* undo / redo */
+/* ------------------------------ 실행 취소 / 재실행 ------------------------------ */
 function updateUndoButtons() {
   const ent = currentEntry(); let canU = false, canR = false;
   if (ent) { const h = histCache.get(ent.score.id + ':' + ent.p); if (h) { canU = h.undo.length > 0; canR = h.redo.length > 0; } }
@@ -830,107 +1159,602 @@ async function redo() {
 async function clearPage() {
   const ent = currentEntry(); if (!ent) return; const key = ent.score.id + ':' + ent.p;
   const ann = await getAnn(ent.score.id, ent.p); if (!ann.items.length) { toast('지울 필기가 없어요'); return; }
-  if (!confirm('이 페이지의 필기·스탬프를 모두 지울까요? (되돌리기 가능)')) return;
+  const ok = await confirmAsk('이 쪽 비우기', '이 페이지의 필기·스탬프를 모두 지울까요? (되돌리기 가능)', '지우기'); if (!ok) return;
   const h = hist(key); h.undo.push({ type: 'clear', items: ann.items.slice() }); h.redo.length = 0;
   ann.items = []; saveAnn(key); const layer = layerByEntry(S.idx); if (layer) redrawInk(layer, []); updateUndoButtons();
 }
 
-/* ------------------------------ keyboard & pedal ------------------------------ */
-const PEDAL_DEFAULT = {
-  prev: ['ArrowLeft', 'PageUp', 'ArrowUp'], next: ['ArrowRight', 'PageDown', 'ArrowDown', 'Space', 'Enter'],
-  debounce: 350, halfSync: true, customPrev: '', customNext: '',
-};
-let pedal = loadPedal();
-function loadPedal() {
-  try { const raw = localStorage.getItem('ts_pedal_v1'); if (raw) return Object.assign({}, PEDAL_DEFAULT, JSON.parse(raw)); } catch (e) {}
-  return Object.assign({}, PEDAL_DEFAULT);
+/* ==========================================================================
+   대화상자 (확인 · 입력)
+   ========================================================================== */
+let confirmResolve = null;
+function confirmAsk(title, msg, okLabel = '확인') {
+  return new Promise((res) => {
+    $id('confirmTitle').textContent = title; $id('confirmMsg').textContent = msg;
+    $id('confirmOk').textContent = okLabel; confirmResolve = res; openModal('modalConfirm');
+  });
 }
-function savePedal() { try { localStorage.setItem('ts_pedal_v1', JSON.stringify(pedal)); } catch (e) {} }
-let pedalLearn = null;
-const lastPedalTrigger = { prev: 0, next: 0 };
-let pedalLog = [];
+function settleConfirm(v) { const r = confirmResolve; confirmResolve = null; closeModal(); if (r) r(v); }
 
-function matchPedal(e) {
-  const codes = { prev: [...(pedal.customPrev ? [pedal.customPrev] : []), ...PEDAL_DEFAULT.prev], next: [...(pedal.customNext ? [pedal.customNext] : []), ...PEDAL_DEFAULT.next] };
-  for (const dir of ['prev', 'next']) if (codes[dir].includes(e.code) || codes[dir].includes(e.key)) return dir;
-  return null;
+let promptResolve = null;
+function promptAsk(title, placeholder = '', value = '') {
+  return new Promise((res) => {
+    $id('promptTitle').textContent = title; const inp = $id('promptInput');
+    inp.value = value || ''; inp.placeholder = placeholder; promptResolve = res; openModal('modalPrompt');
+    setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+  });
 }
-function pedalTrigger(dir, e, force) {
-  const now = performance.now();
-  const dt = now - lastPedalTrigger[dir];
-  if (!force && dt < pedal.debounce) { logPedal(e, '무시(디바운스)', dir); return; }
-  lastPedalTrigger[dir] = now;
-  logPedal(e, dir === 'prev' ? '◀ 이전 페이지' : '다음 페이지 ▶', dir);
-  if (dir === 'prev') {
-    if (S.half && !pedal.halfSync) { stepDir(-1); stepDir(-1); } else stepDir(-1);
-  } else {
-    if (S.half && !pedal.halfSync) { stepDir(1); stepDir(1); } else stepDir(1);
-  }
-}
-function logPedal(e, result, dir) {
-  const code = e ? (e.code || '?') : '(버튼)'; const key = e ? (e.key || '?') : '테스트 버튼';
-  pedalLog.unshift({ t: fmtTime(), code, key, result, dir });
-  if (pedalLog.length > 10) pedalLog.length = 10;
-  renderPedalLog();
-  const last = $id('pedalLast');
-  if (last) { last.textContent = `${code} · key=${key} → ${result}`; last.classList.toggle('hit', result !== '무시(디바운스)' && !String(result).startsWith('무시')); }
-}
-function renderPedalLog() {
-  const ul = $id('pedalLog'); if (!ul) return;
-  ul.innerHTML = pedalLog.map((l) => `<li><span>${esc(l.t)}</span><span>${esc(l.code)} / ${esc(l.key)}</span><span>${esc(l.result)}</span></li>`).join('');
-}
+function settlePrompt(ok) { const r = promptResolve; promptResolve = null; if (!ok) { closeModal(); if (r) r(null); return; } const v = $id('promptInput').value; closeModal(); if (r) r(v); }
 
-window.addEventListener('keydown', (e) => {
-  if (pedalLearn) {
-    if (e.key === 'Escape') { pedalLearn = null; updatePedalUI(); return; }
-    e.preventDefault(); e.stopPropagation();
-    const code = e.code || e.key;
-    if (pedalLearn === 'prev') pedal.customPrev = code; else pedal.customNext = code;
-    savePedal(); pedalLearn = null; updatePedalUI();
-    logPedal(e, '키 학습 완료', pedalLearn);
-    toast(`저장됨: ${code}`); return;
-  }
-  if (S.screen !== 'viewer') return;
-  const tag = e.target && e.target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.ctrlKey || e.metaKey) {
-    if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
-    return;
-  }
-  const dir = matchPedal(e);
-  if (dir) { e.preventDefault(); pedalTrigger(dir, e, false); }
-}, true);
-
-function updatePedalUI() {
-  const ls = $id('learnStatus');
-  if (ls) {
-    ls.classList.toggle('recording', !!pedalLearn);
-    ls.textContent = pedalLearn === 'prev' ? '◇ 이전 페이지 키를 기다리는 중… 지금 페달을 한 번 밟으세요 (Esc 취소)'
-      : pedalLearn === 'next' ? '◇ 다음 페이지 키를 기다리는 중… 지금 페달을 한 번 밟으세요 (Esc 취소)' : '';
-  }
-  const info = $id('pedalMapInfo');
-  if (info) {
-    info.innerHTML = `이전: ${pedal.customPrev ? `<code>${esc(pedal.customPrev)}</code> (학습됨) + ` : ''}${PEDAL_DEFAULT.prev.map((k) => `<code>${k}</code>`).join(' ')}<br>
-      다음: ${pedal.customNext ? `<code>${esc(pedal.customNext)}</code> (학습됨) + ` : ''}${PEDAL_DEFAULT.next.map((k) => `<code>${k}</code>`).join(' ')}`;
-  }
-  const db = $id('pedalDebounce'); if (db) { db.value = String(pedal.debounce); $id('pedalDebounceVal').textContent = pedal.debounce + 'ms'; }
-  const hs = $id('pedalHalfSync'); if (hs) hs.checked = !!pedal.halfSync;
-  const ble = $id('bleStatus');
-  const hasBLE = ('bluetooth' in navigator);
-  const bleBtn = $id('btnBle');
-  if (bleBtn) {
-    bleBtn.disabled = !hasBLE;
-    bleBtn.textContent = hasBLE ? '🔍 블루투스 기기 검색' : '이 브라우저는 Web Bluetooth 미지원';
-  }
-  if (ble && !ble.dataset.touched) {
-    ble.textContent = hasBLE ? '이 브라우저는 Web Bluetooth를 지원합니다.' : '기기 블루투스 설정에서 페달을 연결하면 키보드 모드로 바로 작동합니다.';
-    $id('bleGuide').textContent = hasBLE
-      ? '페달을 검색해 볼 수 있어요. 대부분의 HID 페달은 GATT 서비스가 없어 "키보드"로만 동작하므로, 기기 블루투스 설정에서 연결한 뒤 위 테스트 창에서 키가 들어오는지 확인하세요.'
-      : '아이패드/아이폰 Safari는 Web Bluetooth를 지원하지 않지만, 블루투스 페달은 키보드로 인식되어 위의 키 매핑대로 똑같이 동작합니다. 설정 → Bluetooth에서 페달을 연결한 뒤 위 테스트 창에서 키 신호를 확인하세요.';
-  }
+/* ==========================================================================
+   보관함 서랍
+   ========================================================================== */
+function openDrawer(tab) {
+  if (tab) S.drawerTab = tab;
+  S.drawerOpen = true;
+  $id('drawerBackdrop').classList.remove('hidden');
+  $id('drawer').classList.add('open');
+  setDrawerTab(S.drawerTab);
+}
+function closeDrawer() {
+  S.drawerOpen = false;
+  $id('drawerBackdrop').classList.add('hidden');
+  $id('drawer').classList.remove('open');
+  hidePop();
+}
+function setDrawerTab(tab) {
+  S.drawerTab = tab;
+  $$('.drawer-seg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.dtab === tab));
+  $id('panelAll').classList.toggle('hidden', tab !== 'all');
+  $id('panelLists').classList.toggle('hidden', tab !== 'lists');
+  $id('panelDownload').classList.toggle('hidden', tab !== 'download');
+  hidePop();
+  if (tab === 'all') renderLibrary();
+  else if (tab === 'lists') renderSetlists();
 }
 
-/* ------------------------------ practice tools ------------------------------ */
+function allTags() {
+  const set = new Set();
+  for (const sc of S.scores) if (!sc.deletedAt) (sc.tags || []).forEach((t) => set.add(t));
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'));
+}
+function filteredScores() {
+  const q = S.lib.q.trim().toLowerCase();
+  let list = S.scores.filter((sc) => !sc.deletedAt);
+  if (S.lib.tag) list = list.filter((sc) => (sc.tags || []).includes(S.lib.tag) || sc.category === S.lib.tag);
+  if (q) list = list.filter((sc) => [sc.title, sc.artist, sc.composer, sc.description, sc.instrument, sc.genre, ...(sc.tags || [])].join(' ').toLowerCase().includes(q));
+  const sort = S.lib.sort;
+  list.sort((a, b) => {
+    if (sort === 'title') return (a.title || '').localeCompare(b.title || '', 'ko');
+    if (sort === 'artist') return (a.artist || a.composer || '').localeCompare(b.artist || b.composer || '', 'ko') || (a.title || '').localeCompare(b.title || '', 'ko');
+    return (b.lastOpenedAt || b.updatedAt || b.createdAt || 0) - (a.lastOpenedAt || a.updatedAt || a.createdAt || 0);
+  });
+  return list;
+}
+
+function renderLibrary() {
+  const list = filteredScores();
+  $id('recentCount').textContent = String(list.length);
+  const grid = $id('scoreGrid'), listEl = $id('scoreList'), empty = $id('libEmpty');
+  const isList = S.lib.view === 'list';
+  grid.classList.toggle('hidden', isList); listEl.classList.toggle('hidden', !isList);
+  grid.innerHTML = ''; listEl.innerHTML = '';
+  $id('drawerScroll').classList.toggle('selecting', S.lib.selecting);
+  $id('drawer').classList.toggle('selecting', S.lib.selecting);
+  // 선택 모드 UI
+  $id('selectTop').classList.toggle('hidden', !S.lib.selecting);
+  $id('selectActions').classList.toggle('hidden', !S.lib.selecting);
+  $id('allSubbar').classList.toggle('hidden', S.lib.selecting);
+  $id('btnSelectMode').textContent = S.lib.selecting ? '완료' : '선택';
+  // 태그 바
+  $id('tagBar').classList.toggle('hidden', !S.lib.tagBar);
+  if (S.lib.tagBar) {
+    const tags = allTags(); const bar = $id('tagBar'); bar.innerHTML = '';
+    const mk = (label, val) => { const b = document.createElement('button'); b.className = 'chip' + (S.lib.tag === val ? ' on' : ''); b.textContent = label; b.addEventListener('click', () => { S.lib.tag = val; renderLibrary(); }); bar.appendChild(b); };
+    mk('전체', ''); tags.forEach((t) => mk('#' + t, t)); ['첼로', '플루트', '피아노', '기타'].forEach((c) => { if (!tags.includes(c)) mk(c, c); });
+  }
+  $id('searchInput').classList.toggle('hidden', !S.lib.searchOpen);
+  $id('btnSearchToggle').classList.toggle('on', S.lib.searchOpen);
+  empty.classList.toggle('hidden', list.length > 0);
+  empty.innerHTML = S.scores.filter((s) => !s.deletedAt).length === 0 ? '악보가 없어요.<br>오른쪽 위 <b>다운로드</b>에서 무료 클래식 악보·파일·카메라·빈 오선지로 추가해 보세요.' : '조건에 맞는 악보가 없어요.';
+  for (const sc of list) {
+    const sel = S.lib.sel.has(sc.id);
+    const title = esc(sc.title);
+    const cover = coverHTML(sc);
+    if (!isList) {
+      const el = document.createElement('div'); el.className = 'citem' + (sel ? ' selected' : ''); el.dataset.id = sc.id;
+      el.innerHTML = `<div class="c-title">${title}</div><div class="cover-wrap">${cover}<button class="c-check" title="선택"><svg class="ic"><use href="#i-check"/></svg></button></div>`;
+      el.addEventListener('click', () => { if (S.lib.selecting) toggleSel(sc.id); else openScore(sc, 0); });
+      grid.appendChild(el);
+    } else {
+      const el = document.createElement('div'); el.className = 'litem' + (sel ? ' selected' : ''); el.dataset.id = sc.id;
+      const sub = [sc.artist || sc.composer, `${sc.pageCount}쪽`, sc.category].filter(Boolean).join(' · ');
+      el.innerHTML = `${cover}<div class="li-main"><div class="li-t">${title}</div><div class="li-s">${esc(sub)}</div></div><button class="c-check"><svg class="ic"><use href="#i-check"/></svg></button>`;
+      el.addEventListener('click', () => { if (S.lib.selecting) toggleSel(sc.id); else openScore(sc, 0); });
+      listEl.appendChild(el);
+    }
+  }
+  updateSelUI();
+}
+function toggleSel(id) { if (S.lib.sel.has(id)) S.lib.sel.delete(id); else S.lib.sel.add(id); renderLibrary(); }
+function updateSelUI() {
+  const vis = filteredScores(); const n = S.lib.sel.size;
+  const allSel = vis.length > 0 && vis.every((s) => S.lib.sel.has(s.id));
+  $id('btnSelAll').classList.toggle('on', allSel);
+  const has = n > 0;
+  $$('#selectActions [data-sact]').forEach((b) => { if (b.dataset.sact !== 'cancel') b.disabled = !has; });
+}
+function enterSelect() {
+  S.lib.selecting = true; S.lib.sel.clear(); hidePop(); renderLibrary();
+}
+function exitSelect() {
+  S.lib.selecting = false; S.lib.sel.clear(); renderLibrary();
+}
+async function selectionAction(act) {
+  const ids = Array.from(S.lib.sel);
+  const list = S.scores.filter((s) => ids.includes(s.id));
+  if (act === 'cancel') { exitSelect(); return; }
+  if (!list.length) { toast('먼저 악보를 선택하세요', 1400); return; }
+  if (act === 'del') {
+    const ok = await confirmAsk('삭제', `선택한 ${list.length}권의 악보를 휴지통으로 보낼까요?\n설정 > 휴지통에서 복원할 수 있어요.`, '휴지통으로'); if (!ok) return;
+    for (const sc of list) { sc.deletedAt = Date.now(); await dbPut('scores', sc); await closeTabsOfScore(sc.id); }
+    exitSelect(); await loadScores(); pruneTabs(); renderTabs(); if (!S.entries.length) renderStage(); toast(`${list.length}권을 휴지통으로 보냈어요`);
+  } else if (act === 'edit') {
+    openBulk('선택한 악보 편집', false);
+  } else if (act === 'tag') {
+    openBulk('선택한 악보에 태그 추가', true);
+  } else if (act === 'list') {
+    openSetPick();
+  }
+}
+
+/* ---- 선택 편집 (분류·태그) ---- */
+let bulkCatVal = '';
+function openBulk(title, tagOnly) {
+  $id('bulkTitle').textContent = title;
+  bulkCatVal = '';
+  $$('#bulkCat .chip').forEach((c) => c.classList.toggle('on', c.dataset.cat === ''));
+  $id('bulkCat').classList.toggle('hidden', !!tagOnly);
+  $id('bulkTags').value = '';
+  openModal('modalBulk');
+  setTimeout(() => { try { $id('bulkTags').focus(); } catch (e) {} }, 80);
+}
+async function applyBulk() {
+  const ids = Array.from(S.lib.sel);
+  const tags = $id('bulkTags').value.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean);
+  let n = 0;
+  for (const sc of S.scores) {
+    if (!ids.includes(sc.id)) continue;
+    sc.tags = sc.tags || [];
+    if (bulkCatVal) sc.category = bulkCatVal;
+    for (const t of tags) if (!sc.tags.includes(t)) sc.tags.push(t);
+    sc.updatedAt = Date.now(); await dbPut('scores', sc); n++;
+  }
+  closeModal();
+  if (S.lib.selecting) exitSelect(); else renderLibrary();
+  toast(`${n}권을 수정했어요`);
+}
+
+/* ---- 곡목록(세트리스트) ---- */
+function renderSetlists() {
+  const q = S.lib.listQ.trim().toLowerCase();
+  let list = S.setlists.filter((sl) => !q || sl.name.toLowerCase().includes(q));
+  const key = S.lib.listSort;
+  list = list.slice().sort((a, b) => {
+    if (key === 'name') return a.name.localeCompare(b.name, 'ko');
+    if (key === 'count') return (b.items.length) - (a.items.length);
+    return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+  });
+  $$('.sl-h').forEach((h) => h.classList.toggle('on', h.dataset.ssort === key));
+  $id('btnSetlistEdit').textContent = S.lib.listEdit ? '완료' : '편집';
+  const box = $id('setlistsList'); box.innerHTML = '';
+  $id('setlistsEmpty').classList.toggle('hidden', S.setlists.length > 0);
+  for (const sl of list) {
+    const row = document.createElement('div'); row.className = 'sl-row'; row.dataset.id = sl.id;
+    const d = sl.updatedAt || sl.createdAt;
+    row.innerHTML = `<span class="sl-name">${esc(sl.name)}</span>${S.lib.listEdit ? '' : `<span class="sl-date">${fmtDateShort(d)}</span>`}<span class="sl-count">${sl.items.length}</span>${S.lib.listEdit ? '<button class="sl-del" title="삭제"><svg class="ic"><use href="#i-trash"/></svg></button>' : ''}`;
+    row.addEventListener('click', async (e) => {
+      if (e.target.closest('.sl-del')) {
+        e.stopPropagation();
+        const ok = await confirmAsk('곡목록 삭제', `「${sl.name}」 곡목록을 삭제할까요? (악보는 그대로 남아요)`, '삭제'); if (!ok) return;
+        await dbDel('setlists', sl.id); S.setlists = S.setlists.filter((x) => x.id !== sl.id); pruneTabs(); renderSetlists(); renderTabs(); return;
+      }
+      if (S.lib.listEdit) { openSetlistModal(sl.id); return; }
+      openSetlistModal(sl.id);
+    });
+    box.appendChild(row);
+  }
+}
+let currentSetlistId = null;
+function openSetlistModal(id) {
+  const sl = S.setlists.find((s) => s.id === id); if (!sl) return;
+  currentSetlistId = id;
+  $id('setlistTitle').textContent = sl.name;
+  renderSetlistItems();
+  openModal('modalSetlist');
+}
+function renderSetlistItems() {
+  const sl = S.setlists.find((s) => s.id === currentSetlistId); const box = $id('setlistItems'); box.innerHTML = '';
+  if (!sl) return;
+  if (sl.items.length === 0) { box.innerHTML = '<p class="hint">아직 악보가 없어요. 「＋ 악보 추가」로 악보를 넣어 보세요.</p>'; return; }
+  sl.items.forEach((sid, i) => {
+    const sc = S.scores.find((s) => s.id === sid);
+    const row = document.createElement('div'); row.className = 'si';
+    row.innerHTML = `<span class="num">${i + 1}</span><span class="nm">${esc(sc ? sc.title : '(삭제된 악보)')}</span>${sc ? `<span class="pg">${sc.pageCount}쪽</span>` : ''}
+      <button data-a="up" title="위로">↑</button><button data-a="down" title="아래로">↓</button><button data-a="rm" title="빼기">✕</button>`;
+    row.querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
+      const a = b.dataset.a;
+      if (a === 'up' && i > 0) [sl.items[i - 1], sl.items[i]] = [sl.items[i], sl.items[i - 1]];
+      if (a === 'down' && i < sl.items.length - 1) [sl.items[i + 1], sl.items[i]] = [sl.items[i], sl.items[i + 1]];
+      if (a === 'rm') sl.items.splice(i, 1);
+      sl.updatedAt = Date.now();
+      await dbPut('setlists', sl); renderSetlistItems(); if (S.drawerOpen) renderSetlists();
+    }));
+    box.appendChild(row);
+  });
+}
+function openPickScoreForSetlist() {
+  const sl = S.setlists.find((s) => s.id === currentSetlistId); if (!sl) return;
+  $id('pickScoreTitle').textContent = `「${sl.name}」에 악보 추가`;
+  const box = $id('pickScoreList'); box.innerHTML = '';
+  const list = S.scores.filter((s) => !s.deletedAt);
+  if (!list.length) box.innerHTML = '<p class="hint">추가할 악보가 없어요.</p>';
+  for (const sc of list) {
+    const inList = sl.items.includes(sc.id);
+    const b = document.createElement('button'); b.className = 'pick-item';
+    b.innerHTML = `${coverHTML(sc)}<b>${esc(sc.title)}</b><span>${inList ? '넣음 ✓' : '＋'}</span>`;
+    b.addEventListener('click', async () => {
+      if (inList) { toast('이미 들어 있어요'); return; }
+      sl.items.push(sc.id); sl.updatedAt = Date.now(); await dbPut('setlists', sl);
+      b.querySelector('span').textContent = '넣음 ✓'; toast(`「${sl.name}」에 추가했어요`);
+    });
+    box.appendChild(b);
+  }
+  openModal('modalPickScore');
+}
+
+/* ---- 선택 악보를 곡목록에 넣기 ---- */
+function openSetPick() {
+  const box = $id('setPickList'); box.innerHTML = '';
+  if (!S.setlists.length) box.innerHTML = '<p class="hint">아직 곡목록이 없어요. 아래에서 새 곡목록을 만들어 보세요.</p>';
+  for (const sl of S.setlists) {
+    const b = document.createElement('button'); b.className = 'pick-item';
+    b.innerHTML = `<b>${esc(sl.name)}</b><span>${sl.items.length}곡</span>`;
+    b.addEventListener('click', async () => {
+      const ids = Array.from(S.lib.sel); let added = 0;
+      for (const id of ids) if (!sl.items.includes(id)) { sl.items.push(id); added++; }
+      sl.updatedAt = Date.now(); await dbPut('setlists', sl);
+      closeModal(); exitSelect(); toast(`「${sl.name}」에 ${added}권을 넣었어요`);
+    });
+    box.appendChild(b);
+  }
+  $id('newSetName').value = '';
+  openModal('modalSetPick');
+}
+async function createNewSetFromSel() {
+  const name = $id('newSetName').value.trim() || `곡목록 ${S.setlists.length + 1}`;
+  const sl = { id: uid(), name, items: Array.from(S.lib.sel), createdAt: Date.now(), updatedAt: Date.now() };
+  await dbPut('setlists', sl); S.setlists.push(sl);
+  closeModal(); exitSelect(); toast(`곡목록 「${name}」을 만들었어요`);
+}
+async function createNewSetlist() {
+  const name = await promptAsk('새 곡목록', '곡목록 이름', `곡목록 ${S.setlists.length + 1}`);
+  if (!name || !name.trim()) return;
+  const sl = { id: uid(), name: name.trim(), items: [], createdAt: Date.now(), updatedAt: Date.now() };
+  await dbPut('setlists', sl); S.setlists.push(sl); renderSetlists(); openSetlistModal(sl.id);
+}
+
+/* ---- 정렬 · 보기 모드 팝오버 ---- */
+function syncSortPop() {
+  $$('#popSort .sort-opt').forEach((b) => {
+    if (b.dataset.sort) b.classList.toggle('on', b.dataset.sort === S.lib.sort);
+    if (b.dataset.vm) b.classList.toggle('on', b.dataset.vm === S.lib.view);
+  });
+}
+function toggleSortPop() {
+  const pop = $id('popSort');
+  if (!pop.classList.contains('hidden')) { pop.classList.add('hidden'); return; }
+  hidePop(); syncSortPop();
+  pop.classList.remove('hidden');
+  const anchor = $id('btnSortMore').getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = anchor.right - w; left = clamp(left, 8, window.innerWidth - w - 8);
+  let top = anchor.bottom + 10; if (top + h > window.innerHeight - 8) top = Math.max(8, anchor.top - h - 10);
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+
+/* ---- 빈 오선지 만들기 ---- */
+async function createBlankStaff(pages = 2) {
+  toast('빈 오선지를 만드는 중…', 2500);
+  try {
+    const W = 1240, H = 1754; const dims = []; let thumb = null; const blobs = [];
+    for (let pg = 0; pg < pages; pg++) {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+      const left = 70, right = W - 70, top = 126, bottom = H - 120;
+      const staves = 12; const gap = (bottom - top) / staves;
+      ctx.strokeStyle = '#3A3D38'; ctx.fillStyle = '#3A3D38';
+      for (let s = 0; s < staves; s++) {
+        const y0 = top + s * gap + 14;
+        ctx.lineWidth = 1.8;
+        for (let l = 0; l < 5; l++) { ctx.beginPath(); ctx.moveTo(left, y0 + l * 13); ctx.lineTo(right, y0 + l * 13); ctx.stroke(); }
+        ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(left, y0); ctx.lineTo(left, y0 + 52); ctx.moveTo(right, y0); ctx.lineTo(right, y0 + 52); ctx.stroke();
+        // bar lines: 4 bars per staff
+        ctx.lineWidth = 1.4;
+        for (let b = 1; b < 4; b++) { const x = left + (right - left) * b / 4; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + 52); ctx.stroke(); }
+      }
+      ctx.font = '600 24px Georgia, serif'; ctx.fillStyle = '#9AA192'; ctx.textAlign = 'center';
+      ctx.fillText(`빈 오선지 · ${pg + 1}`, W / 2, H - 60);
+      const blob = await canvasToBlob(c, 'image/png');
+      blobs.push(blob); dims.push({ w: W, h: H });
+      if (pg === 0) thumb = await makeThumbFromCanvas(c);
+    }
+    const score = {
+      id: uid(), title: `빈 오선지 ${new Date().getMonth() + 1}월 ${new Date().getDate()}일`, category: '기타', kind: 'image', pageCount: pages, pageDims: dims,
+      thumb, bookmarks: [], tags: ['오선지'], coverStyle: 'cream', createdAt: Date.now(), updatedAt: Date.now(), lastOpenedAt: Date.now(), sizeBytes: blobs.reduce((a, b) => a + b.size, 0),
+    };
+    await dbPut('scores', score);
+    for (let i = 0; i < pages; i++) await dbPut('files', { key: score.id + ':' + i, scoreId: score.id, idx: i, blob: blobs[i] });
+    await loadScores(); renderLibrary();
+    await openScore(score, 0);
+    toast('빈 오선지를 만들었어요. 필기모드로 바로 쓸 수 있어요');
+  } catch (e) { console.error(e); toast('빈 오선지를 만들지 못했어요: ' + (e.message || e)); }
+}
+async function importCamera(files) {
+  if (!files || !files.length) return;
+  const d = new Date(); const p = (n) => String(n).padStart(2, '0');
+  const title = `스캔 ${d.getMonth() + 1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`;
+  try {
+    const sc = await importImages(Array.from(files), title);
+    await loadScores(); renderLibrary(); openScore(sc, 0); toast(`사진 ${files.length}장을 악보로 불러왔어요`);
+  } catch (e) { console.error(e); toast('카메라 사진을 불러오지 못했어요: ' + (e.message || e)); }
+}
+
+/* ==========================================================================
+   팝오버 (뷰어)
+   ========================================================================== */
+let openPopId = null;
+function hidePop() {
+  if (openPopId) { const el = $id(openPopId); if (el) el.classList.add('hidden'); openPopId = null; }
+  $$('.btool.on').forEach((b) => b.classList.remove('on'));
+  $id('inkColorBtn')?.classList.remove('on');
+  $id('edgeMetro')?.classList.remove('on');
+  $id('btnGesture')?.classList.remove('on');
+  $id('gestureZones')?.classList.add('hidden');
+}
+function showPop(id, anchor, opts = {}) {
+  if (openPopId === id) { hidePop(); return; }
+  hidePop();
+  const el = $id(id); el.classList.remove('hidden'); el.classList.remove('arrow-top');
+  const r = anchor.getBoundingClientRect();
+  const w = el.offsetWidth, h = el.offsetHeight; const vw = window.innerWidth, vh = window.innerHeight;
+  let left = r.left + r.width / 2 - w / 2;
+  left = clamp(left, 8, Math.max(8, vw - w - 8));
+  let top = r.top - h - 14;
+  let arrowTop = false;
+  if (top < 8) { top = Math.min(vh - h - 8, r.bottom + 12); arrowTop = true; }
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+  const ax = clamp(r.left + r.width / 2 - left, 18, w - 18);
+  el.style.setProperty('--arrow-x', ax + 'px');
+  el.classList.toggle('arrow-top', arrowTop);
+  openPopId = id;
+  if (opts.markOn) anchor.classList.add('on');
+}
+
+/* ---- 즐겨찾기 ---- */
+function renderFavList() {
+  const ent = currentEntry(); const box = $id('favList'); box.innerHTML = '';
+  if (!ent) { box.innerHTML = '<div class="fav-empty">열린 악보가 없어요.</div>'; return; }
+  const sc = ent.score; const bm = (sc.bookmarks || []).slice().sort((a, b) => a - b);
+  if (!bmsUnused()) return;
+  function bmsUnused() {
+    if (!bm.length) { box.innerHTML = '<div class="fav-empty">즐겨찾기한 쪽이 없어요.<br>오른쪽 위 <b>＋</b>를 눌러 지금 쪽을 추가해 보세요.</div>'; return false; }
+    return true;
+  }
+  bm.forEach((p) => {
+    const row = document.createElement('div'); row.className = 'fav-item';
+    row.innerHTML = `<span class="fi-n">${p + 1}쪽</span><span class="fi-t">${esc(sc.title)}</span><button class="fi-x" title="즐겨찾기에서 빼기"><svg class="ic"><use href="#i-x"/></svg></button>`;
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.fi-x')) {
+        e.stopPropagation(); sc.bookmarks = (sc.bookmarks || []).filter((x) => x !== p); dbPut('scores', sc); renderFavList(); toast(`${p + 1}쪽 즐겨찾기를 뺐어요`, 1200); return;
+      }
+      const idx = S.entries.findIndex((en) => en.score.id === sc.id && en.p === p);
+      hidePop(); if (idx >= 0) jumpPage(idx);
+    });
+    box.appendChild(row);
+  });
+}
+async function favAddCurrent() {
+  const ent = currentEntry(); if (!ent) return; const sc = ent.score;
+  sc.bookmarks = sc.bookmarks || [];
+  if (sc.bookmarks.includes(ent.p)) { toast('이미 즐겨찾기한 쪽이에요', 1300); return; }
+  sc.bookmarks.push(ent.p); await dbPut('scores', sc); renderFavList(); toast(`${ent.p + 1}쪽을 즐겨찾기에 추가했어요 ★`, 1400);
+}
+
+/* ---- 페이지 팝오버 ---- */
+let popPageBuilt = false;
+function buildPgThumbs() {
+  popPageBuilt = true;
+  const grid = $id('pgThumbGrid'); grid.innerHTML = '';
+  for (let i = 0; i < S.entries.length; i++) {
+    const e = S.entries[i];
+    const d = document.createElement('div'); d.className = 'th' + (i === S.idx ? ' on' : '');
+    d.innerHTML = `<img alt=""><span class="n">${i + 1}</span>${(e.score.bookmarks || []).includes(e.p) ? '<span class="st">★</span>' : ''}`;
+    d.addEventListener('click', () => { hidePop(); jumpPage(i); });
+    grid.appendChild(d);
+    pageThumb(e.score, e.p).then((u) => { d.querySelector('img').src = u; }).catch(() => {});
+  }
+}
+const thumbCache = new Map();
+async function pageThumb(score, p) {
+  const k = score.id + ':' + p; if (thumbCache.has(k)) return thumbCache.get(k);
+  const c = document.createElement('canvas'); await renderPageCanvas(score, p, c, 420);
+  const url = c.toDataURL('image/jpeg', 0.66); thumbCache.set(k, url); return url;
+}
+function setPageSeg(pg) {
+  $$('#pageSeg .seg-btn').forEach((b) => b.classList.toggle('on', b.dataset.pg === pg));
+  $id('pgNavPane').classList.toggle('hidden', pg !== 'nav');
+  $id('pgOrderPane').classList.toggle('hidden', pg !== 'order');
+  if (pg === 'order') buildPgThumbs();
+}
+
+/* ---- 색상 피커 ---- */
+const CP = { h: 6, s: 0.78, v: 0.76, a: 1 };
+function hsvToRgb(h, s, v) {
+  h = ((h % 360) + 360) % 360; const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0]; else if (h < 120) [r, g, b] = [x, c, 0]; else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c]; else if (h < 300) [r, g, b] = [x, 0, c]; else [r, g, b] = [c, 0, x];
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+const rgb2hex = (r, g, b) => '#' + [r, g, b].map((x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0')).join('');
+function hexToRgb(hex) {
+  let h = String(hex || '#000000').replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function hexToHsv(hex) {
+  const [r, g, b] = hexToRgb(hex).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0; if (d) { if (mx === r) h = 60 * (((g - b) / d) % 6); else if (mx === g) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g) / d + 4); }
+  if (h < 0) h += 360; return { h, s: mx ? d / mx : 0, v: mx };
+}
+function cpColor() { const [r, g, b] = hsvToRgb(CP.h, CP.s, CP.v); return { hex: rgb2hex(r, g, b), rgb: [r, g, b] }; }
+function cpApply() {
+  const c = cpColor(); S.color = c.hex; S.alpha = CP.a; updateSwatches(); drawCP();
+}
+function drawChecker(ctx, W, H, size = 4) {
+  for (let y = 0; y < H; y += size) for (let x = 0; x < W; x += size) { ctx.fillStyle = ((x / size + y / size) % 2 === 0) ? '#D8D2C4' : '#F7F3EA'; ctx.fillRect(x, y, size, size); }
+}
+function drawCP() {
+  const sv = $id('cpSV'), hue = $id('cpHue'), al = $id('cpAlpha');
+  if (!sv) return;
+  const c = sv.getContext('2d'); const W = sv.width, H = sv.height;
+  const [hr, hg, hb] = hsvToRgb(CP.h, 1, 1);
+  const gx = c.createLinearGradient(0, 0, W, 0); gx.addColorStop(0, '#fff'); gx.addColorStop(1, `rgb(${hr},${hg},${hb})`);
+  c.fillStyle = gx; c.fillRect(0, 0, W, H);
+  const gy = c.createLinearGradient(0, 0, 0, H); gy.addColorStop(0, 'rgba(0,0,0,0)'); gy.addColorStop(1, 'rgba(0,0,0,1)');
+  c.fillStyle = gy; c.fillRect(0, 0, W, H);
+  const mx = CP.s * W, my = (1 - CP.v) * H;
+  c.lineWidth = 2; c.strokeStyle = '#fff'; c.beginPath(); c.arc(mx, my, 6, 0, Math.PI * 2); c.stroke();
+  c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(mx, my, 7.5, 0, Math.PI * 2); c.stroke();
+
+  const hc = hue.getContext('2d'); const HW = hue.width, HH = hue.height;
+  const hg2 = hc.createLinearGradient(0, 0, HW, 0);
+  for (let i = 0; i <= 6; i++) { const [r, g, b] = hsvToRgb(i * 60, 1, 1); hg2.addColorStop(i / 6, `rgb(${r},${g},${b})`); }
+  hc.fillStyle = hg2; hc.fillRect(0, 0, HW, HH);
+  const hx = CP.h / 360 * HW;
+  hc.fillStyle = '#fff'; hc.fillRect(hx - 2, 0, 4, HH); hc.fillStyle = 'rgba(0,0,0,.6)'; hc.fillRect(hx - 1, 0, 2, HH);
+
+  const ac = al.getContext('2d'); const AW = al.width, AH = al.height;
+  drawChecker(ac, AW, AH, 4);
+  const { rgb } = cpColor();
+  const ag = ac.createLinearGradient(0, 0, AW, 0);
+  ag.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`); ag.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},1)`);
+  ac.fillStyle = ag; ac.fillRect(0, 0, AW, AH);
+  const ax = CP.a * AW;
+  ac.fillStyle = '#fff'; ac.fillRect(ax - 2, 0, 4, AH); ac.fillStyle = 'rgba(0,0,0,.6)'; ac.fillRect(ax - 1, 0, 2, AH);
+
+  const { hex } = cpColor();
+  const dot = $id('cpDot'); dot.style.background = hex; dot.style.opacity = String(clamp(CP.a, 0.05, 1));
+}
+function buildColorPicker() {
+  const wbox = $id('cpWidths'); wbox.innerHTML = '';
+  SIZES.forEach((sz, i) => {
+    const b = document.createElement('button'); b.className = 'cp-w'; b.dataset.i = String(i); b.title = `굵기 ${i + 1}`;
+    const sw = 1.2 + i * 1.25;
+    b.innerHTML = `<svg viewBox="0 0 44 26"><path d="M5 19 C 13 3, 19 3, 26 13 S 36 24, 40 10" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round"/></svg>`;
+    b.addEventListener('click', () => { S.size = sz; syncInkTools(); drawCP(); });
+    wbox.appendChild(b);
+  });
+  const pbox = $id('cpPresets'); pbox.innerHTML = '';
+  COLORS.forEach((hex) => {
+    const b = document.createElement('button'); b.dataset.hex = hex; b.style.background = hex; b.title = hex;
+    b.addEventListener('click', () => { const hv = hexToHsv(hex); CP.h = hv.h; CP.s = hv.s; CP.v = hv.v; CP.a = 1; cpApply(); });
+    pbox.appendChild(b);
+  });
+  // SV square
+  const sv = $id('cpSV'); let svDown = false;
+  const svPick = (e) => { const r = sv.getBoundingClientRect(); CP.s = clamp((e.clientX - r.left) / r.width, 0, 1); CP.v = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); cpApply(); };
+  sv.addEventListener('pointerdown', (e) => { svDown = true; try { sv.setPointerCapture(e.pointerId); } catch (err) {} svPick(e); e.preventDefault(); });
+  sv.addEventListener('pointermove', (e) => { if (svDown) svPick(e); });
+  sv.addEventListener('pointerup', () => { svDown = false; });
+  sv.addEventListener('pointercancel', () => { svDown = false; });
+  // hue strip
+  const hue = $id('cpHue'); let hueDown = false;
+  const huePick = (e) => { const r = hue.getBoundingClientRect(); CP.h = clamp((e.clientX - r.left) / r.width, 0, 1) * 360; cpApply(); };
+  hue.addEventListener('pointerdown', (e) => { hueDown = true; try { hue.setPointerCapture(e.pointerId); } catch (err) {} huePick(e); e.preventDefault(); });
+  hue.addEventListener('pointermove', (e) => { if (hueDown) huePick(e); });
+  hue.addEventListener('pointerup', () => { hueDown = false; });
+  hue.addEventListener('pointercancel', () => { hueDown = false; });
+  // alpha strip
+  const al = $id('cpAlpha'); let alDown = false;
+  const alPick = (e) => { const r = al.getBoundingClientRect(); CP.a = clamp((e.clientX - r.left) / r.width, 0, 1); cpApply(); };
+  al.addEventListener('pointerdown', (e) => { alDown = true; try { al.setPointerCapture(e.pointerId); } catch (err) {} alPick(e); e.preventDefault(); });
+  al.addEventListener('pointermove', (e) => { if (alDown) alPick(e); });
+  al.addEventListener('pointerup', () => { alDown = false; });
+  al.addEventListener('pointercancel', () => { alDown = false; });
+  const hv = hexToHsv(S.color); CP.h = hv.h; CP.s = hv.s; CP.v = hv.v; CP.a = S.alpha;
+  drawCP();
+}
+
+/* ---- 필기모드 ---- */
+function setInkMode(on) {
+  if (S.inkMode === on) return;
+  S.inkMode = on;
+  if (on) { if (!['pen', 'hi', 'stamp', 'text', 'shape', 'eraser'].includes(S.tool)) S.tool = 'pen'; }
+  $id('bottomBar').classList.toggle('hidden', on);
+  $id('inkBar').classList.toggle('hidden', !on);
+  if (!on) { $id('inkTray').classList.add('hidden'); hidePop(); }
+  $id('edgePrev').classList.toggle('hidden', !on);
+  $id('edgeNext').classList.toggle('hidden', !on);
+  $id('btnUndo').disabled = !on;
+  syncInkTools();
+  metrics();
+  if (S.layout === 'scroll') { /* keep scroll position */ }
+  renderStage();
+}
+function syncInkTools() {
+  $$('#inkBar .itool[data-ink]').forEach((b) => b.classList.toggle('on', b.dataset.ink === S.tool));
+  $id('inkColorBtn').classList.toggle('on', S.tool === 'pen' || S.tool === 'hi');
+  $id('cpHi').classList.toggle('on', S.tool === 'hi');
+  updateSwatches();
+  $$('#cpWidths .cp-w').forEach((b, i) => b.classList.toggle('on', Math.abs(SIZES[i] - S.size) < 0.01));
+  const btns = $$('#cpPresets button'); const hv = hexToHsv(S.color);
+  btns.forEach((b) => b.classList.toggle('on', Math.abs(hexToHsv(b.dataset.hex).h - hv.h) < 2 && b.dataset.hex.toLowerCase() === S.color.toLowerCase()));
+  $id('stage').style.cursor = (S.inkMode && S.tool !== 'none' && S.tool !== 'eraser') ? 'crosshair' : 'default';
+  updateUndoButtons();
+}
+function updateSwatches() {
+  const c = S.color; const a = S.alpha == null ? 1 : S.alpha;
+  const dot = $id('inkSwatchDot');
+  if (dot) { dot.style.background = c; dot.style.opacity = String(clamp(a, 0.15, 1)); const d = clamp(8 + (S.size - 1.6) * 2.2, 8, 22); dot.style.width = d + 'px'; dot.style.height = d + 'px'; }
+  const cpd = $id('cpDot'); if (cpd) { cpd.style.background = c; cpd.style.opacity = String(clamp(a, 0.15, 1)); }
+}
+function buildInkTray(kind) {
+  const tray = $id('inkTray'); tray.innerHTML = '';
+  if (!kind) { tray.classList.add('hidden'); return; }
+  tray.classList.remove('hidden');
+  if (kind === 'stamp') {
+    STAMPS.forEach(([g, label]) => {
+      const b = document.createElement('button'); b.title = label; b.dataset.glyph = g;
+      b.innerHTML = `<span>${esc(g)}</span>`;
+      if (S.tool === 'stamp' && S.stampGlyph === g) b.classList.add('on');
+      b.addEventListener('click', () => { S.tool = 'stamp'; S.stampGlyph = g; syncInkTools(); buildInkTray('stamp'); });
+      tray.appendChild(b);
+    });
+  } else if (kind === 'shape') {
+    SHAPES.forEach(([sh, label, path]) => {
+      const b = document.createElement('button'); b.className = 'shp'; b.dataset.shape = sh;
+      b.innerHTML = `<svg class="ic"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${label}</span>`;
+      if (S.tool === 'shape' && S.shape === sh) b.classList.add('on');
+      b.addEventListener('click', () => { S.tool = 'shape'; S.shape = sh; syncInkTools(); buildInkTray('shape'); });
+      tray.appendChild(b);
+    });
+  }
+}
+
+/* ==========================================================================
+   연습 도구 — 오디오 · 메트로놈 · 튜너 · 타이머 · 녹음 · 건반
+   ========================================================================== */
 let audioCtx = null;
 let audioUnlocked = false;
 function ac() {
@@ -938,7 +1762,6 @@ function ac() {
   if (audioCtx.state !== 'running') { try { audioCtx.resume(); } catch (e) {} }
   return audioCtx;
 }
-/* iOS Safari: AudioContext must be created/resumed inside a user gesture and unlocked with a silent buffer */
 function unlockAudio() {
   try {
     const ctx = ac();
@@ -953,8 +1776,8 @@ function unlockAudio() {
   unlockAudio(); window.removeEventListener(ev, once);
 }, { passive: true, capture: true }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && audioCtx && audioCtx.state !== 'running') { try { audioCtx.resume(); } catch (e) {} } });
-const metro = { playing: false, bpm: 80, beats: 4, vol: 0.6, timer: null, nextTime: 0, beatIdx: 0, taps: [] };
 
+const metro = { playing: false, bpm: 80, beats: 4, vol: 0.6, timer: null, nextTime: 0, beatIdx: 0, taps: [] };
 function metroClick(t, accent) {
   const ctx = ac(); const o = ctx.createOscillator(); const g = ctx.createGain();
   o.frequency.value = accent ? 1568 : 1046; o.type = 'square';
@@ -974,14 +1797,28 @@ function metroTick() {
 function metroStart() {
   if (metro.playing) return; unlockAudio(); metro.playing = true; metro.beatIdx = 0; metro.nextTime = ac().currentTime + 0.08;
   metro.timer = setInterval(metroTick, 25); metroTick();
-  $id('metroToggle').textContent = '■ 정지'; $id('metroToggle').classList.remove('primary');
+  syncMetroUI();
 }
 function metroStop() {
   if (!metro.playing) return; metro.playing = false; clearInterval(metro.timer); metro.timer = null;
-  $id('metroToggle').textContent = '▶ 시작'; $id('metroToggle').classList.add('primary');
+  syncMetroUI();
 }
-function setBpm(v) {
-  metro.bpm = clamp(Math.round(v), 30, 220); $id('bpmSlider').value = String(metro.bpm); $id('bpmVal').textContent = String(metro.bpm);
+function setBpm(v) { metro.bpm = clamp(Math.round(v), 30, 220); syncMetroUI(); }
+function syncMetroUI() {
+  const t1 = $id('metroToggle'), t2 = $id('miniPlay');
+  if (t1) { t1.textContent = metro.playing ? '■ 정지' : '▶ 시작'; t1.classList.toggle('primary', !metro.playing); }
+  if (t2) { t2.textContent = metro.playing ? '■ 정지' : '▶ 시작'; t2.classList.toggle('primary', !metro.playing); }
+  $id('bpmVal').textContent = String(metro.bpm); $id('miniBpmVal').textContent = String(metro.bpm);
+  $id('bpmSlider').value = String(metro.bpm); $id('miniBpmSlider').value = String(metro.bpm);
+  $id('beatSel').value = String(metro.beats); $id('miniBeat').value = String(metro.beats);
+  $id('metroVol').value = String(Math.round(metro.vol * 100)); $id('miniVol').value = String(Math.round(metro.vol * 100));
+}
+function tapTempo() {
+  const now = performance.now(); metro.taps = metro.taps.filter((t) => now - t < 3000); metro.taps.push(now);
+  if (metro.taps.length >= 2) {
+    const gaps = []; for (let i = 1; i < metro.taps.length; i++) gaps.push(metro.taps[i] - metro.taps[i - 1]);
+    const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length; setBpm(60000 / avg);
+  }
 }
 
 const tune = { name: null, base: 442, osc: null, gain: null, vol: 0.35 };
@@ -1011,6 +1848,7 @@ function stopTone() {
   tune.osc = null; tune.gain = null; tune.name = null;
   $$('#toneRow button').forEach((b) => b.classList.remove('on'));
 }
+
 const timer = { running: false, start: 0, elapsed: 0, iv: null };
 function renderTimer() {
   const ms = timer.elapsed + (timer.running ? performance.now() - timer.start : 0);
@@ -1023,16 +1861,230 @@ function timerToggle() {
 }
 function timerReset() { timer.running = false; clearInterval(timer.iv); timer.elapsed = 0; $id('timerToggle').textContent = '▶ 시작'; renderTimer(); }
 
-/* ------------------------------ wake lock ------------------------------ */
+/* ---- 녹음 ---- */
+const rec = { mr: null, chunks: [], stream: null, recording: false, t0: 0, iv: null, blob: null, url: null, mime: '' };
+async function recToggle() {
+  if (rec.recording) {
+    try { rec.mr.stop(); } catch (e) {}
+    rec.recording = false; clearInterval(rec.iv);
+    $id('recToggle').classList.remove('recording'); $id('recToggle').innerHTML = '<svg class="ic inline-ic"><use href="#i-mic"/></svg> 녹음 시작';
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast('이 브라우저는 녹음을 지원하지 않아요'); return; }
+  try {
+    unlockAudio();
+    rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rec.chunks = [];
+    rec.mr = new MediaRecorder(rec.stream);
+    rec.mr.ondataavailable = (e) => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+    rec.mr.onstop = () => {
+      rec.mime = rec.mr.mimeType || 'audio/webm';
+      rec.blob = new Blob(rec.chunks, { type: rec.mime });
+      if (rec.url) URL.revokeObjectURL(rec.url);
+      rec.url = URL.createObjectURL(rec.blob);
+      const au = $id('recAudio'); au.src = rec.url; au.classList.remove('hidden');
+      $id('recSave').classList.remove('hidden');
+      if (rec.stream) rec.stream.getTracks().forEach((t) => t.stop());
+      rec.stream = null;
+    };
+    rec.mr.start(); rec.recording = true; rec.t0 = performance.now();
+    $id('recToggle').classList.add('recording'); $id('recToggle').innerHTML = '■ 녹음 정지';
+    $id('recTime').textContent = '00:00';
+    rec.iv = setInterval(() => {
+      const s = Math.floor((performance.now() - rec.t0) / 1000);
+      $id('recTime').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }, 250);
+    toast('녹음을 시작해요. 연주가 끝나면 ■ 녹음 정지를 누르세요', 2200);
+  } catch (e) { console.warn('record failed', e); toast('마이크 권한이 필요해요'); }
+}
+function recSave() {
+  if (!rec.blob) return;
+  const ext = /mp4|aac/.test(rec.mime) ? 'm4a' : /ogg/.test(rec.mime) ? 'ogg' : 'webm';
+  const d = new Date(); const p = (n) => String(n).padStart(2, '0');
+  downloadBlob(rec.blob, `트리니티스코어_녹음_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.${ext}`);
+  toast('녹음 파일을 저장했어요');
+}
+
+/* ---- 1옥타브 건반 ---- */
+const KEYS_WHITE = [[60, '도', 'C4'], [62, '레', 'D4'], [64, '미', 'E4'], [65, '파', 'F4'], [67, '솔', 'G4'], [69, '라', 'A4'], [71, '시', 'B4'], [72, '도', 'C5']];
+const KEYS_BLACK = [[61, 0], [63, 1], [66, 3], [68, 4], [70, 5]];
+const keyVoices = new Map();
+function keyFreq(midi) { return 442 * Math.pow(2, (midi - 69) / 12); }
+function playKey(midi) {
+  if (keyVoices.has(midi)) return;
+  unlockAudio(); const ctx = ac();
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.7);
+  const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = keyFreq(midi);
+  const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = keyFreq(midi) * 2; const g2 = ctx.createGain(); g2.gain.value = 0.16;
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(ctx.destination); o1.start(); o2.start();
+  keyVoices.set(midi, { o1, o2, g });
+  setTimeout(() => { if (keyVoices.has(midi)) stopKey(midi); }, 1700);
+}
+function stopKey(midi) {
+  const v = keyVoices.get(midi); if (!v) return; keyVoices.delete(midi);
+  try { const ctx = ac(); v.g.gain.cancelScheduledValues(ctx.currentTime); v.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08); v.o1.stop(ctx.currentTime + 0.4); v.o2.stop(ctx.currentTime + 0.4); } catch (e) {}
+}
+function buildKeys() {
+  const wrap = $id('keysWrap'); if (!wrap) return;
+  wrap.innerHTML = '';
+  KEYS_WHITE.forEach(([midi, ko, en], i) => {
+    const k = document.createElement('div'); k.className = 'kw'; k.dataset.midi = String(midi);
+    k.innerHTML = `<span>${ko} <small>${en}</small></span>`;
+    k.style.flex = '1'; k.addEventListener('pointerdown', (e) => { e.preventDefault(); k.classList.add('down'); playKey(midi); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => k.addEventListener(ev, () => { k.classList.remove('down'); stopKey(midi); }));
+    wrap.appendChild(k);
+  });
+  KEYS_BLACK.forEach(([midi, afterIdx]) => {
+    const k = document.createElement('div'); k.className = 'kb'; k.dataset.midi = String(midi);
+    k.style.left = `calc(${(afterIdx + 1) * 12.5}% - 4.1%)`;
+    k.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); k.classList.add('down'); playKey(midi); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => k.addEventListener(ev, () => { k.classList.remove('down'); stopKey(midi); }));
+    wrap.appendChild(k);
+  });
+}
+function openTools(section) {
+  openModal('modalTools');
+  if (section) {
+    const el = $id(section === 'metro' ? 'secMetro' : section === 'timer' ? 'secTimer' : 'secTuner');
+    if (el) setTimeout(() => { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 80);
+  }
+}
+
+/* ==========================================================================
+   블루투스 페달 · 키보드
+   ========================================================================== */
+const PEDAL_DEFAULT = {
+  prev: ['ArrowLeft', 'PageUp', 'ArrowUp'], next: ['ArrowRight', 'PageDown', 'ArrowDown', 'Space', 'Enter'],
+  debounce: 350, halfSync: true, customPrev: '', customNext: '',
+};
+let pedal = loadPedal();
+function loadPedal() {
+  try { const raw = localStorage.getItem('ts_pedal_v1'); if (raw) return Object.assign({}, PEDAL_DEFAULT, JSON.parse(raw)); } catch (e) {}
+  return Object.assign({}, PEDAL_DEFAULT);
+}
+function savePedal() { try { localStorage.setItem('ts_pedal_v1', JSON.stringify(pedal)); } catch (e) {} }
+let pedalLearn = null;
+const lastPedalTrigger = { prev: 0, next: 0 };
+let pedalLog = [];
+
+function matchPedal(e) {
+  const codes = { prev: [...(pedal.customPrev ? [pedal.customPrev] : []), ...PEDAL_DEFAULT.prev], next: [...(pedal.customNext ? [pedal.customNext] : []), ...PEDAL_DEFAULT.next] };
+  for (const dir of ['prev', 'next']) if (codes[dir].includes(e.code) || codes[dir].includes(e.key)) return dir;
+  return null;
+}
+function pedalTrigger(dir, e, force) {
+  const now = performance.now();
+  const dt = now - lastPedalTrigger[dir];
+  if (!force && dt < pedal.debounce) { logPedal(e, '무시(디바운스)', dir); return; }
+  lastPedalTrigger[dir] = now;
+  logPedal(e, dir === 'prev' ? '◀ 이전 페이지' : '다음 페이지 ▶', dir);
+  if (dir === 'prev') {
+    if (S.layout === 'half' && !pedal.halfSync) { stepDir(-1); stepDir(-1); } else stepDir(-1);
+  } else {
+    if (S.layout === 'half' && !pedal.halfSync) { stepDir(1); stepDir(1); } else stepDir(1);
+  }
+}
+function logPedal(e, result, dir) {
+  const code = e ? (e.code || '?') : '(버튼)'; const key = e ? (e.key || '?') : '테스트 버튼';
+  pedalLog.unshift({ t: fmtTime(), code, key, result, dir });
+  if (pedalLog.length > 10) pedalLog.length = 10;
+  renderPedalLog();
+  const last = $id('pedalLast');
+  if (last) { last.textContent = `${code} · key=${key} → ${result}`; last.classList.toggle('hit', result !== '무시(디바운스)' && !String(result).startsWith('무시')); }
+}
+function renderPedalLog() {
+  const ul = $id('pedalLog'); if (!ul) return;
+  ul.innerHTML = pedalLog.map((l) => `<li><span>${esc(l.t)}</span><span>${esc(l.code)} / ${esc(l.key)}</span><span>${esc(l.result)}</span></li>`).join('');
+}
+window.addEventListener('keydown', (e) => {
+  if (pedalLearn) {
+    if (e.key === 'Escape') { pedalLearn = null; updatePedalUI(); return; }
+    e.preventDefault(); e.stopPropagation();
+    const code = e.code || e.key; const was = pedalLearn;
+    if (pedalLearn === 'prev') pedal.customPrev = code; else pedal.customNext = code;
+    savePedal(); pedalLearn = null; updatePedalUI();
+    logPedal(e, '키 학습 완료', was);
+    toast(`저장됨: ${code}`); return;
+  }
+  if (e.key === 'Escape') { if (openPopId) { hidePop(); return; } if (S.drawerOpen) { closeDrawer(); return; } if (!$id('modalBackdrop').classList.contains('hidden')) { closeModal(); return; } }
+  if (S.drawerOpen || !$id('modalBackdrop').classList.contains('hidden')) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+    return;
+  }
+  const dir = matchPedal(e);
+  if (dir) { e.preventDefault(); pedalTrigger(dir, e, false); }
+}, true);
+
+function updatePedalUI() {
+  const ls = $id('learnStatus');
+  if (ls) {
+    ls.classList.toggle('recording', !!pedalLearn);
+    ls.textContent = pedalLearn === 'prev' ? '◇ 이전 페이지 키를 기다리는 중… 지금 페달을 한 번 밟으세요 (Esc 취소)'
+      : pedalLearn === 'next' ? '◇ 다음 페이지 키를 기다리는 중… 지금 페달을 한 번 밟으세요 (Esc 취소)' : '';
+  }
+  const info = $id('pedalMapInfo');
+  if (info) {
+    info.innerHTML = `이전: ${pedal.customPrev ? `<code>${esc(pedal.customPrev)}</code> (학습됨) + ` : ''}${PEDAL_DEFAULT.prev.map((k) => `<code>${k}</code>`).join(' ')}<br>
+      다음: ${pedal.customNext ? `<code>${esc(pedal.customNext)}</code> (학습됨) + ` : ''}${PEDAL_DEFAULT.next.map((k) => `<code>${k}</code>`).join(' ')}`;
+  }
+  const db = $id('pedalDebounce'); if (db) { db.value = String(pedal.debounce); $id('pedalDebounceVal').textContent = pedal.debounce + 'ms'; }
+  const hs = $id('pedalHalfSync'); if (hs) hs.checked = !!pedal.halfSync;
+  const rowVal = $id('pedalRowVal'); if (rowVal) rowVal.textContent = (pedal.customPrev || pedal.customNext) ? '학습됨' : '기본 키';
+  const ble = $id('bleStatus');
+  const hasBLE = ('bluetooth' in navigator);
+  const bleBtn = $id('btnBle');
+  if (bleBtn) {
+    bleBtn.disabled = !hasBLE;
+    bleBtn.textContent = hasBLE ? '🔍 블루투스 기기 검색' : '이 브라우저는 Web Bluetooth 미지원';
+  }
+  if (ble && !ble.dataset.touched) {
+    ble.textContent = hasBLE ? '이 브라우저는 Web Bluetooth를 지원합니다.' : '기기 블루투스 설정에서 페달을 연결하면 키보드 모드로 바로 작동합니다.';
+    $id('bleGuide').textContent = hasBLE
+      ? '페달을 검색해 볼 수 있어요. 대부분의 HID 페달은 GATT 서비스가 없어 "키보드"로만 동작하므로, 기기 블루투스 설정에서 연결한 뒤 위 테스트 창에서 키가 들어오는지 확인하세요.'
+      : '아이패드/아이폰 Safari는 Web Bluetooth를 지원하지 않지만, 블루투스 페달은 키보드로 인식되어 위의 키 매핑대로 똑같이 동작합니다. 설정 → Bluetooth에서 페달을 연결한 뒤 위 테스트 창에서 키 신호를 확인하세요.';
+  }
+}
+async function bleSearch() {
+  const status = $id('bleStatus'); status.dataset.touched = '1';
+  if (!('bluetooth' in navigator)) {
+    status.textContent = '이 브라우저는 Web Bluetooth를 지원하지 않습니다. 기기 블루투스 설정에서 페달을 연결하면 키보드 모드로 바로 작동합니다.';
+    return;
+  }
+  status.textContent = '기기 선택 창을 여는 중…';
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+    status.textContent = `선택됨: ${dev.name || '(이름 없음)'} — 연결 시도 중…`;
+    dev.addEventListener('gattserverdisconnected', () => { status.textContent = `${dev.name || '기기'} 연결이 끊어졌습니다.`; });
+    try {
+      const server = await dev.gatt.connect();
+      const services = await server.getPrimaryServices();
+      status.textContent = `연결됨: ${dev.name || '(이름 없음)'} · GATT 서비스 ${services.length}개. BLE MIDI/HID 페달이면 페달을 밟아 위 테스트 창에 신호가 들어오는지 확인하세요.`;
+    } catch (err) {
+      status.textContent = `선택됨: ${dev.name || '(이름 없음)'} · GATT 연결 없음(HID 키보드 전용 페달일 수 있음). 기기 블루투스 설정에서 연결하면 키보드 키로 들어오며, 위 테스트 창에서 확인할 수 있습니다.`;
+    }
+  } catch (err) {
+    if (err && (err.name === 'NotFoundError' || /cancel/i.test(err.message || ''))) status.textContent = '기기 선택을 취소했습니다.';
+    else status.textContent = '블루투스 검색을 열 수 없습니다: ' + ((err && err.message) || err) + ' — 기기 블루투스 설정에서 페달을 연결해 주세요.';
+  }
+}
+
+/* ------------------------------ 화면 꺼짐 방지 ------------------------------ */
 let wakeLock = null;
 async function requestWake() {
   if (!S.awake || !('wakeLock' in navigator)) return;
   try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch (e) {}
 }
 function releaseWake() { if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.screen === 'viewer') requestWake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.entries.length) requestWake(); });
 
-/* ------------------------------ compose & share ------------------------------ */
+/* ==========================================================================
+   공유 · 인쇄 · 백업
+   ========================================================================== */
 async function composePageCanvas(ent, targetW) {
   const dims = getDims(ent.score, ent.p);
   const w = targetW || 1600; const h = Math.round(w * dims.h / dims.w);
@@ -1044,9 +2096,7 @@ async function composePageCanvas(ent, targetW) {
   for (const it of ann.items) drawItem(ctx, it, w, h);
   return c;
 }
-function canvasToBlob(c, type = 'image/png', q) {
-  return new Promise((res) => c.toBlob((b) => res(b), type, q));
-}
+function canvasToBlob(c, type = 'image/png', q) { return new Promise((res) => c.toBlob((b) => res(b), type, q)); }
 async function shareFiles(files, title, text) {
   const canFiles = !!(navigator.canShare && navigator.canShare({ files }));
   if (canFiles && navigator.share) {
@@ -1057,7 +2107,8 @@ async function shareFiles(files, title, text) {
   return 'fallback';
 }
 function shareText() {
-  const ent = currentEntry(); const memo = $id('shareMemo').value.trim();
+  const ent = currentEntry(); const memo = ($id('shareMemo') && $id('shareMemo').value.trim()) || '';
+  if (!ent) return memo;
   return [memo, `「${ent.score.title}」 ${ent.p + 1}쪽`, `트리니티스코어 ${APP_URL}`].filter(Boolean).join('\n');
 }
 function shareCacheKey() { const ent = currentEntry(); return ent ? ent.score.id + ':' + ent.p : ''; }
@@ -1069,11 +2120,12 @@ async function prepareSharePng() {
   if (shareCacheKey() === key) sharePngCache = { key, blob };
   return blob;
 }
+function setShareStatus(msg) { const el = $id('shareStatus'); if (el) el.textContent = msg || ''; if (msg) toast(msg, 2200); }
 async function sharePagePng() {
   const ent = currentEntry(); if (!ent) return;
   setShareStatus('이미지를 만드는 중…');
   const blob = await prepareSharePng();
-  const fname = `트리니티스코어_${ent.score.title.replace(/[\\/:*?"<>|]/g, '_')}_p${ent.p + 1}.png`;
+  const fname = `트리니티스코어_${safeName(ent.score.title)}_p${ent.p + 1}.png`;
   const file = new File([blob], fname, { type: 'image/png' });
   const r = await shareFiles([file], `트리니티스코어 - ${ent.score.title}`, shareText());
   setShareStatus(r === 'shared' ? '공유 시트를 열었어요.' : r === 'cancelled' ? '공유를 취소했어요.' : '공유를 지원하지 않아 이미지 파일로 저장했어요.');
@@ -1083,20 +2135,33 @@ async function sharePdf() {
   if (ent.score.kind !== 'pdf') { setShareStatus('이 악보는 이미지 악보예요. 「현재 페이지 이미지」로 보내 주세요.'); return; }
   setShareStatus('PDF를 준비하는 중…');
   const rec = await dbGet('files', ent.score.id + ':0'); if (!rec) { setShareStatus('원본 PDF를 찾지 못했어요.'); return; }
-  const fname = ent.score.title.replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+  const fname = safeName(ent.score.title) + '.pdf';
   const file = new File([rec.blob], fname, { type: 'application/pdf' });
   const r = await shareFiles([file], `트리니티스코어 - ${ent.score.title}`, shareText());
   setShareStatus(r === 'shared' ? '공유 시트를 열었어요.' : r === 'cancelled' ? '공유를 취소했어요.' : '공유를 지원하지 않아 PDF 파일로 저장했어요.');
 }
 function shareEmail() {
   const ent = currentEntry(); if (!ent) return;
-  const memo = $id('shareMemo').value.trim();
+  const memo = ($id('shareMemo') && $id('shareMemo').value.trim()) || '';
   const subject = `[트리니티스코어] ${ent.score.title} ${ent.p + 1}쪽`;
   const body = [memo, '', `악보: ${ent.score.title} (${ent.p + 1}쪽)`, `트리니티스코어 앱: ${APP_URL}`, '', '※ 파일 첨부는 앱의 공유 버튼에서 「이메일」을 골라 보내 주세요.'].join('\n');
   const url = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   window.__lastMailto = url;
   try { const a = document.createElement('a'); a.href = url; a.target = '_self'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
-  setShareStatus('이메일 앱의 새 메일 창을 열었어요. (파일 첨부는 「보내기」 버튼으로)');
+  setShareStatus('이메일 앱의 새 메일 창을 열었어요. (파일 첨부는 「공유」 버튼으로)');
+}
+async function printPage() {
+  const ent = currentEntry(); if (!ent) return;
+  try {
+    toast('인쇄 미리보기를 여는 중…', 1500);
+    const blob = await prepareSharePng();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    let img = $id('printImg');
+    if (!img) { img = document.createElement('img'); img.id = 'printImg'; document.body.appendChild(img); }
+    await new Promise((res) => { img.onload = res; img.onerror = res; img.src = url; });
+    setTimeout(() => { try { window.print(); } catch (e) { console.warn('print failed', e); } setTimeout(() => URL.revokeObjectURL(url), 60000); }, 120);
+  } catch (e) { console.error(e); toast('인쇄를 열지 못했어요: ' + (e.message || e)); }
 }
 async function buildBackup() {
   const scores = await dbAll('scores'); const annotations = await dbAll('annotations'); const setlists = await dbAll('setlists');
@@ -1110,7 +2175,6 @@ async function shareBackup() {
   const r = await shareFiles([file], '트리니티스코어 필기 백업', `트리니티스코어 필기·메타데이터 백업 (악보 ${data.scores.length}권, 필기 ${data.annotations.length}쪽)`);
   setShareStatus(r === 'shared' ? '공유 시트를 열었어요.' : r === 'cancelled' ? '공유를 취소했어요.' : '공유를 지원하지 않아 JSON 파일로 저장했어요.');
 }
-function setShareStatus(msg) { $id('shareStatus').textContent = msg; }
 async function exportJsonDownload() {
   const data = await buildBackup(); downloadBlob(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), `trinityscore-backup-${Date.now()}.json`); toast('백업 JSON을 저장했어요');
 }
@@ -1120,7 +2184,7 @@ async function restoreBackupFile(file) {
     await loadScores(); const ids = new Set(S.scores.map((s) => s.id)); let restored = 0, skipped = 0;
     for (const a of (data.annotations || [])) {
       const sid = a.key.split(':')[0]; if (!ids.has(sid)) { skipped++; continue; }
-      const cur = await getAnn(a.key.split(':')[0], Number(a.key.split(':')[1]));
+      const cur = await getAnn(sid, Number(a.key.split(':')[1]));
       const seen = new Set(cur.items.map((i) => JSON.stringify(i)));
       for (const it of a.items) if (!seen.has(JSON.stringify(it))) { cur.items.push(it); restored++; }
       saveAnn(cur.key);
@@ -1131,7 +2195,9 @@ async function restoreBackupFile(file) {
   } catch (e) { toast('백업을 읽지 못했어요: ' + e.message); }
 }
 
-/* ------------------------------ IMSLP ------------------------------ */
+/* ==========================================================================
+   IMSLP 검색
+   ========================================================================== */
 const IMSLP_CHIPS = {
   첼로: ['Bach Cello Suites', 'Haydn Cello Concerto No.2', 'Elgar Cello Concerto', 'Lalo Cello Concerto', 'Shostakovich Cello Concerto No.1', 'Popper Studies', 'Duport 21 Etudes'],
   플루트: ['Mozart Flute Concerto K.313', 'Bach Flute Sonatas', 'Debussy Syrinx', 'Faure Fantaisie', 'Chaminade Concertino'],
@@ -1141,7 +2207,6 @@ const IMSLP_CHIPS = {
   전체: ['Bach Cello Suites', 'Elgar Cello Concerto', 'Mozart Flute Concerto K.313', 'Chopin Nocturnes'],
 };
 const INST_TERM = { 첼로: 'cello', 플루트: 'flute', 피아노: 'piano', 바이올린: 'violin', 실내악: 'chamber' };
-
 let jsonpSeq = 0;
 function imslpJsonp(url, timeout = 8000) {
   return new Promise((res, rej) => {
@@ -1155,14 +2220,12 @@ function imslpJsonp(url, timeout = 8000) {
 }
 async function imslpSearch(q) {
   const base = 'https://imslp.org/api.php?action=query&list=search&srlimit=10&format=json&srsearch=' + encodeURIComponent(q);
-  // 1) MediaWiki API via JSONP (IMSLP does not send Access-Control-Allow-Origin, so plain fetch is blocked by CORS)
-  try { const j = await imslpJsonp(base); if (j && j.query) return j.query.search || []; } catch (e) { /* fall through */ }
-  // 2) MediaWiki API via fetch with origin=* (works on networks/proxies that add CORS headers)
+  try { const j = await imslpJsonp(base); if (j && j.query) return j.query.search || []; } catch (e) {}
   try {
     const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 6000);
     const r = await fetch(base + '&origin=*', { signal: ctrl.signal }); clearTimeout(tm);
     if (r.ok) { const j = await r.json(); if (j && j.query) return j.query.search || []; }
-  } catch (e) { /* blocked or offline → fallback card */ }
+  } catch (e) {}
   return null;
 }
 function imslpUpdateLinks() {
@@ -1213,40 +2276,169 @@ async function runImslpSearch(qRaw) {
   }
 }
 
-/* ------------------------------ thumbnails ------------------------------ */
-const thumbCache = new Map();
-async function pageThumb(score, p) {
-  const k = score.id + ':' + p; if (thumbCache.has(k)) return thumbCache.get(k);
-  const c = document.createElement('canvas'); await renderPageCanvas(score, p, c, 220);
-  const url = c.toDataURL('image/jpeg', 0.6); thumbCache.set(k, url); return url;
-}
-async function openThumbs() {
-  const ent = currentEntry(); if (!ent) return;
-  $id('thumbsTitle').textContent = `쪽 미리보기 — ${ent.score.title}`;
-  const bm = ent.score.bookmarks || []; const chips = $id('bookmarkChips');
-  chips.innerHTML = bm.length ? '' : '<span class="hint">별표(☆)한 페이지가 없어요.</span>';
-  bm.slice().sort((a, b) => a - b).forEach((p) => {
-    const b = document.createElement('button'); b.className = 'chip on'; b.textContent = `★ ${p + 1}쪽`;
-    b.addEventListener('click', () => { closeModal(); jumpPage(firstEntryOfScore(ent.score.id, p)); }); chips.appendChild(b);
-  });
-  const grid = $id('thumbsGrid'); grid.innerHTML = '';
-  const entries = S.entries;
-  for (let i = 0; i < entries.length; i++) {
-    const e = entries[i];
-    const d = document.createElement('div'); d.className = 'th' + (i === S.idx ? ' cur' : '');
-    d.innerHTML = `<img alt=""><span class="n">${i + 1}</span>${(e.score.bookmarks || []).includes(e.p) ? '<span class="st">★</span>' : ''}`;
-    d.addEventListener('click', () => { closeModal(); jumpPage(i); });
-    grid.appendChild(d);
-    pageThumb(e.score, e.p).then((u) => { d.querySelector('img').src = u; }).catch(() => {});
+/* ==========================================================================
+   정보 시트
+   ========================================================================== */
+let infoScore = null, infoEditing = false;
+function infoFields() { return $$('#modalInfo .ifield input[data-f]'); }
+async function fillInfo() {
+  const sc = infoScore; if (!sc) return;
+  $id('infoTitle').textContent = sc.title || '악보';
+  $id('infoCover').innerHTML = coverHTML(sc);
+  $id('infoType').textContent = sc.builtIn ? '기본 데모' : '사용자';
+  $id('infoId').textContent = sc.fileName || `${sc.title}${sc.kind === 'pdf' ? '.pdf' : ' (이미지)'}`;
+  $id('infoLast').textContent = fmtDate(sc.lastOpenedAt || sc.updatedAt || sc.createdAt);
+  $id('infoPages').textContent = (sc.pageCount || 0) + '쪽';
+  infoFields().forEach((inp) => { inp.value = sc[inp.dataset.f] || ''; inp.readOnly = !infoEditing; inp.placeholder = '-'; });
+  $id('infoEdit').textContent = infoEditing ? '완료' : '편집';
+  $id('modalInfo').querySelector('.info-body').classList.toggle('editing', infoEditing);
+  $id('infoCoverRow').classList.toggle('hidden', !infoEditing);
+  renderInfoTags();
+  $id('infoSize').textContent = '계산 중…';
+  let total = sc.sizeBytes || 0;
+  if (!total) {
+    try { for (let i = 0; i < sc.pageCount; i++) { const rec = await dbGet('files', sc.id + ':' + i); if (rec && rec.blob) total += rec.blob.size; } } catch (e) {}
+    if (total) { sc.sizeBytes = total; try { await dbPut('scores', sc); } catch (e) {} }
   }
-  openModal('modalThumbs');
+  if (infoScore === sc) $id('infoSize').textContent = fmtBytes(total);
 }
-function firstEntryOfScore(scoreId, p) {
-  for (let i = 0; i < S.entries.length; i++) if (S.entries[i].score.id === scoreId && S.entries[i].p === p) return i;
-  return 0;
+function renderInfoTags() {
+  const sc = infoScore; if (!sc) return;
+  const box = $id('infoTags'); box.innerHTML = '';
+  const tags = sc.tags || [];
+  tags.forEach((t) => {
+    const chip = document.createElement('span'); chip.className = 'itag'; chip.innerHTML = `<span>${esc(t)}</span>`;
+    if (infoEditing) { const b = document.createElement('button'); b.title = '태그 빼기'; b.innerHTML = '<svg class="ic"><use href="#i-x"/></svg>'; b.addEventListener('click', async () => { sc.tags = (sc.tags || []).filter((x) => x !== t); sc.updatedAt = Date.now(); await dbPut('scores', sc); renderInfoTags(); renderLibrary(); }); chip.appendChild(b); }
+    box.appendChild(chip);
+  });
+  if (!tags.length && !infoEditing) { const s = document.createElement('span'); s.className = 'itag-add'; s.textContent = '태그 없음'; box.appendChild(s); }
+  if (infoEditing) { const add = document.createElement('button'); add.className = 'itag-add'; add.textContent = '+ 태그 추가'; add.addEventListener('click', () => { $id('infoTagInput').classList.remove('hidden'); $id('infoTagInput').focus(); }); if (!box.querySelector('.itag-add')) box.appendChild(add); }
+  $id('infoTagInput').classList.toggle('hidden', !infoEditing);
+}
+async function infoAddTag() {
+  const sc = infoScore; if (!sc) return;
+  const raw = $id('infoTagInput').value.trim().replace(/^#/, ''); if (!raw) return;
+  sc.tags = sc.tags || [];
+  raw.split(',').map((x) => x.trim()).filter(Boolean).forEach((t) => { if (!sc.tags.includes(t)) sc.tags.push(t); });
+  sc.updatedAt = Date.now(); await dbPut('scores', sc); $id('infoTagInput').value = '';
+  renderInfoTags(); renderLibrary();
+}
+async function toggleInfoEdit() {
+  const sc = infoScore; if (!sc) return;
+  if (infoEditing) {
+    // 저장
+    collectInfoFields();
+    sc.updatedAt = Date.now();
+    try { await dbPut('scores', sc); } catch (e) {}
+    infoEditing = false; await fillInfo(); renderLibrary(); renderTabs(); updateChrome();
+    toast('악보 정보를 저장했어요');
+  } else {
+    infoEditing = true; await fillInfo();
+  }
+}
+async function openInfo() {
+  const ent = currentEntry(); if (!ent) return;
+  hidePop(); infoScore = ent.score; infoEditing = false;
+  setShareStatus('');
+  $id('infoMoreRow').classList.add('hidden');
+  openModal('modalInfo');
+  await fillInfo();
+}
+function collectInfoFields() {
+  const sc = infoScore; if (!sc) return;
+  infoFields().forEach((inp) => { sc[inp.dataset.f] = inp.value.trim(); });
+  if (!sc.title) sc.title = '제목 없는 악보';
+}
+async function onCoverFile(file) {
+  if (!file || !infoScore) return;
+  try {
+    collectInfoFields();
+    const bmp = await loadImageBlob(file); const tw = 480, th = Math.round(tw * bmp.height / bmp.width);
+    const c = document.createElement('canvas'); c.width = tw; c.height = th; c.getContext('2d').drawImage(bmp, 0, 0, tw, th);
+    try { bmp.close(); } catch (e) {}
+    infoScore.coverImg = c.toDataURL('image/jpeg', 0.82); delete infoScore.coverMode;
+    infoScore.updatedAt = Date.now();
+    await dbPut('scores', infoScore); await fillInfo(); renderLibrary(); renderTabs(); updateChrome();
+    toast('책 표지를 바꿨어요');
+  } catch (e) { toast('표지 이미지를 읽지 못했어요'); }
+}
+async function setCoverMode(mode) {
+  if (!infoScore) return;
+  collectInfoFields();
+  if (mode === 'auto') { delete infoScore.coverImg; delete infoScore.coverMode; }
+  else if (mode === 'thumb') { delete infoScore.coverImg; infoScore.coverMode = 'thumb'; }
+  delete infoScore.coverThumb;
+  infoScore.updatedAt = Date.now(); await dbPut('scores', infoScore); await fillInfo(); renderLibrary(); renderTabs(); updateChrome();
 }
 
-/* ------------------------------ modals ------------------------------ */
+/* ==========================================================================
+   설정 패널
+   ========================================================================== */
+const SET_TITLES = { main: '설정', detail: '세부 설정', pedal: '페이지 넘기기', trash: '휴지통', backup: '공유 및 백업', guide: '사용 안내', about: '앱 정보' };
+let setView = 'main';
+function showSetView(view) {
+  setView = view;
+  $$('#modalSettings .set-view').forEach((v) => v.classList.toggle('hidden', v.dataset.view !== view));
+  $id('setTitle').textContent = SET_TITLES[view] || '설정';
+  $id('setBack').classList.toggle('hidden', view === 'main');
+  const body = $('#modalSettings .set-body'); if (body) body.scrollTop = 0;
+  if (view === 'trash') renderTrash();
+  if (view === 'detail') syncDetailUI();
+  if (view === 'main') syncSettingsMain();
+  if (view === 'pedal') { updatePedalUI(); renderPedalLog(); }
+  if (view === 'about') $id('aboutText').textContent = `트리니티스코어 (TrinityScore) v5 · ${S.scores.filter((s) => !s.deletedAt).length}권의 악보 · ${S.setlists.length}개의 곡목록 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
+    + (('wakeLock' in navigator) ? '' : ' · 이 브라우저(iOS Safari)는 화면 꺼짐 방지(Wake Lock)를 지원하지 않아요. iPad 설정 → 디스플레이 및 밝기 → 자동 잠금을 「안 함」으로 두면 연주 중 화면이 꺼지지 않아요.');
+}
+function openSettings(view = 'main') {
+  $id('modalSettings').classList.remove('hidden');
+  showSetView(view);
+  updatePedalUI();
+}
+function closeSettings() { $id('modalSettings').classList.add('hidden'); }
+function syncSettingsMain() {
+  const trashed = S.scores.filter((s) => s.deletedAt).length;
+  $id('trashRowVal').textContent = trashed ? `${trashed}권` : '';
+  $id('pedalRowVal').textContent = (pedal.customPrev || pedal.customNext) ? '학습됨' : '기본 키';
+}
+function syncDetailUI() {
+  $$('#themeRow .chip').forEach((c) => c.classList.toggle('on', c.dataset.theme === S.theme));
+  $id('chkPenOnly').checked = S.penOnly;
+  $id('chkAwake').checked = S.awake;
+  $id('chkGesture2').checked = S.gesture;
+  $id('awakeHint').textContent = ('wakeLock' in navigator) ? '' : '※ 이 브라우저(iOS Safari)는 화면 꺼짐 방지를 지원하지 않아요. iPad 설정 → 디스플레이 및 밝기 → 자동 잠금을 「안 함」으로 두세요.';
+  const ent = currentEntry();
+  $id('backupAbout').textContent = `트리니티스코어 (TrinityScore) · ${ent ? ent.score.title : ''} · ${S.entries.length}쪽 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`;
+}
+function renderTrash() {
+  const box = $id('trashList'); box.innerHTML = '';
+  const list = S.scores.filter((s) => s.deletedAt).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+  if (!list.length) { box.innerHTML = '<div class="trash-empty">휴지통이 비어 있어요.</div>'; $id('btnTrashEmpty').classList.add('hidden'); return; }
+  $id('btnTrashEmpty').classList.remove('hidden');
+  for (const sc of list) {
+    const row = document.createElement('div'); row.className = 'trash-row';
+    row.innerHTML = `${coverHTML(sc)}<div class="trash-info"><b>${esc(sc.title)}</b><small>${fmtDate(sc.deletedAt)} 삭제 · ${sc.pageCount}쪽</small></div>
+      <button class="btn small" data-t="restore">복원</button><button class="btn small ghost danger" data-t="purge">완전 삭제</button>`;
+    row.querySelector('[data-t="restore"]').addEventListener('click', async () => { delete sc.deletedAt; sc.updatedAt = Date.now(); await dbPut('scores', sc); await loadScores(); renderTrash(); renderLibrary(); toast(`「${sc.title}」 복원했어요`); });
+    row.querySelector('[data-t="purge"]').addEventListener('click', async () => {
+      const ok = await confirmAsk('완전 삭제', `「${sc.title}」 악보를 완전히 지울까요?\n필기와 원본 파일도 함께 사라지고 되돌릴 수 없어요.`, '완전 삭제'); if (!ok) return;
+      await purgeScore(sc.id); renderTrash(); toast('완전히 삭제했어요');
+    });
+    box.appendChild(row);
+  }
+}
+async function purgeScore(id) {
+  const sc = S.scores.find((s) => s.id === id); const pc = sc ? sc.pageCount : 0;
+  for (let i = 0; i < pc; i++) { await dbDel('files', id + ':' + i); await dbDel('annotations', id + ':' + i); }
+  await dbDel('scores', id);
+  for (const sl of S.setlists) if (sl.items.includes(id)) { sl.items = sl.items.filter((x) => x !== id); await dbPut('setlists', sl); }
+  dropScoreCaches(id); S.scores = S.scores.filter((s) => s.id !== id);
+  await closeTabsOfScore(id); pruneTabs(); syncEntriesFromTab(); renderTabs();
+  if (!S.entries.length) renderStage();
+}
+
+/* ==========================================================================
+   모달 공통
+   ========================================================================== */
 function openModal(id) {
   $id('modalBackdrop').classList.remove('hidden');
   $$('#modalBackdrop .sheet').forEach((s) => s.classList.toggle('hidden', s.id !== id));
@@ -1256,195 +2448,283 @@ function closeModal() {
   if (pedalLearn) { pedalLearn = null; updatePedalUI(); }
 }
 
-/* ------------------------------ UI wiring ------------------------------ */
-function buildColors() {
-  const box = $id('colorRow'); box.innerHTML = '';
-  COLORS.forEach((c) => {
-    const b = document.createElement('button'); b.style.background = c; b.dataset.color = c; b.title = c;
-    b.addEventListener('click', () => { S.color = c; updateColorActive(); });
-    box.appendChild(b);
+/* ==========================================================================
+   UI 와이어링
+   ========================================================================== */
+function initDots() {
+  const box = $id('pageDots'); let dragging = false;
+  const idxFromX = (clientX) => {
+    const dots = $$('.dot', $id('dotsTrack')); const n = dots.length; if (!n) return 0; if (n === 1) return 0;
+    const f = dots[0].getBoundingClientRect(), l = dots[n - 1].getBoundingClientRect();
+    const cx0 = f.left + f.width / 2, cx1 = l.left + l.width / 2;
+    const r = clamp((clientX - cx0) / Math.max(1, cx1 - cx0), 0, 1); return Math.round(r * (n - 1));
+  };
+  box.addEventListener('pointerdown', (e) => {
+    if ($id('viewer').classList.contains('ui-hidden') || !S.entries.length) return;
+    dragging = true; box.classList.add('dragging'); try { box.setPointerCapture(e.pointerId); } catch (err) {}
+    const i = idxFromX(e.clientX); if (i !== S.idx) jumpPage(i); e.preventDefault();
   });
-  updateColorActive();
-}
-function updateColorActive() { $$('#colorRow button').forEach((b) => b.classList.toggle('on', b.dataset.color === S.color)); }
-function buildStamps() {
-  const row = $id('stampRow'); row.innerHTML = '';
-  STAMPS.forEach(([g, label]) => {
-    const b = document.createElement('button'); b.textContent = g; b.title = label; b.dataset.glyph = g;
-    b.addEventListener('click', () => {
-      S.stampGlyph = g; S.tool = 'stamp'; syncTools();
-    });
-    row.appendChild(b);
-  });
-}
-function syncTools() {
-  $$('#toolDock .tool').forEach((b) => b.classList.toggle('on', b.dataset.tool === S.tool));
-  $$('#stampRow button').forEach((b) => b.classList.toggle('on', b.dataset.glyph === S.stampGlyph));
-  $id('stampRow').classList.toggle('hidden', S.tool !== 'stamp');
-  $id('sizeSlider').value = String(S.size);
-  stage.style.cursor = (S.tool === 'none' || (S.penOnly && S.tool !== 'none')) ? 'default' : 'crosshair';
-  updateUndoButtons();
+  box.addEventListener('pointermove', (e) => { if (!dragging) return; const i = idxFromX(e.clientX); if (i !== S.idx) jumpPage(i); });
+  const end = () => { dragging = false; box.classList.remove('dragging'); positionKnob(); };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
 }
 
 function wireUI() {
-  // library
-  $id('btnAddScore').addEventListener('click', () => $id('fileInput').click());
-  $id('fileInput').addEventListener('change', async (e) => { const fl = Array.from(e.target.files || []); e.target.value = ''; await importFiles(fl); });
-  $id('btnRestoreJson').addEventListener('click', () => $id('jsonInput').click());
-  $id('jsonInput').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await restoreBackupFile(f); });
-  $id('btnImslpOpen').addEventListener('click', () => { openModal('modalImslp'); imslpRenderChips(); imslpUpdateLinks(); setTimeout(() => $id('imslpQ').focus(), 80); runImslpSearch(); });
-  $id('searchInput').addEventListener('input', (e) => { S.q = e.target.value; renderLibrary(); });
-  $$('#catChips .chip').forEach((c) => c.addEventListener('click', () => {
-    S.cat = c.dataset.cat; $$('#catChips .chip').forEach((x) => x.classList.toggle('on', x === c)); renderLibrary();
+  /* ---------- 뷰어 상단 ---------- */
+  $id('btnDrawer').addEventListener('click', () => openDrawer(S.drawerTab));
+  $id('stageEmptyBtn').addEventListener('click', () => openDrawer('download'));
+  $id('btnGesture').addEventListener('click', () => {
+    showPop('popGesture', $id('btnGesture'), { markOn: true });
+    if (openPopId === 'popGesture') $id('gestureZones').classList.remove('hidden');
+  });
+  $id('chkGesture').addEventListener('change', (e) => { S.gesture = e.target.checked; localStorage.setItem('ts_gesture', S.gesture ? '1' : '0'); $id('chkGesture2').checked = S.gesture; });
+  $id('edgeMetro').addEventListener('click', () => {
+    showPop('popMetro', $id('edgeMetro'), { markOn: true });
+    if (openPopId === 'popMetro') $id('edgeMetro').classList.add('on');
+  });
+  $id('edgePrev').addEventListener('click', () => stepDir(-1));
+  $id('edgeNext').addEventListener('click', () => stepDir(1));
+  $id('pageDots').addEventListener('click', (e) => { if (e.target.classList.contains('dot')) jumpPage(parseInt(e.target.dataset.i, 10)); });
+
+  /* ---------- 하단 5버튼 ---------- */
+  $$('#bottomBar .btool[data-pop]').forEach((b) => b.addEventListener('click', () => {
+    const pop = b.dataset.pop;
+    if (pop === 'info') { openInfo(); return; }
+    if (pop === 'popFav') { showPop('popFav', b, { markOn: true }); if (openPopId === 'popFav') renderFavList(); return; }
+    if (pop === 'popAdjust') {
+      showPop('popAdjust', b, { markOn: true });
+      if (openPopId === 'popAdjust') { $id('adjSlider').value = String(Math.round(S.zoom * 100)); $id('curAdjust').classList.add('hidden'); $id('btnPageAdjust').textContent = '현재 페이지 조정'; }
+      return;
+    }
+    if (pop === 'popPage') {
+      showPop('popPage', b, { markOn: true });
+      if (openPopId === 'popPage') { setPageSeg('nav'); updateChrome(); }
+      return;
+    }
   }));
-  $id('btnNewSetlist').addEventListener('click', async () => {
-    const name = prompt('새 세트리스트 이름', '연주 순서 ' + (S.setlists.length + 1)); if (!name || !name.trim()) return;
-    const sl = { id: uid(), name: name.trim(), items: [], createdAt: Date.now() }; await dbPut('setlists', sl); S.setlists.push(sl); renderLibrary(); openSetlistModal(sl.id);
-  });
-  $id('btnSetlistPlay').addEventListener('click', playSetlist);
-  $id('btnSetlistRename').addEventListener('click', async () => {
-    const sl = S.setlists.find((s) => s.id === currentSetlistId); if (!sl) return; const n = prompt('세트리스트 이름', sl.name); if (n && n.trim()) { sl.name = n.trim(); await dbPut('setlists', sl); $id('setlistTitle').textContent = `♪ ${sl.name}`; renderLibrary(); }
-  });
-  $id('btnSetlistDelete').addEventListener('click', async () => {
-    const sl = S.setlists.find((s) => s.id === currentSetlistId); if (!sl) return; if (!confirm(`세트리스트 「${sl.name}」를 삭제할까요? (악보는 그대로 남아요)`)) return;
-    await dbDel('setlists', sl.id); S.setlists = S.setlists.filter((s) => s.id !== sl.id); closeModal(); renderLibrary();
-  });
+  $id('btnInkMode').addEventListener('click', () => { hidePop(); setInkMode(true); toast('필기모드 — 펜으로 악보에 바로 쓸 수 있어요', 1600); });
+  $id('btnInkExit').addEventListener('click', () => { setInkMode(false); });
 
-  // viewer top
-  $id('btnBack').addEventListener('click', async () => { S.screen = 'library'; releaseWake(); flushAllAnn(); $id('viewer').classList.add('hidden'); $id('library').classList.remove('hidden'); await loadScores(); renderLibrary(); });
-  $id('btnPenOnly').addEventListener('click', () => { S.penOnly = !S.penOnly; updateChrome(); syncTools(); toast(S.penOnly ? 'S펜 전용: 펜으로만 필기하고 손가락은 페이지 넘김·확대로 동작해요' : '손가락 필기 모드: 손가락으로도 필기합니다 (넘기기는 툴바의 ✋ 넘기기)', 2600); });
-  $id('btnLayout').addEventListener('click', () => {
-    S.viewMode = S.viewMode === 'double' ? 'single' : 'double'; if (S.viewMode === 'double' && S.half) S.half = false;
-    updateChrome(); renderStage();
+  /* ---------- 필기 툴바 ---------- */
+  $id('inkColorBtn').addEventListener('click', () => {
+    showPop('popColor', $id('inkColorBtn'), { markOn: true });
+    if (openPopId === 'popColor') { const hv = hexToHsv(S.color); CP.h = hv.h; CP.s = hv.s; CP.v = hv.v; CP.a = S.alpha; drawCP(); syncInkTools(); }
   });
-  $id('btnHalf').addEventListener('click', () => { S.half = !S.half; if (S.half) S.viewMode = 'single'; updateChrome(); renderStage(); toast(S.half ? '하프 페이지: 위쪽에 다음 페이지, 아래쪽에 지금 페이지가 보여요' : '하프 페이지 꺼짐', 2200); });
-  $id('btnPedal').addEventListener('click', () => { updatePedalUI(); renderPedalLog(); openModal('modalPedal'); });
-  $id('btnPractice').addEventListener('click', () => { const p = $id('practicePanel'); p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) { p.classList.remove('collapsed'); if (!p.dataset.built) { buildToneButtons(); p.dataset.built = '1'; } } });
-  $id('btnShareOpen').addEventListener('click', () => { setShareStatus(''); openModal('modalShare'); prepareSharePng().catch(() => {}); });
-  $id('btnMore').addEventListener('click', () => {
-    const ent = currentEntry();
-    $$('#themeRow .chip').forEach((c) => c.classList.toggle('on', c.dataset.theme === S.theme));
-    $id('chkAwake').checked = S.awake;
-    $id('moreAbout').textContent = `트리니티스코어 (TrinityScore) · ${ent ? ent.score.title : ''} · ${S.entries.length}쪽 · 오프라인 PWA · 악보와 필기는 이 기기의 IndexedDB에만 저장됩니다.`
-      + (('wakeLock' in navigator) ? '' : ' · 이 브라우저(iOS Safari)는 화면 꺼짐 방지(Wake Lock)를 지원하지 않아요. iPad 설정 → 디스플레이 및 밝기 → 자동 잠금을 「안 함」으로 두면 연주 중 화면이 꺼지지 않아요.');
-    openModal('modalMore');
-  });
-  $id('uiHandle').addEventListener('click', () => { S.uiHidden = false; $id('viewer').classList.remove('ui-hidden'); });
-
-  // bottom bar
-  $id('btnPrev').addEventListener('click', () => stepDir(-1));
-  $id('btnNext').addEventListener('click', () => stepDir(1));
-  $id('pageSlider').addEventListener('input', (e) => jumpPage(parseInt(e.target.value, 10) - 1));
-  $id('btnStar').addEventListener('click', async () => {
-    const ent = currentEntry(); if (!ent) return; const sc = ent.score; sc.bookmarks = sc.bookmarks || [];
-    const i = sc.bookmarks.indexOf(ent.p); if (i >= 0) sc.bookmarks.splice(i, 1); else sc.bookmarks.push(ent.p);
-    await dbPut('scores', sc); updateChrome(); toast(i >= 0 ? '북마크를 해제했어요' : `${ent.p + 1}쪽을 북마크했어요 ★`, 1400);
-  });
-  const setZoom = (z) => { S.zoom = clamp(Math.round(z * 100) / 100, 0.5, 3); clearTimeout(pendingRender); renderStage(); };
-  $id('zoomSlider').addEventListener('input', (e) => { S.zoom = parseInt(e.target.value, 10) / 100; $id('zoomLabel').textContent = Math.round(S.zoom * 100) + '%'; scheduleRender(180); });
-  $id('btnZoomOut').addEventListener('click', () => setZoom(S.zoom - 0.15));
-  $id('btnZoomIn').addEventListener('click', () => setZoom(S.zoom + 0.15));
-
-  // tools
-  $$('#toolDock .tool').forEach((b) => b.addEventListener('click', () => { S.tool = b.dataset.tool; syncTools(); }));
-  $id('sizeSlider').addEventListener('input', (e) => { S.size = parseInt(e.target.value, 10); });
+  $id('cpHi').addEventListener('click', () => { S.tool = S.tool === 'hi' ? 'pen' : 'hi'; syncInkTools(); });
+  $$('#inkBar .itool[data-ink]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.ink;
+    if (k === 'stamp') {
+      if (S.tool === 'stamp' && !$id('inkTray').classList.contains('hidden')) { S.tool = 'pen'; buildInkTray(null); syncInkTools(); return; }
+      S.tool = 'stamp'; buildInkTray('stamp');
+    } else if (k === 'shape') {
+      if (S.tool === 'shape' && !$id('inkTray').classList.contains('hidden')) { S.tool = 'pen'; buildInkTray(null); syncInkTools(); return; }
+      S.tool = 'shape'; buildInkTray('shape');
+    } else if (k === 'text') {
+      S.tool = 'text'; buildInkTray(null); toast('메모를 넣을 위치를 악보에서 탭하세요', 1600);
+    } else if (k === 'eraser') {
+      S.tool = 'eraser'; buildInkTray(null);
+    }
+    syncInkTools();
+  }));
   $id('btnUndo').addEventListener('click', undo);
   $id('btnRedo').addEventListener('click', redo);
-  $id('btnClearPage').addEventListener('click', clearPage);
 
-  // modal backdrop
-  $id('modalBackdrop').addEventListener('click', (e) => { if (e.target === $id('modalBackdrop')) closeModal(); });
-  $$('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+  /* ---------- 즐겨찾기 · 페이지 조정 ---------- */
+  $id('favAdd').addEventListener('click', favAddCurrent);
+  $id('adjSlider').addEventListener('input', (e) => { S.zoom = clamp(parseInt(e.target.value, 10) / 100, 0.7, 1.7); scheduleRender(140); });
+  $id('btnPageAdjust').addEventListener('click', () => {
+    const box = $id('curAdjust'); const show = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !show); $id('btnPageAdjust').textContent = show ? '현재 페이지 조정 닫기' : '현재 페이지 조정';
+    if (show) { const ent = currentEntry(); if (ent) { const pz = S.pageZoom[ent.score.id + ':' + ent.p] || 1; $id('curAdjSlider').value = String(Math.round(pz * 100)); $id('curAdjVal').textContent = Math.round(pz * 100) + '%'; } }
+  });
+  $id('curAdjSlider').addEventListener('input', (e) => {
+    const ent = currentEntry(); if (!ent) return;
+    const v = parseInt(e.target.value, 10) / 100; $id('curAdjVal').textContent = Math.round(v * 100) + '%';
+    if (Math.abs(v - 1) < 0.001) delete S.pageZoom[ent.score.id + ':' + ent.p]; else S.pageZoom[ent.score.id + ':' + ent.p] = v;
+    scheduleRender(120);
+  });
+  $id('btnCurReset').addEventListener('click', () => { const ent = currentEntry(); if (!ent) return; delete S.pageZoom[ent.score.id + ':' + ent.p]; $id('curAdjSlider').value = '100'; $id('curAdjVal').textContent = '100%'; renderStage(); });
 
-  // pedal controls
+  /* ---------- 페이지 팝오버 ---------- */
+  $$('#pageSeg .seg-btn').forEach((b) => b.addEventListener('click', () => setPageSeg(b.dataset.pg)));
+  $$('#popPage .pg-tile[data-layout]').forEach((b) => b.addEventListener('click', () => {
+    S.layout = b.dataset.layout; localStorage.setItem('ts_layout', S.layout);
+    if (S.layout === 'half') S.double = false;
+    hidePop(); renderStage();
+  }));
+  $$('#popPage .pg-tile[data-anim]').forEach((b) => b.addEventListener('click', () => { S.anim = b.dataset.anim; localStorage.setItem('ts_anim', S.anim); updateChrome(); }));
+  $id('chkDouble').addEventListener('change', (e) => { S.double = e.target.checked; localStorage.setItem('ts_double', S.double ? '1' : '0'); if (S.double && S.layout === 'half') { S.layout = 'single'; localStorage.setItem('ts_layout', 'single'); } hidePop(); renderStage(); });
+
+  /* ---------- 서랍 ---------- */
+  $id('btnDrawerClose').addEventListener('click', closeDrawer);
+  $id('drawerBackdrop').addEventListener('click', closeDrawer);
+  $$('.drawer-seg .seg-btn').forEach((b) => b.addEventListener('click', () => setDrawerTab(b.dataset.dtab)));
+  $id('btnSettings').addEventListener('click', () => openSettings('main'));
+  $id('btnTagFilter').addEventListener('click', () => { S.lib.tagBar = !S.lib.tagBar; renderLibrary(); });
+  $id('btnSearchToggle').addEventListener('click', () => {
+    S.lib.searchOpen = !S.lib.searchOpen; renderLibrary();
+    if (S.lib.searchOpen) setTimeout(() => $id('searchInput').focus(), 40); else { S.lib.q = ''; $id('searchInput').value = ''; renderLibrary(); }
+  });
+  $id('searchInput').addEventListener('input', (e) => { S.lib.q = e.target.value; renderLibrary(); });
+  $id('btnSelectMode').addEventListener('click', () => { if (S.lib.selecting) exitSelect(); else enterSelect(); });
+  $id('btnSortMore').addEventListener('click', toggleSortPop);
+  $$('#popSort .sort-opt').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.sort) { S.lib.sort = b.dataset.sort; localStorage.setItem('ts_sort', S.lib.sort); }
+    if (b.dataset.vm) { S.lib.view = b.dataset.vm; localStorage.setItem('ts_view', S.lib.view); }
+    syncSortPop(); renderLibrary();
+  }));
+  $id('btnSelClose').addEventListener('click', exitSelect);
+  $id('btnSelAll').addEventListener('click', () => {
+    const vis = filteredScores(); const all = vis.length > 0 && vis.every((s) => S.lib.sel.has(s.id));
+    S.lib.sel.clear(); if (!all) vis.forEach((s) => S.lib.sel.add(s.id)); renderLibrary();
+  });
+  $$('#selectActions [data-sact]').forEach((b) => b.addEventListener('click', () => selectionAction(b.dataset.sact)));
+
+  /* ---------- 곡목록 ---------- */
+  $id('setlistSearch').addEventListener('input', (e) => { S.lib.listQ = e.target.value; renderSetlists(); });
+  $id('btnSetlistEdit').addEventListener('click', () => { S.lib.listEdit = !S.lib.listEdit; renderSetlists(); });
+  $id('btnNewSetlist').addEventListener('click', createNewSetlist);
+  $$('.sl-h').forEach((h) => h.addEventListener('click', () => { S.lib.listSort = h.dataset.ssort; renderSetlists(); }));
+  $id('btnSetlistPlay').addEventListener('click', () => { const sl = S.setlists.find((s) => s.id === currentSetlistId); if (sl) openSetlistTab(sl); });
+  $id('btnSetlistAdd').addEventListener('click', openPickScoreForSetlist);
+  $id('btnSetlistRename').addEventListener('click', async () => {
+    const sl = S.setlists.find((s) => s.id === currentSetlistId); if (!sl) return;
+    const n = await promptAsk('곡목록 이름', '새 이름', sl.name); if (!n || !n.trim()) return;
+    sl.name = n.trim(); sl.updatedAt = Date.now(); await dbPut('setlists', sl); $id('setlistTitle').textContent = sl.name; renderSetlists(); renderTabs();
+  });
+  $id('btnSetlistDelete').addEventListener('click', async () => {
+    const sl = S.setlists.find((s) => s.id === currentSetlistId); if (!sl) return;
+    const ok = await confirmAsk('곡목록 삭제', `「${sl.name}」 곡목록을 삭제할까요? (악보는 그대로 남아요)`, '삭제'); if (!ok) return;
+    await dbDel('setlists', sl.id); S.setlists = S.setlists.filter((s) => s.id !== sl.id); pruneTabs(); renderTabs(); renderSetlists(); if (S.drawerOpen) renderLibrary();
+  });
+  $id('bulkCat').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; bulkCatVal = c.dataset.cat; $$('#bulkCat .chip').forEach((x) => x.classList.toggle('on', x === c)); });
+  $id('btnBulkApply').addEventListener('click', applyBulk);
+  $id('btnBulkCancel').addEventListener('click', () => { closeModal(); if (S.lib.selecting) exitSelect(); });
+  $id('btnNewSetAdd').addEventListener('click', createNewSetFromSel);
+
+  /* ---------- 다운로드 타일 ---------- */
+  $id('tileImslp').addEventListener('click', () => { hidePop(); openModal('modalImslp'); imslpRenderChips(); imslpUpdateLinks(); runImslpSearch(); setTimeout(() => { try { $id('imslpQ').focus(); } catch (e) {} }, 100); });
+  $id('tileImport').addEventListener('click', () => $id('fileInput').click());
+  $id('tileCamera').addEventListener('click', () => $id('cameraInput').click());
+  $id('tileBlank').addEventListener('click', () => createBlankStaff(2));
+  $id('fileInput').addEventListener('change', async (e) => { const fl = Array.from(e.target.files || []); e.target.value = ''; await importFiles(fl); });
+  $id('cameraInput').addEventListener('change', async (e) => { const fl = Array.from(e.target.files || []); e.target.value = ''; await importCamera(fl); });
+
+  /* ---------- 서랍 하단 4아이콘 ---------- */
+  $id('footMetro').addEventListener('click', () => openTools('metro'));
+  $id('footTimer').addEventListener('click', () => openTools('timer'));
+  $id('footTuner').addEventListener('click', () => { openTools('tuner'); if (!$id('toneRow').children.length) buildToneButtons(); });
+  $id('footKeys').addEventListener('click', () => { openModal('modalKeys'); if (!$id('keysWrap').children.length) buildKeys(); });
+
+  /* ---------- 설정 ---------- */
+  $$('#modalSettings [data-setclose]').forEach((b) => b.addEventListener('click', closeSettings));
+  $id('setBack').addEventListener('click', () => showSetView('main'));
+  $id('rowSync').addEventListener('click', () => toast('악보와 설정은 이 기기에만 저장돼요. 페이지 넘기기 동기화는 다른 기기와 연결하지 않아요', 2400));
+  $id('rowPedal').addEventListener('click', () => showSetView('pedal'));
+  $id('rowDetail').addEventListener('click', () => showSetView('detail'));
+  $id('rowTrash').addEventListener('click', () => showSetView('trash'));
+  $id('rowBackup').addEventListener('click', () => { showSetView('backup'); syncDetailUI(); });
+  $id('rowGuide').addEventListener('click', () => showSetView('guide'));
+  $id('rowAbout').addEventListener('click', () => showSetView('about'));
+  $$('#themeRow .chip').forEach((c) => c.addEventListener('click', () => { S.theme = c.dataset.theme; localStorage.setItem('ts_theme', S.theme); applyTheme(); $$('#themeRow .chip').forEach((x) => x.classList.toggle('on', x === c)); }));
+  $id('chkPenOnly').addEventListener('change', (e) => { S.penOnly = e.target.checked; localStorage.setItem('ts_penonly', S.penOnly ? '1' : '0'); toast(S.penOnly ? 'S펜 전용 모드: 펜으로만 필기해요' : '손가락으로도 필기할 수 있어요', 1800); syncInkTools(); });
+  $id('chkAwake').addEventListener('change', (e) => { S.awake = e.target.checked; localStorage.setItem('ts_awake', S.awake ? '1' : '0'); if (S.awake) requestWake(); else releaseWake(); });
+  $id('chkGesture2').addEventListener('change', (e) => { S.gesture = e.target.checked; localStorage.setItem('ts_gesture', S.gesture ? '1' : '0'); $id('chkGesture').checked = S.gesture; });
+  $id('btnTrashEmpty').addEventListener('click', async () => {
+    const list = S.scores.filter((s) => s.deletedAt); if (!list.length) return;
+    const ok = await confirmAsk('휴지통 비우기', `휴지통의 ${list.length}권을 완전히 지울까요? 되돌릴 수 없어요.`, '비우기'); if (!ok) return;
+    for (const sc of list) await purgeScore(sc.id);
+    await loadScores(); renderTrash(); renderLibrary(); toast('휴지통을 비웠어요');
+  });
+  $id('btnExportJson').addEventListener('click', exportJsonDownload);
+  $id('btnShareBackup').addEventListener('click', shareBackup);
+  $id('btnRestoreJson').addEventListener('click', () => $id('jsonInput').click());
+  $id('jsonInput').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await restoreBackupFile(f); });
+  $id('btnExportPng').addEventListener('click', async () => {
+    const ent = currentEntry(); if (!ent) { toast('먼저 악보를 여세요'); return; }
+    toast('이미지 만드는 중…');
+    const c = await composePageCanvas(ent, 1600); const blob = await canvasToBlob(c, 'image/png');
+    downloadBlob(blob, `트리니티스코어_${safeName(ent.score.title)}_p${ent.p + 1}.png`); toast('PNG로 저장했어요');
+  });
+
+  /* ---------- 페달 ---------- */
   $id('btnLearnPrev').addEventListener('click', () => { pedalLearn = 'prev'; updatePedalUI(); });
   $id('btnLearnNext').addEventListener('click', () => { pedalLearn = 'next'; updatePedalUI(); });
   $id('btnPedalReset').addEventListener('click', () => { pedal = Object.assign({}, PEDAL_DEFAULT, { debounce: pedal.debounce }); savePedal(); updatePedalUI(); toast('기본 키 매핑으로 되돌렸어요'); });
   $id('pedalDebounce').addEventListener('input', (e) => { pedal.debounce = parseInt(e.target.value, 10); savePedal(); $id('pedalDebounceVal').textContent = pedal.debounce + 'ms'; });
   $id('pedalHalfSync').addEventListener('change', (e) => { pedal.halfSync = e.target.checked; savePedal(); });
-  $id('testPrevBtn').addEventListener('click', () => { if (S.screen === 'viewer') pedalTrigger('prev', null, true); else logPedal(null, '◀ 이전 테스트', 'prev'); });
-  $id('testNextBtn').addEventListener('click', () => { if (S.screen === 'viewer') pedalTrigger('next', null, true); else logPedal(null, '다음 테스트 ▶', 'next'); });
+  $id('testPrevBtn').addEventListener('click', () => { if (S.entries.length) pedalTrigger('prev', null, true); else logPedal(null, '◀ 이전 테스트', 'prev'); });
+  $id('testNextBtn').addEventListener('click', () => { if (S.entries.length) pedalTrigger('next', null, true); else logPedal(null, '다음 테스트 ▶', 'next'); });
   $id('testClearBtn').addEventListener('click', () => { pedalLog = []; renderPedalLog(); $id('pedalLast').textContent = '아직 신호 없음'; $id('pedalLast').classList.remove('hit'); });
   $id('btnBle').addEventListener('click', bleSearch);
 
-  // share
+  /* ---------- 정보 시트 ---------- */
+  $id('infoClose').addEventListener('click', () => { if (infoEditing) toggleInfoEdit(); else closeModal(); });
+  $id('infoEdit').addEventListener('click', toggleInfoEdit);
+  $id('infoCover').addEventListener('click', () => $id('coverInput').click());
+  $id('coverInput').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await onCoverFile(f); });
+  $id('btnCoverAuto').addEventListener('click', () => setCoverMode('auto'));
+  $id('btnCoverThumb').addEventListener('click', () => setCoverMode('thumb'));
+  $id('btnCoverImg').addEventListener('click', () => $id('coverInput').click());
+  $id('infoTagInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); infoAddTag(); } });
+  $id('infoMore').addEventListener('click', () => $id('infoMoreRow').classList.toggle('hidden'));
+  $id('infoShare').addEventListener('click', sharePagePng);
+  $id('infoEmail').addEventListener('click', shareEmail);
+  $id('infoPrint').addEventListener('click', printPage);
   $id('btnSharePagePng').addEventListener('click', sharePagePng);
   $id('btnSharePdf').addEventListener('click', sharePdf);
   $id('btnShareEmail').addEventListener('click', shareEmail);
   $id('btnShareJson').addEventListener('click', shareBackup);
 
-  // imslp
+  /* ---------- 확인 · 입력 대화상자 ---------- */
+  $id('confirmOk').addEventListener('click', () => settleConfirm(true));
+  $id('confirmCancel').addEventListener('click', () => settleConfirm(false));
+  $id('promptOk').addEventListener('click', () => settlePrompt(true));
+  $id('promptCancel').addEventListener('click', () => settlePrompt(false));
+  $id('promptClose').addEventListener('click', () => settlePrompt(false));
+  $id('promptInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); settlePrompt(true); } if (e.key === 'Escape') settlePrompt(false); });
+
+  /* ---------- 공통 시트 닫기 ---------- */
+  $id('modalBackdrop').addEventListener('click', (e) => { if (e.target === $id('modalBackdrop')) { if (confirmResolve) settleConfirm(false); else if (promptResolve) settlePrompt(false); else closeModal(); } });
+  $$('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+  // 곡목록에 악보 추가를 닫으면 곡목록 상세로 돌아가기
+  const pickClose = $('#modalPickScore [data-close]'); if (pickClose) pickClose.addEventListener('click', () => { if (currentSetlistId) { renderSetlistItems(); openModal('modalSetlist'); } });
+
+  /* ---------- IMSLP ---------- */
   $id('imslpQ').addEventListener('input', () => { imslpUpdateLinks(); clearTimeout(imslpTimer); imslpTimer = setTimeout(() => runImslpSearch(), 650); });
   $id('imslpQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(imslpTimer); runImslpSearch(); } });
   $id('imslpInst').addEventListener('change', () => { imslpRenderChips(); imslpUpdateLinks(); runImslpSearch(); });
   $id('btnImslpGo').addEventListener('click', () => { clearTimeout(imslpTimer); runImslpSearch(); });
   $id('btnImslpAdd').addEventListener('click', () => { closeModal(); $id('fileInput').click(); });
 
-  // more
-  $$('#themeRow .chip').forEach((c) => c.addEventListener('click', () => { S.theme = c.dataset.theme; localStorage.setItem('ts_theme', S.theme); applyTheme(); $$('#themeRow .chip').forEach((x) => x.classList.toggle('on', x === c)); }));
-  $id('chkAwake').addEventListener('change', (e) => { S.awake = e.target.checked; localStorage.setItem('ts_awake', S.awake ? '1' : '0'); if (S.awake) requestWake(); else releaseWake(); });
-  $id('btnThumbs').addEventListener('click', () => { closeModal(); openThumbs(); });
-  $id('btnReload').addEventListener('click', () => location.reload());
-  $id('btnExportPng').addEventListener('click', async () => {
-    const ent = currentEntry(); if (!ent) return; toast('이미지 만드는 중…');
-    const c = await composePageCanvas(ent, 1600); const blob = await canvasToBlob(c, 'image/png');
-    downloadBlob(blob, `트리니티스코어_${ent.score.title.replace(/[\\/:*?"<>|]/g, '_')}_p${ent.p + 1}.png`); toast('PNG로 저장했어요');
-  });
-  $id('btnExportJson').addEventListener('click', exportJsonDownload);
-
-  // practice
-  $id('btnPracticeClose').addEventListener('click', () => $id('practicePanel').classList.add('hidden'));
-  $id('practiceHead').addEventListener('click', (e) => { if (e.target.id !== 'btnPracticeClose') $id('practicePanel').classList.toggle('collapsed'); });
+  /* ---------- 연습 도구 ---------- */
   $id('metroToggle').addEventListener('click', () => metro.playing ? metroStop() : metroStart());
-  $id('bpmSlider').addEventListener('input', (e) => setBpm(parseInt(e.target.value, 10)));
-  $id('bpmMinus').addEventListener('click', () => setBpm(metro.bpm - 5));
-  $id('bpmPlus').addEventListener('click', () => setBpm(metro.bpm + 5));
-  $id('bpmTap').addEventListener('click', () => {
-    const now = performance.now(); metro.taps = metro.taps.filter((t) => now - t < 3000); metro.taps.push(now);
-    if (metro.taps.length >= 2) { const gaps = []; for (let i = 1; i < metro.taps.length; i++) gaps.push(metro.taps[i] - metro.taps[i - 1]);
-      const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length; setBpm(60000 / avg); }
-  });
-  $id('beatSel').addEventListener('change', (e) => { metro.beats = parseInt(e.target.value, 10); });
-  $id('metroVol').addEventListener('input', (e) => { metro.vol = parseInt(e.target.value, 10) / 100; });
+  $id('miniPlay').addEventListener('click', () => metro.playing ? metroStop() : metroStart());
+  ['bpmSlider', 'miniBpmSlider'].forEach((id) => $id(id).addEventListener('input', (e) => setBpm(parseInt(e.target.value, 10))));
+  ['bpmMinus', 'miniMinus'].forEach((id) => $id(id).addEventListener('click', () => setBpm(metro.bpm - 5)));
+  ['bpmPlus', 'miniPlus'].forEach((id) => $id(id).addEventListener('click', () => setBpm(metro.bpm + 5)));
+  ['bpmTap', 'miniTap'].forEach((id) => $id(id).addEventListener('click', tapTempo));
+  ['beatSel', 'miniBeat'].forEach((id) => $id(id).addEventListener('change', (e) => { metro.beats = parseInt(e.target.value, 10); syncMetroUI(); $('#miniBeat').value = String(metro.beats); }));
+  ['metroVol', 'miniVol'].forEach((id) => $id(id).addEventListener('input', (e) => { metro.vol = parseInt(e.target.value, 10) / 100; syncMetroUI(); }));
   $id('tunerBase').addEventListener('change', (e) => { const n = tune.name; tune.base = parseInt(e.target.value, 10); const prev = TUNE_NOTES.find((x) => x.name === n); stopTone(); buildToneButtons(); if (prev) toggleTone(prev); });
   $id('toneVol').addEventListener('input', (e) => { tune.vol = parseInt(e.target.value, 10) / 100; if (tune.gain && audioCtx) tune.gain.gain.setTargetAtTime(Math.max(0.0001, tune.vol * 0.6), audioCtx.currentTime, 0.05); });
   $id('timerToggle').addEventListener('click', timerToggle);
   $id('timerReset').addEventListener('click', timerReset);
+  $id('recToggle').addEventListener('click', recToggle);
+  $id('recSave').addEventListener('click', recSave);
 
-  // resize / orientation
-  let rz = null; const onRz = () => { clearTimeout(rz); rz = setTimeout(() => { if (S.screen === 'viewer') renderStage(); }, 150); };
+  /* ---------- 창 크기 ---------- */
+  let rz = null;
+  const onRz = () => { clearTimeout(rz); rz = setTimeout(() => { metrics(); if (S.entries.length) renderStage(); else { positionKnob(); } }, 150); };
   window.addEventListener('resize', onRz); window.addEventListener('orientationchange', () => setTimeout(onRz, 250));
-  if (window.ResizeObserver) new ResizeObserver(onRz).observe(stage);
-}
-function flushAllAnn() {
-  for (const key of annCache.keys()) { const ann = annCache.get(key); clearTimeout(saveTimers.get(key)); dbPut('annotations', { key, items: ann.items }).catch(() => {}); }
-}
-
-async function bleSearch() {
-  const status = $id('bleStatus'); status.dataset.touched = '1';
-  if (!('bluetooth' in navigator)) {
-    status.textContent = '이 브라우저는 Web Bluetooth를 지원하지 않습니다. 기기 블루투스 설정에서 페달을 연결하면 키보드 모드로 바로 작동합니다.';
-    return;
-  }
-  status.textContent = '기기 선택 창을 여는 중…';
-  try {
-    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-    status.textContent = `선택됨: ${dev.name || '(이름 없음)'} — 연결 시도 중…`;
-    dev.addEventListener('gattserverdisconnected', () => { status.textContent = `${dev.name || '기기'} 연결이 끊어졌습니다.`; });
-    try {
-      const server = await dev.gatt.connect();
-      const services = await server.getPrimaryServices();
-      status.textContent = `연결됨: ${dev.name || '(이름 없음)'} · GATT 서비스 ${services.length}개. BLE MIDI/HID 페달이면 페달을 밟아 위 테스트 창에 신호가 들어오는지 확인하세요.`;
-    } catch (err) {
-      status.textContent = `선택됨: ${dev.name || '(이름 없음)'} · GATT 연결 없음(HID 키보드 전용 페달일 수 있음). 기기 블루투스 설정에서 연결하면 키보드 키로 들어오며, 위 테스트 창에서 확인할 수 있습니다.`;
-    }
-  } catch (err) {
-    if (err && (err.name === 'NotFoundError' || /cancel/i.test(err.message || ''))) status.textContent = '기기 선택을 취소했습니다.';
-    else status.textContent = '블루투스 검색을 열 수 없습니다: ' + ((err && err.message) || err) + ' — 기기 블루투스 설정에서 페달을 연결해 주세요.';
-  }
+  if (window.ResizeObserver) { try { new ResizeObserver(onRz).observe($id('stage')); } catch (e) {} }
+  window.addEventListener('pagehide', () => { for (const key of annCache.keys()) flushAnn(key); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') for (const key of annCache.keys()) flushAnn(key); });
 }
 
-/* ------------------------------ init ------------------------------ */
+/* ==========================================================================
+   초기화
+   ========================================================================== */
 function registerSW() {
   if ('serviceWorker' in navigator) {
     const go = () => navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW register failed', e));
@@ -1457,10 +2737,25 @@ async function init() {
   await openDB();
   await seedDemo();
   await loadScores();
-  buildColors(); buildStamps(); syncTools(); updatePedalUI(); renderPedalLog();
-  wireUI();
-  renderLibrary();
-  updateChrome.call(null);
+  buildColorPicker(); buildInkModeDefaults(); updatePedalUI(); renderPedalLog(); syncMetroUI(); buildToneButtons(); renderTimer();
+  loadTabsState(); pruneTabs();
+  wireUI(); initDots(); wireStagePointer();
+  if (S.tabs.length === 0) {
+    const recent = S.scores.filter((s) => !s.deletedAt).sort((a, b) => (b.lastOpenedAt || b.updatedAt || 0) - (a.lastOpenedAt || a.updatedAt || 0))[0];
+    if (recent) { S.tabs.push({ id: uid(), scoreId: recent.id, page: 0, listId: null }); S.tabIdx = 0; recent.lastOpenedAt = Date.now(); dbPut('scores', recent).catch(() => {}); saveTabsState(); }
+  }
+  syncEntriesFromTab();
+  metrics(); renderTabs(); await renderStage(); updateChrome();
+  renderLibrary(); renderSetlists();
+  /* 첫 화면: 악보가 있으면 바로 보여 주고, 서랍은 닫힌 상태 */
   registerSW();
 }
-init().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;left:8px;bottom:8px;background:#fee;color:#900;padding:8px;border-radius:8px;z-index:999">초기화 오류: ${esc(e.message || e)}</div>`); });
+function buildInkModeDefaults() {
+  $id('bottomBar').classList.remove('hidden'); $id('inkBar').classList.add('hidden');
+  $id('inkSwatchDot').style.background = S.color;
+  updateSwatches(); syncInkTools();
+}
+init().catch((e) => {
+  console.error(e);
+  document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;left:8px;bottom:8px;background:#fee;color:#900;padding:8px;border-radius:8px;z-index:999">초기화 오류: ${esc(e.message || e)}</div>`);
+});
