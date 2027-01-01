@@ -467,7 +467,27 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 .mm-row input[type=range]{flex:1; min-width:60px}
 
 /* 제스처 팝오버 */
-#popGesture{width:min(320px, calc(100vw - 16px))}
+#popGesture{width:min(320px, calc(100vw - 16px)); max-height:calc(100vh - 80px); overflow-y:auto; -webkit-overflow-scrolling:touch}
+#popGesture::after{display:none}
+/* v14: 눈 윙크 페이지 넘김 섹션 */
+.wink-sec{margin-top:4px; padding-top:2px; border-top:1px solid var(--line)}
+.wink-switch span b{font-size:14px}
+.wink-switch span small{display:block; margin-top:2px; font-weight:500; font-size:11.5px; color:var(--muted)}
+.wink-body{margin-top:2px}
+.wink-status{display:flex; align-items:center; gap:8px; min-height:26px; padding:2px 2px 8px; font-size:12.5px; color:var(--muted); line-height:1.35}
+.wink-dot{width:10px; height:10px; border-radius:50%; background:#C9C4B6; flex:0 0 auto; transition:background .2s}
+.wink-dot.on{background:#27AE60; box-shadow:0 0 0 3px rgba(39,174,96,.2)}
+.wink-dot.loading{background:#E0A400; animation:winkPulse 1s infinite}
+.wink-dot.err{background:#C0392B}
+@keyframes winkPulse{0%,100%{opacity:1} 50%{opacity:.35}}
+.wink-preview{width:72px; height:54px; margin-left:auto; border-radius:10px; object-fit:cover; background:#111; display:block; transform:scaleX(-1); flex:0 0 auto}
+.wink-preview.nomirror{transform:none}
+.wink-row{margin-top:6px}
+.wink-mini{padding:6px 2px; font-size:13px; font-weight:600}
+.wink-hint{margin-top:4px}
+/* 상단 '제스처' 버튼에 윙크 켜짐 표시 점 */
+#btnGesture{position:relative}
+#viewer.wink-on #btnGesture::after{content:""; position:absolute; top:2px; right:7px; width:8px; height:8px; border-radius:50%; background:#27AE60; box-shadow:0 0 0 2px rgba(39,174,96,.28); animation:winkPulse 1.6s infinite}
 
 /* 정렬 팝오버 */
 #popSort{width:min(280px, calc(100vw - 24px)); padding:6px 0 8px; border-radius:16px; z-index:96; box-shadow:0 10px 30px rgba(32,34,30,.26)}

@@ -352,7 +352,9 @@ async function measureInkBox(score, p) {
 }
 
 function cropPct(score) { const v = Number(score && score.crop); return isFinite(v) ? clamp(v, 0, 160) : 0; }
-/* v12: '크기 조절' 0..200 — 0~160 여백 자르기(100=잉크 경계, 160=음표 영역), 160~200 은 그 위에 확대(160에서 1.0배 → 200에서 1.5배) */
+/* v12: '크기 조절' 0..200 — 0~160 여백 자르기(160=음표 영역), 160~200 은 그 위에 확대(160에서 1.0배 → 200에서 1.5배)
+   v14: 0~160 은 페이지 가장자리→최종 음표 상자(targetBoxFor)를 한 번에 직선 보간한다 —
+        모든 변(위·아래·좌·우·책등)이 (1 − c/160) 비율로 동시에 줄어 100%에서 속도가 꺾이지 않는다. */
 const SIZE_MAX = 200, SIZE_CROP = 160, SIZE_ZOOM_SPAN = 80;
 function zoomFromSize(sz) { const s = clamp(Number(sz) || 0, 0, SIZE_MAX); return s > SIZE_CROP ? 1 + (s - SIZE_CROP) / SIZE_ZOOM_SPAN : 1; }
 function sizeFromCropZoom(crop, zoom) { const z = Number(zoom); return (z && z > 1.0001) ? Math.min(SIZE_MAX, SIZE_CROP + (z - 1) * SIZE_ZOOM_SPAN) : clamp(Number(crop) || 0, 0, SIZE_CROP); }
@@ -388,34 +390,69 @@ function edgeTrimBox(box, score) {
   const dy = box.y1 - box.y0, dx = box.x1 - box.x0;
   return { x0: box.x0 + dx * tx, x1: box.x1 - dx * tx, y0: box.y0 + dy * ty, y1: box.y1 - dy * ty };
 }
-/* 페이지별 '크기'(pageSizeOf 0..200) 만큼 페이지 가장자리에서 여백을 잘라낸 영역(페이지 정규화 좌표).
-   0% = 원본 그대로, 0~100% = 페이지 가장자리→잉크 경계(모든 글씨·라벨·푸터 포함),
-   100~160% = 잉크 경계 안쪽 음표 영역(core)까지(없으면 상·하·좌·우 균일하게 쪽당 18%까지),
-   160% 초과는 자르지 않고 확대 배율(pageZoomFor)로만 키운다.
-   v12: 잉크 경계·음표 경계 모두에 안전 패드(수동 0.4%, 자동 0.8%)를 둬 글자·라벨이 절대 잘리지 않게 한다.
-   그다음 위·아래(trimY)·좌·우(trimX) 미세 트림을 적용한다 */
-function cropBoxFor(score, p) {
-  const c = pageSizeOf(score, p) / 100;
-  let box;
-  if (c <= 0) box = FULL_BOX;
-  else {
-    const ink = inkBoxOf(score, p);
-    if (!ink) return FULL_BOX;
-    const pad = pageAutoOn(score, p) ? 0.008 : 0.004;
-    const tx0 = Math.max(0, ink.x0 - pad), ty0 = Math.max(0, ink.y0 - pad);
-    const tx1 = Math.min(1, ink.x1 + pad), ty1 = Math.min(1, ink.y1 + pad);
-    if (c <= 1) box = { x0: tx0 * c, y0: ty0 * c, x1: 1 + (tx1 - 1) * c, y1: 1 + (ty1 - 1) * c };
-    else {
-      const e = clamp((c - 1) / 0.6, 0, 1);
-      const core = coreBoxOf(ink);
-      if (core) {
-        const cx0 = Math.max(tx0, core.x0 - pad), cy0 = Math.max(ty0, core.y0 - pad);
-        const cx1 = Math.min(tx1, core.x1 + pad), cy1 = Math.min(ty1, core.y1 + pad);
-        box = { x0: tx0 + (cx0 - tx0) * e, y0: ty0 + (cy0 - ty0) * e, x1: tx1 + (cx1 - tx1) * e, y1: ty1 + (cy1 - ty1) * e };
-      } else { const k = 0.18 * e; box = { x0: tx0 + (tx1 - tx0) * k, x1: tx1 - (tx1 - tx0) * k, y0: ty0 + (ty1 - ty0) * k, y1: ty1 - (ty1 - ty0) * k }; }
-    }
-  }
-  return edgeTrimBox(box, score);
+/* v14 피아스코어식 '대칭 여백 축소' 크롭 모델.
+   최종 상자(targetBoxFor) = 160%에서 남는 영역(음표 영역 core + 안전 패드, core가 없으면 잉크 경계 + 패드).
+   슬라이더 값 size(0..200)가 0→160%로 가는 동안 페이지 상자는
+        box(c) = 페이지 전체 + (최종 상자 − 페이지 전체) × t,  t = c / 160
+   로 직선 보간된다. 그래서 위·아래·좌·우 바깥 여백과 가운데 책등 여백이 모두 정확히 같은 비율
+   (1 − t)로 남아 '어느 한쪽만 먼저 잘리거나 100%에서 속도가 꺾이는' 일이 없다.
+   상자는 페이지 중심을 기준으로 줄어들고(각 변이 제 쪽으로 같은 비율), 표시 배치는 상자가 슬롯 가운데
+   정렬되므로 오선지 중심은 화면의 같은 자리에 머문다. 160% 초과는 자르지 않고 확대 배율(pageZoomFor)로 키운다.
+   안전 패드(수동 0.4%, 자동 0.8%)와 위·아래(trimY)·좌·우(trimX) 미세 트림은 그대로 적용된다. */
+function targetBoxFor(score, p) {
+  const ink = inkBoxOf(score, p);
+  if (!ink) return null;
+  const pad = pageAutoOn(score, p) ? 0.008 : 0.004;
+  const tx0 = Math.max(0, ink.x0 - pad), ty0 = Math.max(0, ink.y0 - pad);
+  const tx1 = Math.min(1, ink.x1 + pad), ty1 = Math.min(1, ink.y1 + pad);
+  const core = coreBoxOf(ink);
+  if (!core) return { x0: tx0, y0: ty0, x1: tx1, y1: ty1 };
+  return {
+    x0: Math.min(tx1, Math.max(tx0, core.x0 - pad)), y0: Math.min(ty1, Math.max(ty0, core.y0 - pad)),
+    x1: Math.max(tx0, Math.min(tx1, core.x1 + pad)), y1: Math.max(ty0, Math.min(ty1, core.y1 + pad)),
+  };
+}
+/* v14: 2쪽 펼침면의 두 쪽을 '거울 대칭'으로 묶는다 —
+   왼쪽 쪽의 바깥 = 왼쪽 가장자리, 오른쪽 쪽의 바깥 = 오른쪽 가장자리, 책등 쪽은 두 쪽의 안쪽 여백끼리 짝.
+   짝마다 더 작은(안전한) 여백을 함께 써서 어느 쪽 내용도 잘리지 않으면서
+   두 쪽의 상자 폭·높이가 정확히 같아진다 → 배율 동일 · 위아래 오선 정렬 일치 · 책등 중심이 화면 중앙에 고정.
+   반환: entries 순서대로 [왼쪽 상자, 오른쪽 상자] (묶을 수 없으면 null → 각자 계산) */
+function pairTargetBoxes(ents) {
+  if (!ents || ents.length !== 2) return null;
+  const [a, b] = ents;
+  if (!a || !b) return null;
+  const TA = targetBoxFor(a.score, a.p), TB = targetBoxFor(b.score, b.p);
+  if (!TA || !TB) return null;
+  const da = getDims(a.score, a.p), dbm = getDims(b.score, b.p);
+  if (!da || !dbm) return null;
+  if (Math.abs((da.w / da.h) - (dbm.w / dbm.h)) > 0.03) return null;       // 표지처럼 모양이 다른 쪽은 묶지 않는다
+  if (Math.abs(da.w - dbm.w) / da.w > 0.02 || Math.abs(da.h - dbm.h) / dbm.h > 0.02) return null;
+  const top = Math.min(TA.y0, TB.y0), bot = Math.min(1 - TA.y1, 1 - TB.y1);
+  const o = Math.min(TA.x0, 1 - TB.x1);      // 바깥 여백 (좌우 공통)
+  const g = Math.min(1 - TA.x1, TB.x0);      // 책등 여백 (좌우 공통)
+  if (!(o >= 0 && g >= 0 && o + g < 0.9 && top + bot < 0.9)) return null;
+  return [
+    { x0: o, y0: top, x1: 1 - g, y1: 1 - bot },
+    { x0: g, y0: top, x1: 1 - o, y1: 1 - bot },
+  ];
+}
+/* 한 쪽의 '페이지 조정' 값이 서로 같을 때만(문서 전체 조절 중) 두 쪽을 거울 대칭으로 묶는다.
+   '현재 페이지'로 한 쪽만 따로 맞춘 상태에서는 각자 계산해 그 쪽만 따로 커지게 둔다 */
+function pairCropAligned(a, b) {
+  if (!a || !b || a.score !== b.score) return false;
+  return Math.abs(pageSizeOf(a.score, a.p) - pageSizeOf(b.score, b.p)) < 0.001
+    && (pageAutoOn(a.score, a.p) === pageAutoOn(b.score, b.p));
+}
+function boxForTarget(T, size) {
+  const c = clamp(Number(size) || 0, 0, SIZE_MAX);
+  if (!(c > 0) || !T) return FULL_BOX;
+  const t = Math.min(1, c / SIZE_CROP);
+  return { x0: T.x0 * t, y0: T.y0 * t, x1: 1 + (T.x1 - 1) * t, y1: 1 + (T.y1 - 1) * t };
+}
+/* 페이지 하나의 크롭 상자(페이지 정규화 좌표). T 를 넘기면 그 목표 상자(거울 대칭 쪽 상자)를 쓴다 */
+function cropBoxFor(score, p, T) {
+  const tg = T || targetBoxFor(score, p);
+  return edgeTrimBox(boxForTarget(tg, pageSizeOf(score, p)), score);
 }
 function pageNeedsInk(ent) {
   const sc = ent.score, sz = pageSizeOf(sc, ent.p), ink = inkBoxOf(sc, ent.p);
@@ -1031,10 +1068,8 @@ const saveScoreZoom = saveScoreRecord;
 function adjLabel(sc) {
   const c = Math.round(cropPct(sc));
   if (c <= 0) return '0% · 원본';
-  if (c < 100) return c + '%' + (sc && sc.cropAuto ? ' · 자동' : '');
-  if (c === 100) return '100%' + (sc && sc.cropAuto ? ' · 자동' : ' · 잉크 경계');
-  if (c >= 160) return '160% · 음표만 꽉 차게';
-  return c + '% · 더 자르기';
+  if (c >= 160) return '160% · 음표만 꽉 차게' + (sc && sc.cropAuto ? ' · 자동' : '');
+  return c + '% · 여백 자르기' + (sc && sc.cropAuto ? ' · 자동' : '');
 }
 function syncTrimUI(sc) {
   const ty = Math.round(trimYPct(sc)), tx = Math.round(trimXPct(sc));
@@ -1088,10 +1123,8 @@ function adjTargetEntry() {
 function sizeLabel(sc, p, v) {
   const n = Math.round(v);
   if (n <= 0) return '0% 원본';
-  if (n < 100) return n + '% 자르기';
-  if (n === 100) return '100% 잉크' + (pageAutoOn(sc, p) ? ' 자동' : '');
-  if (n < 160) return n + '% 음표';
-  if (n === 160) return '160% 음표만';
+  if (n < 160) return n + '% 여백 자르기';
+  if (n === 160) return '160% 음표만' + (pageAutoOn(sc, p) ? ' 자동' : '');
   return n + '% 확대 ' + Math.round(zoomFromSize(n) * 100) + '%';
 }
 function syncAdjustUI() {
@@ -1225,17 +1258,22 @@ function buildNormalWrap(idx, m, extraCls) {
   const availW = Math.max(160, sw - padX * 2);
   const gap = (double || lone) ? SPREAD_GAP : 0;
   const layers = [];
+  // v14: 2쪽 펼침면은 두 쪽을 거울 대칭 상자로 묶는다(같은 배율·같은 위아래 정렬·책등 여백 좌우 동일)
+  const pairEnts = (double && idxs.length === 2) ? idxs.map((i) => S.entries[i]) : null;
+  const pairTs = (pairEnts && pairCropAligned(pairEnts[0], pairEnts[1])) ? pairTargetBoxes(pairEnts) : null;
+  let j = 0;
   for (const i of idxs) {
     const ent = S.entries[i]; if (!ent) continue;
     const z = effZoom(ent);
-    const box = cropBoxFor(ent.score, ent.p);
+    const box = cropBoxFor(ent.score, ent.p, pairTs ? pairTs[j] : null);
+    j++;
     const layer = makeLayer(ent, i, availW, fitH, z, box);
     wrap.appendChild(layer.holder);
     layers.push(layer);
   }
   if (layers.length) {
     const fill = layers.some((l) => { const e = S.entries[l.entryIdx]; return e && scoreFill(e.score); });
-    const group = { layers, availW, maxH: fitH, gap, fill, slots: lone ? 2 : layers.length };
+    const group = { layers, availW, maxH: fitH, gap, fill, slots: lone ? 2 : layers.length, pair: !!pairTs };
     for (const l of layers) l.group = group;
     if (lone) {
       // 오른쪽 빈 슬롯: 보이지 않는 같은 폭의 빈 자리(종이색 배경만 남음) → 왼쪽 한쪽 자리에 고정
@@ -1328,7 +1366,10 @@ function recalcLayer(l) {
   fitGroup({ layers: [l], availW: l.maxW, maxH: l.maxH, gap: 0, fill: false, slots: 1 });
 }
 function recalcGroup(g) {
-  for (const l of g.layers) { const ent = S.entries[l.entryIdx]; if (ent) l.box = cropBoxFor(ent.score, ent.p); }
+  // v14: 펼침면이면 두 쪽을 거울 대칭 상자로 다시 묶어 함께 갱신한다(한쪽 override면 각자)
+  const ents = g.layers.map((l) => S.entries[l.entryIdx]);
+  const pairTs = (g.pair && ents.length === 2 && pairCropAligned(ents[0], ents[1])) ? pairTargetBoxes(ents) : null;
+  g.layers.forEach((l, j) => { const ent = ents[j]; if (ent) l.box = cropBoxFor(ent.score, ent.p, pairTs ? pairTs[j] : null); });
   g.fill = g.layers.some((l) => { const e = S.entries[l.entryIdx]; return e && scoreFill(e.score); });
   fitGroup(g);
 }
@@ -3819,17 +3860,18 @@ function wireUI() {
     }
   });
   $id('zoomSlider').addEventListener('change', () => { const ent = currentEntry(); if (!ent) return; saveScoreRecord(ent.score, true); scheduleRender(30); });
-  // v12: 여백 자동 맞추기 — 문서 전체(또는 현재 쪽)를 잉크 경계 + 안전 여백 0.8%에 맞춘다. 라벨·글씨는 절대 안 잘림
+  // v14: 여백 자동 맞추기 — 문서 전체(또는 현재 쪽)를 160%(음표 영역 + 안전 여백 0.8%)까지 한 번에 자동으로 당긴다
+  //   대칭 크롭 모델에서는 160%가 '음표만 남기는' 최종 상자라 자동 = 160% (패드는 자동 0.8%).
   $id('btnAutoCrop').addEventListener('click', async () => {
     const cur = currentEntry(); if (!cur) return;
     const tgt = adjTargetEntry(); const ent = tgt ? tgt.ent : cur; const sc = ent.score;
     if (S.adjMode === 'page') {
       if (!sc.pageSize) sc.pageSize = {};
-      sc.pageSize[ent.p] = 100;
+      sc.pageSize[ent.p] = SIZE_CROP;
       if (!sc.pageAuto) sc.pageAuto = {};
       sc.pageAuto[ent.p] = true;
     } else {
-      sc.crop = 100; sc.cropAuto = true;
+      sc.crop = SIZE_CROP; sc.cropAuto = true;
       delete sc.pageSize; delete sc.pageAuto;
     }
     syncAdjustUI();
@@ -3839,7 +3881,7 @@ function wireUI() {
     saveScoreRecord(sc, true);
     scheduleRender(20);
     syncAdjustUI();
-    toast(S.adjMode === 'page' ? '이 쪽 여백을 자동으로 맞췄어요 — 글자·라벨은 안 잘리게 여유를 남겼어요' : '여백을 자동으로 맞췄어요 — 악기 라벨·글자는 그대로, 빈 여백만 잘랐어요', 1800);
+    toast(S.adjMode === 'page' ? '이 쪽 여백을 자동으로 맞췄어요 — 글자·라벨은 안 잘리게 여유를 남겼어요' : '여백을 자동으로 맞췄어요 — 위·아래·좌·우·가운데 여백이 함께 줄어 음표가 화면을 채워요', 1800);
   });
   $id('chkZoomLock').addEventListener('change', (e) => {
     S.zoomLock = !!e.target.checked;
@@ -4052,6 +4094,250 @@ function wireUI() {
 }
 
 /* ==========================================================================
+   v14 — 눈 윙크 페이지 넘김 (MediaPipe FaceLandmarker · 기기 안에서만)
+   · 기본 OFF. 사용자가 '제스처 → 윙크로 페이지 넘기기' 스위치를 켤 때만
+     카메라 권한을 묻고 MediaPipe(CDN WASM·모델)를 내려받는다 → 평소 로딩·배터리 영향 0.
+   · 영상은 어디에도 전송하지 않는다: getUserMedia → <video> → FaceLandmarker.detectForVideo()
+     로 이 기기 안에서만 eyeBlinkLeft / eyeBlinkRight blendshape 점수를 읽는다.
+   · 오른쪽 눈 윙크 = 다음 쪽(stepDir(1)), 왼쪽 눈 윙크 = 이전 쪽(stepDir(-1)).
+     '카메라 좌우 반전(거울 모드, 기본 켜짐)'을 끄면 좌우가 바뀐다.
+   · 판정 로직은 evalWink() 순수 함수로 분리해 단위 테스트한다.
+   · 스위치를 끄거나 앱이 백그라운드로 가면(visibilitychange) 스트림 트랙을 즉시 stop().
+   · 카메라 거부·미지원·CDN 차단·헤드리스 환경에서도 예외를 밖으로 던지지 않고 안내 문구만 보여 준다.
+   ========================================================================== */
+const WINK_LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const WINK_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const WINK_DEF = { thresh: 0.57, openThresh: 0.32, holdMs: 280, cooldownMs: 900, swap: false };
+function winkThreshFromSens(v) { return Math.round(clamp(0.9 - 0.006 * (Number(v) || 55), 0.25, 0.85) * 1000) / 1000; }
+function winkSensLabel(v) { v = Number(v) || 55; return v < 38 ? '둔감' : v < 68 ? '보통' : '예민'; }
+function winkNewState() { return { side: null, since: 0, lastFire: -1e9, fired: false }; }
+
+/* 윙크 판정 순수 함수 — '한쪽 눈만' 감았을 때만 윙크로 본다.
+   · leftBlink/rightBlink: MediaPipe eyeBlinkLeft / eyeBlinkRight 점수(0..1)
+   · opts: { thresh(감은 눈 최소), openThresh(반대쪽 눈이 이 미만이어야 '열림'), holdMs(유지 시간),
+             cooldownMs(발화 뒤 잠금), swap(좌우 반전), state(테스트용 상태 객체) }
+   · 양눈 깜빡임(둘 다 감김)·애매하게 반쯤 감은 상태는 null → 0(무시)
+   · 같은 윙크는 holdMs 이상 유지되면 딱 한 번 발화(1 = 다음 쪽, -1 = 이전 쪽); 눈이 풀려야 다시 무장
+   · 발화 뒤 cooldownMs 안에 감은 눈은 통째로 무시(나중에 뒤늦게 넘어가지 않게 소모) */
+function evalWink(leftBlink, rightBlink, nowMs, opts) {
+  const o = Object.assign({}, WINK_DEF, opts || {});
+  const st = (opts && opts.state) || (evalWink._st || (evalWink._st = winkNewState()));
+  const L = Number(leftBlink) || 0, R = Number(rightBlink) || 0;
+  const t = Number(nowMs) || 0;
+  const leftOnly = L >= o.thresh && R < o.openThresh;
+  const rightOnly = R >= o.thresh && L < o.openThresh;
+  const side = leftOnly ? 'L' : rightOnly ? 'R' : null;
+  if (!side) { st.side = null; st.since = 0; st.fired = false; return 0; }   // 양눈 깜빡임/열림 → 무장 해제
+  if (st.side !== side) { st.side = side; st.since = t; st.fired = false; }  // 새 윙크 시작
+  if (st.fired) return 0;
+  if (t - st.since < o.holdMs) return 0;                                    // 유지 시간 부족
+  if (t - st.lastFire < o.cooldownMs) { st.fired = true; return 0; }          // 쿨다운 중 → 이 윙크는 무시
+  st.fired = true; st.lastFire = t;
+  const nextSide = o.swap ? 'L' : 'R';
+  return side === nextSide ? 1 : -1;
+}
+
+const WINK = {
+  on: false, mirror: true, holdMs: 280, sens: 55,           // 설계상 'on' 은 항상 꺼진 상태로 시작(카메라는 스위치를 켤 때만)
+  stream: null, landmarker: null, raf: 0, starting: false, resume: false,
+  status: 'off', msg: '', lastDetect: 0, warned: false, state: winkNewState(), _origErr: null, _origWarn: null,
+};
+/* MediaPipe(Emscripten)는 라이브러리 내부 안내문을 console.error 로 찍는다(예: 'INFO: Created TensorFlow Lite XNNPACK delegate for CPU.').
+   앱 오류가 아니므로 윙크가 켜져 있는 동안에만 이 라이브러리 계열 문구를 경고로 낮춰 조용히 흘려보낸다 — 그 밖의 오류는 그대로 통과. */
+const WINK_MP_BENIGN = /FaceBlendshapesGraph|face_landmarker|gl_context|XNNPACK|TensorFlow Lite|OpenGL error checking|GL Driver Message|GPU stall|vision_wasm|landmarker_graph/i;
+function winkQuietOn() {
+  if (WINK._origErr) return;
+  const oe = console.error, ow = console.warn;
+  WINK._origErr = oe; WINK._origWarn = ow;
+  console.error = function (...a) {
+    let t = ''; try { t = a.map(String).join(' '); } catch (e) {}
+    if (WINK_MP_BENIGN.test(t)) { try { ow.apply(console, ['[mediapipe]', ...a]); } catch (e) {} return; }
+    return oe.apply(console, a);
+  };
+  console.warn = function (...a) {
+    let t = ''; try { t = a.map(String).join(' '); } catch (e) {}
+    if (WINK_MP_BENIGN.test(t)) return;
+    return ow.apply(console, a);
+  };
+}
+function winkQuietOff() {
+  if (!WINK._origErr) return;
+  console.error = WINK._origErr; console.warn = WINK._origWarn;
+  WINK._origErr = null; WINK._origWarn = null;
+}
+let winkMod = null;
+
+function winkSetStatus(kind, text) {
+  WINK.status = kind; WINK.msg = text || '';
+  const dot = $id('winkDot'), tx = $id('winkStatus');
+  if (dot) { dot.classList.toggle('on', kind === 'on'); dot.classList.toggle('loading', kind === 'loading'); dot.classList.toggle('err', kind === 'err'); }
+  if (tx) tx.textContent = text || '';
+  $id('viewer')?.classList.toggle('wink-on', kind === 'on' || kind === 'loading');
+}
+function winkApplyUI() {
+  const showing = !!(WINK.on || WINK.status === 'err');
+  const body = $id('winkBody'); if (body) body.classList.toggle('hidden', !showing);
+  const chk = $id('chkWink'); if (chk) chk.checked = !!WINK.on;
+  const h = $id('winkHold'); if (h) h.value = String(WINK.holdMs);
+  const hv = $id('winkHoldVal'); if (hv) hv.textContent = WINK.holdMs + 'ms';
+  const s = $id('winkSens'); if (s) s.value = String(WINK.sens);
+  const sv = $id('winkSensVal'); if (sv) sv.textContent = winkSensLabel(WINK.sens);
+  const m = $id('chkWinkMirror'); if (m) m.checked = !!WINK.mirror;
+  const v = $id('winkVideo'); if (v) v.classList.toggle('nomirror', !WINK.mirror);
+  if (!WINK.on && WINK.status !== 'err') { WINK.status = 'off'; WINK.msg = ''; winkSetStatus('off', '카메라 꺼짐'); }
+}
+function winkErrMessage(err) {
+  const s = [err && err.name, err && err.message, String(err || '')].filter(Boolean).join(' ');
+  if (/NotAllowedError|Permission|denied/i.test(s)) return '카메라 권한이 거부됐어요 — 주소창의 카메라 아이콘(또는 기기 설정 > 이 브라우저 > 카메라)에서 허용해 주세요';
+  if (/NotFoundError|DevicesNotFound|OverconstrainedError/i.test(s)) return '카메라를 찾지 못했어요 — 이 기기에 전면 카메라가 있는지 확인해 주세요';
+  if (/NotReadableError|TrackStart|AbortError/i.test(s)) return '카메라가 다른 앱에서 쓰이고 있어요 — 잠시 후 다시 켜 주세요';
+  if (/SecurityError|insecure/i.test(s)) return '보안 연결(HTTPS)에서만 카메라를 쓸 수 있어요';
+  if (/fetch|import|network|dynamically|module|Load|Failed to/i.test(s)) return '눈 인식 모듈을 불러오지 못했어요 — 인터넷 연결을 확인한 뒤 다시 켜 주세요';
+  return '윙크 인식을 시작하지 못했어요 — 잠시 후 다시 시도해 주세요';
+}
+function winkStopTracks() {
+  if (WINK.raf) { try { cancelAnimationFrame(WINK.raf); } catch (e) {} WINK.raf = 0; }
+  if (WINK.stream) { try { WINK.stream.getTracks().forEach((t) => t.stop()); } catch (e) {} WINK.stream = null; }
+  const v = $id('winkVideo'); if (v) { try { v.pause(); } catch (e) {} v.srcObject = null; }
+  WINK.lastDetect = 0;
+}
+function winkFail(msg) {
+  winkStopTracks(); winkQuietOff();
+  WINK.on = false; WINK.resume = false;
+  winkSetStatus('err', msg);
+  winkApplyUI();
+  try { toast(msg, 3600); } catch (e) {}
+  try { requestAnimationFrame(layoutPop); } catch (e) {}
+}
+async function winkLoadLandmarker() {
+  if (WINK.landmarker) return WINK.landmarker;
+  if (!winkMod) winkMod = await import(WINK_LIB + '/vision_bundle.mjs');
+  if (!winkMod || !winkMod.FilesetResolver || !winkMod.FaceLandmarker) throw new Error('FaceLandmarker module unavailable');
+  const fileset = await winkMod.FilesetResolver.forVisionTasks(WINK_LIB + '/wasm');
+  const mk = (delegate) => winkMod.FaceLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: WINK_MODEL, delegate },
+    outputFaceBlendshapes: true, runningMode: 'VIDEO', numFaces: 1,
+  });
+  try { WINK.landmarker = await mk('GPU'); }
+  catch (e1) { WINK.landmarker = await mk('CPU'); }   // GPU 없는 기기·헤드리스는 CPU로
+  return WINK.landmarker;
+}
+async function winkEnable() {
+  if (WINK.starting) return;
+  WINK.starting = true;
+  winkQuietOn();
+  try {
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') { winkFail('이 브라우저에서는 카메라를 쓸 수 없어요'); return; }
+    winkSetStatus('loading', '카메라 준비 중…');
+    if (!WINK.stream) {
+      WINK.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
+      const v = $id('winkVideo');
+      if (v) { v.srcObject = WINK.stream; v.muted = true; v.playsInline = true; try { await v.play(); } catch (e) {} }
+    }
+    if (!WINK.on) { winkStopTracks(); return; }     // 카메라 준비 중에 사용자가 스위치를 꺼 버린 경우
+    winkSetStatus('loading', '눈 인식 준비 중…');
+    await winkLoadLandmarker();
+    if (!WINK.on) { winkStopTracks(); return; }
+    WINK.state = winkNewState();
+    WINK.warned = false;
+    winkSetStatus('on', '윙크를 기다리는 중');
+    winkLoop();
+  } catch (err) {
+    winkFail(winkErrMessage(err));
+  } finally {
+    WINK.starting = false;
+    try { if (openPopId === 'popGesture') requestAnimationFrame(layoutPop); } catch (e) {}
+  }
+}
+function winkDisable() {
+  WINK.on = false; WINK.resume = false;
+  winkStopTracks();
+  if (WINK.landmarker) { try { WINK.landmarker.close && WINK.landmarker.close(); } catch (e) {} WINK.landmarker = null; }
+  winkQuietOff();
+  winkSetStatus('off', '카메라 꺼짐');
+  winkApplyUI();
+  try { if (openPopId === 'popGesture') requestAnimationFrame(layoutPop); } catch (e) {}
+}
+function winkFire(dir) {
+  if (!S.entries.length) return;
+  if (dir > 0) { if (S.idx >= S.entries.length - 1) { toast('😉 마지막 쪽이에요', 900); return; } stepDir(1); toast('😉 다음 쪽', 800); }
+  else { if (S.idx <= 0) { toast('😉 첫 쪽이에요', 900); return; } stepDir(-1); toast('😉 이전 쪽', 800); }
+}
+function winkLoop() {
+  const tick = () => {
+    WINK.raf = 0;
+    if (!WINK.on || !WINK.landmarker) return;
+    const v = $id('winkVideo');
+    if (!v) return;
+    WINK.raf = requestAnimationFrame(tick);
+    try {
+      if (v.readyState < 2 || !v.videoWidth) return;
+      const now = performance.now();
+      if (now - WINK.lastDetect < 55) return;                 // 초당 ~18회면 충분(배터리 절약)
+      WINK.lastDetect = now;
+      const res = WINK.landmarker.detectForVideo(v, now);
+      const cats = res && res.faceBlendshapes && res.faceBlendshapes[0] && res.faceBlendshapes[0].categories;
+      if (!cats) { evalWink(0, 0, now, { state: WINK.state }); return; }   // 얼굴이 안 보이면 윙크 해제
+      let lb = 0, rb = 0;
+      for (const c of cats) { if (c.categoryName === 'eyeBlinkLeft') lb = c.score; else if (c.categoryName === 'eyeBlinkRight') rb = c.score; }
+      const r = evalWink(lb, rb, now, { thresh: winkThreshFromSens(WINK.sens), holdMs: WINK.holdMs, cooldownMs: 900, swap: !WINK.mirror, state: WINK.state });
+      if (r) winkFire(r);
+    } catch (e) {
+      if (!WINK.warned) { WINK.warned = true; console.warn('wink detect skipped', e); }
+    }
+  };
+  if (WINK.raf) { try { cancelAnimationFrame(WINK.raf); } catch (e) {} }
+  WINK.raf = requestAnimationFrame(tick);
+}
+function winkInit() {
+  WINK.mirror = localStorage.getItem('ts_wink_mirror') !== '0';
+  WINK.holdMs = clamp(parseInt(localStorage.getItem('ts_wink_hold'), 10) || 280, 150, 600);
+  WINK.sens = clamp(parseInt(localStorage.getItem('ts_wink_sens'), 10) || 55, 20, 85);
+  WINK.on = false;            // v14: 앱을 열 때는 항상 OFF — 스위치를 켤 때만 카메라 권한을 묻는다
+  WINK.status = 'off'; WINK.msg = '';
+  winkApplyUI();
+}
+function winkWire() {
+  $id('chkWink')?.addEventListener('change', (e) => {
+    if (e.target.checked) { WINK.on = true; WINK.status = 'loading'; winkSetStatus('loading', '카메라 준비 중…'); winkApplyUI(); requestAnimationFrame(layoutPop); winkEnable(); }
+    else winkDisable();
+  });
+  $id('chkWinkMirror')?.addEventListener('change', (e) => {
+    WINK.mirror = !!e.target.checked;
+    try { localStorage.setItem('ts_wink_mirror', WINK.mirror ? '1' : '0'); } catch (err) {}
+    WINK.state = winkNewState();
+    winkApplyUI();
+    const hint = $id('winkHint');
+    if (hint) hint.innerHTML = WINK.mirror
+      ? '<b>오른쪽 눈</b>을 윙크하면 <b>다음 쪽</b>, <b>왼쪽 눈</b>을 윙크하면 <b>이전 쪽</b>으로 넘어가요. 두 눈을 함께 깜빡이면 넘어가지 않아요. 영상은 기기 밖으로 나가지 않고 아이폰·아이패드 안에서만 눈을 인식해요.'
+      : '<b>왼쪽 눈</b>을 윙크하면 <b>다음 쪽</b>, <b>오른쪽 눈</b>을 윙크하면 <b>이전 쪽</b>으로 넘어가요(좌우 반전). 두 눈을 함께 깜빡이면 넘어가지 않아요.';
+  });
+  $id('winkHold')?.addEventListener('input', (e) => {
+    WINK.holdMs = clamp(parseInt(e.target.value, 10) || 280, 150, 600);
+    try { localStorage.setItem('ts_wink_hold', String(WINK.holdMs)); } catch (err) {}
+    const hv = $id('winkHoldVal'); if (hv) hv.textContent = WINK.holdMs + 'ms';
+    WINK.state = winkNewState();
+  });
+  $id('winkSens')?.addEventListener('input', (e) => {
+    WINK.sens = clamp(parseInt(e.target.value, 10) || 55, 20, 85);
+    try { localStorage.setItem('ts_wink_sens', String(WINK.sens)); } catch (err) {}
+    const sv = $id('winkSensVal'); if (sv) sv.textContent = winkSensLabel(WINK.sens);
+    WINK.state = winkNewState();
+  });
+  // 앱이 백그라운드로 가면 카메라 트랙을 즉시 stop(), 돌아오면(스위치가 켜져 있으면) 다시 시작
+  document.addEventListener('visibilitychange', () => {
+    try {
+      if (document.visibilityState === 'hidden') {
+        if (WINK.on && WINK.stream) { WINK.resume = true; winkStopTracks(); winkSetStatus('loading', '백그라운드 — 잠시 멈춤'); }
+      } else if (WINK.resume && WINK.on) {
+        WINK.resume = false; winkEnable();
+      }
+    } catch (e) {}
+  });
+  window.addEventListener('pagehide', () => { try { if (WINK.stream) { WINK.resume = false; winkStopTracks(); } } catch (e) {} });
+}
+
+/* ==========================================================================
    초기화
    ========================================================================== */
 function registerSW() {
@@ -4069,6 +4355,7 @@ async function init() {
   buildColorPicker(); buildInkModeDefaults(); updatePedalUI(); renderPedalLog(); syncMetroUI(); buildToneButtons(); renderTimer();
   loadTabsState(); pruneTabs();
   wireUI(); initDots(); wireStagePointer();
+  winkInit(); winkWire();
   if (S.tabs.length === 0) {
     const recent = S.scores.filter((s) => !s.deletedAt).sort((a, b) => (b.lastOpenedAt || b.updatedAt || 0) - (a.lastOpenedAt || a.updatedAt || 0))[0];
     if (recent) { S.tabs.push({ id: uid(), scoreId: recent.id, page: 0, listId: null }); S.tabIdx = 0; recent.lastOpenedAt = Date.now(); dbPut('scores', recent).catch(() => {}); saveTabsState(); }
@@ -4084,6 +4371,8 @@ function buildInkModeDefaults() {
   $id('inkSwatchDot').style.background = S.color;
   updateSwatches(); syncInkTools();
 }
+Object.assign(window.TS, { evalWink, winkNewState, winkThreshFromSens, WINK, winkEnable, winkDisable, winkFire, targetBoxFor, pairTargetBoxes, boxForTarget, cropBoxFor, sizeLabel, pairCropAligned, stepDir, renderStage });
+
 init().catch((e) => {
   console.error(e);
   document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;left:8px;bottom:8px;background:#fee;color:#900;padding:8px;border-radius:8px;z-index:999">초기화 오류: ${esc(e.message || e)}</div>`);
