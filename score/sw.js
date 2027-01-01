@@ -1,7 +1,7 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v10: 여백 조절 0~160% 음표만 꽉 채우기 · 위·아래/좌·우 더 자르기 + 전체 화면 상태바까지 종이색 + v9 스마트 여백 자르기·전체 화면) */
-const CACHE = 'trinityscore-v10';
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v11: 2페이지 틈 1px·정밀 크롭 코어 v3·같은 배율 펼침면·화면 꽉 채우기(세로)·확대 배율·마지막 단독 쪽 왼쪽 슬롯 고정 + v10 여백 조절 0~160%·더 자르기·전체 화면 종이색) */
+const CACHE = 'trinityscore-v11';
 const ASSETS = [
-  './', 'index.html', 'styles.css?v=10', 'app.js?v=10', 'manifest.json',
+  './', 'index.html', 'styles.css?v=11', 'app.js?v=11', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'demo/page1.png', 'demo/page2.png', 'demo/page3.png'
