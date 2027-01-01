@@ -1,5 +1,5 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 */
-const CACHE = 'trinityscore-v4';
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v5: 미색+그린 Piascore 스타일 UI) */
+const CACHE = 'trinityscore-v5';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
@@ -17,16 +17,24 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // HTML/스크립트/스타일은 네트워크 우선(최신 UI 반영), 나머지는 캐시 우선
+  const isApp = req.mode === 'navigate' || /\.(html|css|js)$/.test(url.pathname);
+  if (isApp) {
+    e.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        return res;
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined)))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
         if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
-      }).catch(() => {
-        if (req.mode === 'navigate') return caches.match('index.html');
-        throw new Error('offline');
-      });
+      }).catch(() => { throw new Error('offline'); });
     })
   );
 });
