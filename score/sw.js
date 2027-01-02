@@ -1,7 +1,7 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v16: v15 기능 유지 + 전체 화면 상단 바 완전 제거(배경·블러 0), 전체 화면에서 바로 필기·필기바 최소화, 필기모드 임시 핀치 확대→오므리면 원래 크기 복귀, 필기 민감도 최대(첫 접촉 즉시 점 표시·팜 무시·좌표 캐시)) */
-const CACHE = 'trinityscore-v16';
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v17: v16 기능 유지 + 전체 화면 상단 흐림 구역 회피 여백(윗쪽 한정 28px — 오선 맨 윗줄이 iPadOS 26.1+ 상태바 blur 존의 절반까지만 들어오게, 아래·좌우는 원래대로 꽉 채움)) */
+const CACHE = 'trinityscore-v17';
 const ASSETS = [
-  './', 'index.html', 'styles.css?v=16', 'app.js?v=16', 'manifest.json',
+  './', 'index.html', 'styles.css?v=17', 'app.js?v=17', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'demo/page1.png', 'demo/page2.png', 'demo/page3.png'

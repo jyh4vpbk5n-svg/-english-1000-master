@@ -1,8 +1,10 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) v16 — 파이스코어 스타일 악보 뷰어
+   트리니티스코어 (TrinityScore) v17 — 파이스코어 스타일 악보 뷰어
    미색 + 포레스트 그린 테마 · 서랍 보관함 · 책 표지 격자 · 열린 악보 탭 · 필기모드
    v16: 전체 화면 상단 바 완전 투명(배경·블러 0) · 전체 화면 바로 필기(미니 펜·필기바 자동 접기) ·
         필기모드 임시 핀치 확대/오므리면 복귀 · 필기 민감도 최대(즉시 점·팜 무시·좌표 캐시)
+   v17: 전체 화면 상단 흐림 구역 회피 — iPadOS 26.1+ 상태바 아래 진행형 불투명/blur 존(맨 위 ~48px CSS: 상태바 0~24px + 페이드 ~24~48px)의
+        반 정도(28px = 안전영역 24px + 4px)만큼 맨 위를 비워 오선 맨 윗줄이 그 안으로 깊이 들어가지 않게 한다(윗쪽 한정, 아래는 원래대로 꽉 채움)
    ========================================================================== */
 'use strict';
 
@@ -1299,6 +1301,19 @@ function paperColorNow() {
   const ent = currentEntry(); const ink = ent && inkBoxOf(ent.score, ent.p);
   return (ink && ink.bg) ? ink.bg : '#ffffff';
 }
+/* v17: 전체 화면 상단 회피 여백 — iPadOS 26.1+ 홈 화면 PWA 의 상태바 바로 아래에 시스템이 그리는
+   '진행형 흐림 구역'을 염두에 둔 값. Daniel 님 iPad 스크린샷(2048×1535 = CSS 1024×768 @2x) 실측:
+   상태바 글자 0~24px CSS + 아래로 갈수록 옅어지는 페이드 ~24~48px CSS(불투명존 0~약 30px) → 페이지에서 끌 수 없다.
+   그 불투명존의 반 정도까지만 오선이 들어오도록 맨 위에 28px 을 비운다
+   — iPad 안전영역 24px + 4px = 28px, 안전영역이 없는 환경에서도 28px. 안전영역이 더 깊은 기기(iPhone)에서는 그보다 아래.
+   윗쪽 한정: 아래(0)·좌우(0) 여백은 v16 그대로라 화면 아래까지 악보가 꽉 찬다. */
+const FS_TOP_CLEAR = 28;
+function fsTopClear() {
+  if (!S.uiHidden) return 0;
+  let st = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'));
+  if (!isFinite(st) || st < 0) st = 0;
+  return Math.max(FS_TOP_CLEAR, Math.round(st) + 4);
+}
 function applyStagePaper() {
   const stage = $id('stage');
   if (!stage) return;
@@ -1325,9 +1340,9 @@ function scoreSpreadLone() { return spreadActive(); }
 function buildNormalWrap(idx, m, extraCls) {
   const stage = $id('stage');
   const sw = stage.clientWidth, sh = stage.clientHeight;
-  // 전체 화면(집중 모드): 여백 0 — 악보가 맨 위~맨 아래, 좌~우 끝까지 화면을 가득 채운다
+  // 전체 화면(집중 모드): 좌우·아래는 여백 0(화면 끝까지 꽉), 맨 위만 v17 상단 흐림 구역 회피 여백(≈28px)을 둔다
   const full = S.uiHidden;
-  const padT = full ? 0 : m.top + 1, padB = full ? 0 : m.bot + 1, padX = full ? 0 : 2;
+  const padT = full ? fsTopClear() : m.top + 1, padB = full ? 0 : m.bot + 1, padX = full ? 0 : 2;
   const idxs = spreadActive() ? [idx, idx + 1].filter((i) => i < S.entries.length) : [idx];
   const double = idxs.length > 1;
   // v11: 2페이지 펼침면 모드에서 홀수 쪽수라 마지막 한 장만 남을 때도(단독 쪽)
@@ -1504,14 +1519,15 @@ function buildHalfWrap(idx, m, extraCls) {
   const sh = stage.clientHeight; const sw = stage.clientWidth;
   const full = S.uiHidden;
   const wrap = document.createElement('div'); wrap.className = 'half-wrap' + (extraCls ? ' ' + extraCls : '');
-  wrap.style.paddingTop = (full ? 0 : m.top) + 'px'; wrap.style.paddingBottom = (full ? 0 : m.bot) + 'px';
+  const topClear = full ? fsTopClear() : 0;
+  wrap.style.paddingTop = (full ? topClear : m.top) + 'px'; wrap.style.paddingBottom = (full ? 0 : m.bot) + 'px';
   const topBox = document.createElement('div'); topBox.className = 'half top';
   const botBox = document.createElement('div'); botBox.className = 'half bottom';
   wrap.append(topBox, botBox);
   const entBot = S.entries[idx]; const entTop = S.entries[idx + 1];
   const layers = [];
   if (!entBot) return { wrap, layers };
-  const avail = sh - (full ? 0 : m.top + m.bot);
+  const avail = sh - (full ? topClear : m.top + m.bot);
   const maxH = Math.max(120, avail - 2);
   const maxW = sw - (full ? 0 : 4);
 
@@ -1543,7 +1559,7 @@ async function renderScroll(seq, m) {
   const sw = stage.clientWidth;
   const full = S.uiHidden;
   const wrap = document.createElement('div'); wrap.className = 'scroll-wrap';
-  wrap.style.padding = full ? '0' : `${m.top + 2}px 2px ${m.bot + 2}px`;
+  wrap.style.padding = full ? `${fsTopClear()}px 0 0` : `${m.top + 2}px 2px ${m.bot + 2}px`;
   stage.appendChild(wrap);
   const n = S.entries.length;
   let curLayer = null;
@@ -1575,7 +1591,8 @@ async function renderScroll(seq, m) {
   }
   await new Promise((r) => requestAnimationFrame(r));
   if (seq === renderSeq && curLayer) {
-    const top = curLayer.holder.offsetTop - m.top - 8;
+    // v17: 전체 화면에서는 스크롤도 맨 위 28px 회피 여백 아래에서 시작한다(첫 쪽이 불투명 띠 안으로 올라가지 않게)
+    const top = curLayer.holder.offsetTop - (full ? fsTopClear() : m.top) - 8;
     stage.scrollTop = Math.max(0, top);
     if (stage.scrollWidth > stage.clientWidth + 1) stage.scrollLeft = Math.round((stage.scrollWidth - stage.clientWidth) / 2);
   }
@@ -4628,7 +4645,7 @@ function buildInkModeDefaults() {
   updateSwatches(); syncInkTools();
 }
 Object.assign(window.TS, { evalWink, winkNewState, winkThreshFromSens, WINK, winkEnable, winkDisable, winkFire, targetBoxFor, pairTargetBoxes, boxForTarget, cropBoxFor, sizeLabel, pairCropAligned, stepDir, renderStage, measureInkBox, detectInkCore, inkBoxOf,
-  TZ, tzActive, resetTempZoom, setInkBarMini, setInkMode, normalizeFromRect: normalizedFromRect, strokeWidthPx, INK_MIN_PX, handleInkTap, annCache });
+  TZ, tzActive, resetTempZoom, setInkBarMini, setInkMode, normalizeFromRect: normalizedFromRect, strokeWidthPx, INK_MIN_PX, handleInkTap, annCache, fsTopClear, FS_TOP_CLEAR });
 
 init().catch((e) => {
   console.error(e);

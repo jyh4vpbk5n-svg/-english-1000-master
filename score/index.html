@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-startup-image" href="icon-512.png">
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body class="theme-cream">
 
@@ -142,7 +142,7 @@
 
   <div id="inkTray" class="ink-tray hidden"></div>
 
-  <!-- v16: 전체 화면에서 바로 필기 시작 / 최소화한 필기바 다시 열기 -->
+  <!-- v16: 전체 화면에서 바로 필기 시작 / 최소화한 필기바 다시 열기 / v17: 전체 화면 상단 흐림 구역 회피 여백 -->
   <button id="fsInkBtn" title="필기 시작 — 전체 화면 그대로 펜으로 쓰기"><svg class="ic"><use href="#i-pen"/></svg></button>
   <button id="fsInkMini" title="필기 도구 열기"><svg class="ic"><use href="#i-pen"/></svg></button>
 </main>
@@ -443,7 +443,7 @@
         <button class="set-row" id="rowAbout">
           <svg class="ic set-row-ic"><use href="#i-question"/></svg>
           <span class="set-row-t">앱 정보</span>
-          <span class="set-row-v">v16</span>
+          <span class="set-row-v">v17</span>
           <svg class="ic chev"><use href="#i-chev-r"/></svg>
         </button>
       </div>
@@ -829,6 +829,6 @@
 <input type="file" id="jsonInput" accept="application/json,.json" hidden>
 <input type="file" id="coverInput" accept="image/*" hidden>
 <script src="vendor/pdf.min.js"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
