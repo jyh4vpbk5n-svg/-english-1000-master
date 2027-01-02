@@ -197,7 +197,7 @@ async function renderPageCanvas(score, p, canvas, pxW) {
 const FULL_BOX = { x0: 0, y0: 0, x1: 1, y1: 1 };
 const INK_LOWRES_W = 640;         // v12: 640px 한 번 렌더로 잉크 경계 + 음표 영역을 함께 검출
 const CORE_LOWRES_W = 640;
-const INK_BOX_V = 4;              // v12: 연결요소 기반 경계(작은 글씨·라벨·푸터 포함) + 안전 패드
+const INK_BOX_V = 5;              // v15: 테두리선·스캔 프레임·가장자리 그림자를 걸러내는 연결요소 경계(v4 유지 + 가장자리 띠 판별) — 값을 올려 기존 악보도 자동 재측정
 const SPREAD_GAP = 1;             // 2페이지 사이 1px 틈 + 1px 책등 구분선(CSS) = 총 2px
 const inkMeasuring = new Map();   // scoreId:p -> Promise<box|null>
 
@@ -213,40 +213,58 @@ function inkBoxOf(score, p) {
      전체 잉크 상자(ink)와 '오선 띠(가로로 긴 줄)에 걸친 덩어리'의 상자(core)를 구한다.
      core 에는 악기 라벨처럼 오선 바로 옆의 작은 글씨도 들어가고, 멀리 떨어진 제목·푸터·페이지 번호는 빠진다. */
 function detectInkCore(data, w, h) {
-  const patch = Math.max(3, Math.round(Math.min(w, h) * 0.035));
-  const rs = [], gs = [], bs = [];
-  const corners = [[0, 0], [w - patch, 0], [0, h - patch], [w - patch, h - patch]];
-  for (const [cx, cy] of corners) for (let y = cy; y < cy + patch; y++) for (let x = cx; x < cx + patch; x++) {
-    const i = (y * w + x) * 4; rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
-  }
-  const med = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
-  const br = med(rs), bg = med(gs), bb = med(bs);
-  const bgLum = 0.299 * br + 0.587 * bg + 0.114 * bb;
+  // v15: 종이(배경)색 — 모서리 4패치(그림자에 오염될 수 있다) 대신, 페이지 전체를 3px 간격으로 표본해
+  //      밝기 상위 15% 경계값(≈ 종이)을 찾고 그 밝기 무렵 픽셀들의 채널별 중앙값을 종이색으로 쓴다.
+  //      가장자리에 깔린 회색 그림자·스캔 테두리·어두운 배경(15% 미만)이 배경 추정을 어둡게 바꿔
+  //      종이 흰 픽셀까지 '잉크'로 세거나 진한 글씨를 놓치는 일을 막는다.
+  const lumAt = (i) => 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  const samp = [];
+  for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) samp.push({ i: (y * w + x) * 4, l: lumAt((y * w + x) * 4) });
+  const sl = samp.map((o) => o.l).sort((a, b) => a - b);
+  const bgLum = sl[Math.min(sl.length - 1, Math.floor(sl.length * 0.85))];
+  const near = samp.filter((o) => Math.abs(o.l - bgLum) <= 10);
+  const chMed = (ch) => { const v = near.map((o) => data[o.i + ch]).sort((a, b) => a - b); return v[v.length >> 1]; };
+  let br = chMed(0), bg = chMed(1), bb = chMed(2);
+  if (!near.length) { br = bg = bb = bgLum; }
   const lumThr = Math.max(46, bgLum * 0.22);
   const n = w * h;
+  const lumA = new Float32Array(n);
+  for (let i = 0, q = 0; i < n; i++, q += 4) lumA[i] = 0.299 * data[q] + 0.587 * data[q + 1] + 0.114 * data[q + 2];
+  const hardLum = bgLum * 0.52;             // 이보다 진하면 무조건 잉크(음표·글자·굵은 획)
+  const softLum = bgLum - lumThr * 0.55;    // 이보다 약간 어두운 픽셀은 주변과의 '대비'가 있을 때만 잉크(흐려진 가는 오선·글자 가장자리)
   const mask = new Uint8Array(n);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      const r = data[i], g = data[i + 1], b = data[i + 2];
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      const diff = Math.max(Math.abs(r - br), Math.abs(g - bg), Math.abs(b - bb));
-      if ((bgLum - lum) > lumThr || diff > 90) mask[y * w + x] = 1;
+      const i = y * w + x, q = i * 4;
+      const L = lumA[i];
+      if (L < hardLum) { mask[i] = 1; continue; }
+      if (L < softLum) {
+        // v15: 부드럽게 번지는 스캔 그림자·사진 그라데이션은 3x3 이웃과 밝기 차이가 거의 없어 잉크로 세지 않는다.
+        //      반면 회색으로 흐려진 가는 오선·작은 글씨는 바로 옆 종이(밝음)와 대비가 커서 살아남는다.
+        let mx = L;
+        const ya = y > 0 ? y - 1 : 0, yb = y < h - 1 ? y + 1 : h - 1, xa = x > 0 ? x - 1 : 0, xb = x < w - 1 ? x + 1 : w - 1;
+        for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) { const v = lumA[yy * w + xx]; if (v > mx) mx = v; }
+        if (mx - L >= 38) { mask[i] = 1; continue; }
+      }
+      const diff = Math.max(Math.abs(data[q] - br), Math.abs(data[q + 1] - bg), Math.abs(data[q + 2] - bb));
+      if (diff > 90 && L < bgLum - 10) mask[i] = 1;   // 색이 다른 잉크(빨간 펜·형광펜 등)
     }
   }
   // 8-이웃 연결 요소 — 스택 기반 flood fill (600k px 도 한 번에 수십 ms)
   const label = new Int32Array(n);   // 0 = 미방문
   const comps = [null];              // index 0 은 자리 채움
   const stack = new Int32Array(n);
+  const band = Math.max(3, Math.round(Math.min(w, h) * 0.03));   // 바깥 3% 테두리 띠(스캔 테두리선·그림자 몫)
   let cid = 0;
   for (let i = 0; i < n; i++) {
     if (!mask[i] || label[i]) continue;
     cid++;
     let sp = 0; stack[sp++] = i; label[i] = cid;
-    let x0 = w, x1 = -1, y0 = h, y1 = -1, area = 0;
+    let x0 = w, x1 = -1, y0 = h, y1 = -1, area = 0, inA = 0;
     while (sp > 0) {
       const p = stack[--sp], py = (p / w) | 0, px = p - py * w;
       area++;
+      if (px >= band && px < w - band && py >= band && py < h - band) inA++;
       if (px < x0) x0 = px; if (px > x1) x1 = px;
       if (py < y0) y0 = py; if (py > y1) y1 = py;
       for (let dy = -1; dy <= 1; dy++) {
@@ -259,12 +277,31 @@ function detectInkCore(data, w, h) {
         }
       }
     }
-    comps.push({ x0, x1, y0, y1, area });
+    comps.push({ x0, x1, y0, y1, area, inA });
   }
   const MIN_AREA = 4;   // 1~3px 점은 잡점으로 버린다(작은 글씨 글리프는 8px 이상)
+  // v15: 테두리선·스캔 프레임·가장자리 그림자 띠를 버린다.
+  //   (A) 이미지 가장자리에 닿아 있고 88% 이상이 바깥 3% 띠 안에 있는 덩어리 → 테두리선·가장자리 그늘·그림자 띠
+  //   (B) 가장자리에 붙어 페이지 절반 이상을 따라가는 얇은 선(두께 ≤ 띠의 0.75배)이면서 띠 밖으로 절반 넘게 못 나간 것 → 이중 테두리·그림자 경계
+  //   (C) 가장자리에 닿지 않아도 페이지 전체(80% 이상)를 둘러싸는 얇은 사각 프레임 → 살짝 안쪽 스캔 테두리
+  //   진짜 음표·오선·작은 글씨는 안쪽으로 넓게 걸쳐 있어(가장자리에 닿는 음표 덩어리도 띠 밖 비율이 커서) 살아남는다.
+  let dropped = 0;
+  for (let k = 1; k < comps.length; k++) {
+    const c = comps[k]; if (c.area < MIN_AREA) continue;
+    const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
+    const touch = c.x0 <= 0 || c.y0 <= 0 || c.x1 >= w - 1 || c.y1 >= h - 1;
+    const thinLong = c.area / Math.max(cw, ch);
+    const inFrac = c.inA / c.area;
+    const spanX = cw / w, spanY = ch / h;
+    const thinLimit = Math.max(3, band * 0.75);
+    if ((touch && inFrac < 0.12)
+      || (touch && inFrac < 0.45 && thinLong <= thinLimit && (spanX >= 0.55 || spanY >= 0.55))
+      || (spanX >= 0.8 && spanY >= 0.8 && c.area / (cw * ch) <= 0.04 && thinLong <= thinLimit)) { c.drop = true; dropped++; }
+  }
+  if (dropped) for (let i = 0; i < n; i++) if (label[i] && comps[label[i]].drop) mask[i] = 0;
   let ix0 = w, ix1 = -1, iy0 = h, iy1 = -1, any = false;
   for (let k = 1; k < comps.length; k++) {
-    const c = comps[k]; if (c.area < MIN_AREA) continue; any = true;
+    const c = comps[k]; if (c.area < MIN_AREA || c.drop) continue; any = true;
     if (c.x0 < ix0) ix0 = c.x0; if (c.x1 > ix1) ix1 = c.x1;
     if (c.y0 < iy0) iy0 = c.y0; if (c.y1 > iy1) iy1 = c.y1;
   }
@@ -299,7 +336,7 @@ function detectInkCore(data, w, h) {
     const yA = Math.max(0, bands[0][0] - gapM), yB = Math.min(h - 1, bands[bands.length - 1][1] + gapM);
     let cx0 = w, cx1 = -1, cy0 = h, cy1 = -1;
     for (let k = 1; k < comps.length; k++) {
-      const c = comps[k]; if (c.area < MIN_AREA) continue;
+      const c = comps[k]; if (c.area < MIN_AREA || c.drop) continue;
       if (c.y1 < yA || c.y0 > yB) continue;
       if (c.x0 < cx0) cx0 = c.x0; if (c.x1 > cx1) cx1 = c.x1;
       if (c.y0 < cy0) cy0 = c.y0; if (c.y1 > cy1) cy1 = c.y1;
@@ -412,10 +449,19 @@ function targetBoxFor(score, p) {
     x1: Math.max(tx0, Math.min(tx1, core.x1 + pad)), y1: Math.max(ty0, Math.min(ty1, core.y1 + pad)),
   };
 }
-/* v14: 2쪽 펼침면의 두 쪽을 '거울 대칭'으로 묶는다 —
+/* v15: 2쪽 펼침면의 두 쪽을 '거울 대칭'으로 묶는다 —
    왼쪽 쪽의 바깥 = 왼쪽 가장자리, 오른쪽 쪽의 바깥 = 오른쪽 가장자리, 책등 쪽은 두 쪽의 안쪽 여백끼리 짝.
    짝마다 더 작은(안전한) 여백을 함께 써서 어느 쪽 내용도 잘리지 않으면서
-   두 쪽의 상자 폭·높이가 정확히 같아진다 → 배율 동일 · 위아래 오선 정렬 일치 · 책등 중심이 화면 중앙에 고정.
+   두 쪽의 상자 폭·높이가 정확히 같아진다 → 배율 동일 · 위아래 오선 정렬 일치 · 책등 중심이 화면 중앙에 고정 ·
+   슬라이더를 움직이면 양쪽 페이지의 여백이 같은 비율로 함께 줄고 함께 커진다.
+   v14 와 달라진 점(2027-01-02 녹화 버그):
+   · 사진 여러 장으로 가져온 악보(IMG_6753 외 3장)는 쪽마다 픽셀 크기·종횡비가 조금씩 다르다(스캔 앱이 장마다 자동 크롭).
+     v14 는 크기 2%·종횡비 3% 넘게 다르면 짝을 포기해서, 왼쪽 쪽(여백 큼)만 크게 잘리고 오른쪽 쪽(빡빡한 스캔)은 거의 안 움직였다.
+     상자는 페이지 대비 정규화 좌표라서 픽셀 크기가 달라도 그대로 짝지을 수 있다 → 크기·종횡비 차이는 짝짓기를 막지 않는다
+     (모양이 아주 다른 쪽, 종횡비 12% 이상 차이만 짝짓지 않음).
+   · 한 축이 '페이지 전체'(여백 합 1.5% 미만 = 상자 폭/높이 0.985 초과)로 나온 쪽은 잉크 검출이 실패한 것으로 보고
+     그 축은 짝 상대의 여백을 쓴다 → 한 장의 잘못된 검출이 짝 전체의 자르기를 멈추지 않게 한다.
+     (한쪽 가장자리에만 음표가 닿은 진짜 빡빡한 스캔은 자기 여백을 그대로 써서 음표를 자르지 않는다)
    반환: entries 순서대로 [왼쪽 상자, 오른쪽 상자] (묶을 수 없으면 null → 각자 계산) */
 function pairTargetBoxes(ents) {
   if (!ents || ents.length !== 2) return null;
@@ -425,12 +471,22 @@ function pairTargetBoxes(ents) {
   if (!TA || !TB) return null;
   const da = getDims(a.score, a.p), dbm = getDims(b.score, b.p);
   if (!da || !dbm) return null;
-  if (Math.abs((da.w / da.h) - (dbm.w / dbm.h)) > 0.03) return null;       // 표지처럼 모양이 다른 쪽은 묶지 않는다
-  if (Math.abs(da.w - dbm.w) / da.w > 0.02 || Math.abs(da.h - dbm.h) / dbm.h > 0.02) return null;
-  const top = Math.min(TA.y0, TB.y0), bot = Math.min(1 - TA.y1, 1 - TB.y1);
-  const o = Math.min(TA.x0, 1 - TB.x1);      // 바깥 여백 (좌우 공통)
-  const g = Math.min(1 - TA.x1, TB.x0);      // 책등 여백 (좌우 공통)
+  const arA = da.w / da.h, arB = dbm.w / dbm.h;
+  if (Math.abs(arA - arB) / Math.max(arA, arB) > 0.12) return null;   // 모양이 아주 다른 쪽(가로 페이지 등)만 짝짓지 않는다
+  const AX = (T) => ({ w: T.x1 - T.x0, h: T.y1 - T.y0 });
+  const pa = AX(TA), pb = AX(TB);
+  const DEG = 0.985;
+  const degAw = pa.w > DEG, degBh = pb.h > DEG, degBw = pb.w > DEG, degAh = pa.h > DEG;
+  let o, g, top, bot;                          // o=바깥 여백(좌우 공통), g=책등 여백(좌우 공통), top/bot=위·아래 여백
+  if (degBw && !degAw) { o = TA.x0; g = 1 - TA.x1; }            // 오른쪽 쪽 가로 검출 실패 → 왼쪽 쪽 가로 여백을 거울처럼
+  else if (degAw && !degBw) { o = 1 - TB.x1; g = TB.x0; }      // 왼쪽 쪽 가로 검출 실패 → 오른쪽 쪽 가로 여백을 거울처럼
+  else { o = Math.min(TA.x0, 1 - TB.x1); g = Math.min(1 - TA.x1, TB.x0); }
+  if (degBh && !degAh) { top = TA.y0; bot = 1 - TA.y1; }      // 오른쪽 쪽 세로 검출 실패 → 왼쪽 쪽 세로 여백
+  else if (degAh && !degBh) { top = TB.y0; bot = 1 - TB.y1; } // 왼쪽 쪽 세로 검출 실패 → 오른쪽 쪽 세로 여백
+  else { top = Math.min(TA.y0, TB.y0); bot = Math.min(1 - TA.y1, 1 - TB.y1); }
+  o = Math.max(0, o); g = Math.max(0, g); top = Math.max(0, top); bot = Math.max(0, bot);
   if (!(o >= 0 && g >= 0 && o + g < 0.9 && top + bot < 0.9)) return null;
+  if ((1 - o - g) > 0.995 && (1 - top - bot) > 0.995) return null;   // 양쪽 다 페이지 전체 → 짝지을 것이 없음(각자 계산)
   return [
     { x0: o, y0: top, x1: 1 - g, y1: 1 - bot },
     { x0: g, y0: top, x1: 1 - o, y1: 1 - bot },
@@ -4371,7 +4427,7 @@ function buildInkModeDefaults() {
   $id('inkSwatchDot').style.background = S.color;
   updateSwatches(); syncInkTools();
 }
-Object.assign(window.TS, { evalWink, winkNewState, winkThreshFromSens, WINK, winkEnable, winkDisable, winkFire, targetBoxFor, pairTargetBoxes, boxForTarget, cropBoxFor, sizeLabel, pairCropAligned, stepDir, renderStage });
+Object.assign(window.TS, { evalWink, winkNewState, winkThreshFromSens, WINK, winkEnable, winkDisable, winkFire, targetBoxFor, pairTargetBoxes, boxForTarget, cropBoxFor, sizeLabel, pairCropAligned, stepDir, renderStage, measureInkBox, detectInkCore, inkBoxOf });
 
 init().catch((e) => {
   console.error(e);
