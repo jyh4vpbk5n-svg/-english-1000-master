@@ -1,10 +1,13 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) v17 — 파이스코어 스타일 악보 뷰어
+   트리니티스코어 (TrinityScore) v18 — 파이스코어 스타일 악보 뷰어
    미색 + 포레스트 그린 테마 · 서랍 보관함 · 책 표지 격자 · 열린 악보 탭 · 필기모드
    v16: 전체 화면 상단 바 완전 투명(배경·블러 0) · 전체 화면 바로 필기(미니 펜·필기바 자동 접기) ·
         필기모드 임시 핀치 확대/오므리면 복귀 · 필기 민감도 최대(즉시 점·팜 무시·좌표 캐시)
    v17: 전체 화면 상단 흐림 구역 회피 — iPadOS 26.1+ 상태바 아래 진행형 불투명/blur 존(맨 위 ~48px CSS: 상태바 0~24px + 페이드 ~24~48px)의
         반 정도(28px = 안전영역 24px + 4px)만큼 맨 위를 비워 오선 맨 윗줄이 그 안으로 깊이 들어가지 않게 한다(윗쪽 한정, 아래는 원래대로 꽉 채움)
+   v18: 공유 받기 — 안드로이드 크롬 PWA 공유 시트 「공유 → 트리니티스코어」로 받은 PDF·이미지를
+        서비스워커가 인박스(trinity_share_inbox_v1)에 넣고 ./?shared=1 로 보내면 자동으로 악보에 추가해 열어 준다.
+        file_handlers(launchQueue) · 데스크톱/iPad 드래그 앤 드롭도 같은 가져오기 파이프라인으로 연결
    ========================================================================== */
 'use strict';
 
@@ -944,6 +947,140 @@ async function doSaveScore() {
   await loadScores(); renderLibrary();
   toast(added.length > 1 ? `${added.length}권의 악보를 저장했어요 ✨` : '악보를 저장했어요 ✨');
   await openScore(added[added.length - 1], 0);
+}
+
+/* ==========================================================================
+   v18: 공유 받기 — Web Share Target 인박스(trinity_share_inbox_v1) · file_handlers(launchQueue) · 드래그 앤 드롭
+   ========================================================================== */
+const SHARE_INBOX_DB = 'trinity_share_inbox_v1';
+const SHARE_INBOX_STORE = 'pending';
+function shareInboxOpen() {
+  return new Promise((res, rej) => {
+    let rq;
+    try { rq = indexedDB.open(SHARE_INBOX_DB, 1); } catch (e) { rej(e); return; }
+    rq.onupgradeneeded = () => {
+      const d = rq.result;
+      if (!d.objectStoreNames.contains(SHARE_INBOX_STORE)) d.createObjectStore(SHARE_INBOX_STORE, { keyPath: 'id', autoIncrement: true });
+    };
+    rq.onsuccess = () => res(rq.result);
+    rq.onerror = () => rej(rq.error);
+  });
+}
+async function shareInboxTakeAll() {
+  let inbox;
+  try { inbox = await shareInboxOpen(); } catch (e) { return []; }
+  try {
+    const items = await new Promise((res, rej) => {
+      const tx = inbox.transaction(SHARE_INBOX_STORE, 'readonly');
+      const rq = tx.objectStore(SHARE_INBOX_STORE).getAll();
+      rq.onsuccess = () => res(rq.result || []); rq.onerror = () => rej(rq.error);
+    });
+    return items.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0) || (a.id || 0) - (b.id || 0));
+  } catch (e) { console.warn('share inbox read failed', e); return []; }
+  finally { try { inbox.close(); } catch (e) {} }
+}
+async function shareInboxDelete(ids) {
+  if (!ids || !ids.length) return;
+  let inbox;
+  try { inbox = await shareInboxOpen(); } catch (e) { return; }
+  try {
+    await new Promise((res, rej) => {
+      const tx = inbox.transaction(SHARE_INBOX_STORE, 'readwrite');
+      const st = tx.objectStore(SHARE_INBOX_STORE);
+      ids.forEach((id) => { try { st.delete(id); } catch (e) {} });
+      tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  } catch (e) { console.warn('share inbox clear failed', e); }
+  finally { try { inbox.close(); } catch (e) {} }
+}
+/* 공유·파일 핸들러로 받은 파일을 기존 importPdf / importImages 파이프라인 그대로 악보에 추가한다.
+   (제목·분류는 기본값 — 서랍의 + 가져오기 처럼 저장 모달로 막지 않고 바로 추가하고 방금 받은 악보를 연다) */
+async function autoImportSharedFiles(fileList) {
+  const files = Array.from(fileList || []).filter((f) => f && (f.size == null || f.size > 0));
+  const pdfs = files.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''));
+  const imgs = files.filter((f) => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|bmp|gif|heic|heif)$/i.test(f.name || ''));
+  const added = []; let failed = 0;
+  const cat = defaultCategory();
+  for (const f of pdfs) {
+    try { added.push(await importPdf(f, { category: cat })); } catch (e) { failed++; console.error('shared pdf import failed', e); }
+  }
+  if (imgs.length) {
+    const first = stripExt(imgs[0].name || '공유한 악보');
+    const title = imgs.length > 1 ? `${first} 외 ${imgs.length - 1}장` : first;
+    try { added.push(await importImages(imgs, title, { category: cat })); } catch (e) { failed++; console.error('shared image import failed', e); }
+  }
+  const unknown = files.length - pdfs.length - imgs.length;
+  if (added.length) {
+    await loadScores(); renderLibrary();
+    toast(added.length > 1 ? `공유받은 악보 ${added.length}개를 추가했어요` : '공유받은 악보를 추가했어요', 2800);
+    await openScore(added[added.length - 1], 0);
+  } else if (failed || unknown) {
+    toast('공유받은 파일을 악보로 읽지 못했어요', 3200);
+  }
+  return { added, failed, unknown };
+}
+/* ?shared=1 로 들어오면 인박스의 공유 파일을 모두 꺼내 악보로 가져오고 주소에서 ?shared=1 을 지운다 */
+async function processSharedInbox() {
+  let shared = false;
+  try { shared = new URLSearchParams(location.search).get('shared') === '1'; } catch (e) {}
+  if (!shared) return null;
+  // 먼저 주소를 정리한다 — 새로고침해도 같은 공유를 다시 처리하지 않는다
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  const recs = await shareInboxTakeAll();
+  const files = []; const ids = [];
+  for (const rec of recs) {
+    if (!rec) continue;
+    if (rec.id != null) ids.push(rec.id);
+    const blob = rec.blob;
+    if (!blob || !blob.size) continue;
+    const name = rec.name || '공유한 악보';
+    try {
+      files.push(new File([blob], name, { type: rec.type || blob.type || '', lastModified: rec.lastModified || rec.addedAt || Date.now() }));
+    } catch (e) { files.push(Object.assign(blob, { name })); }
+  }
+  if (!files.length) { await shareInboxDelete(ids); return { added: [], failed: 0, unknown: 0, empty: true }; }
+  let res;
+  try { res = await autoImportSharedFiles(files); } finally { await shareInboxDelete(ids); }
+  return res;
+}
+/* 이미 앱이 열려 있을 때 파일 핸들러(file_handlers)로 실행되면 launchQueue 로 파일이 들어온다 */
+function wireLaunchQueue() {
+  if (!window.launchQueue || typeof window.launchQueue.setConsumer !== 'function') return;
+  try {
+    window.launchQueue.setConsumer(async (launchParams) => {
+      try {
+        const handles = Array.from((launchParams && launchParams.files) || []);
+        if (!handles.length) return;
+        const files = [];
+        for (const h of handles) {
+          try {
+            const f = (h && typeof h.getFile === 'function') ? await h.getFile() : h;
+            if (!f || !(f.size > 0)) continue;
+            files.push(new File([f], f.name || (h && h.name) || '공유한 악보', { type: f.type || '', lastModified: f.lastModified || Date.now() }));
+          } catch (e) { console.warn('launch file read failed', e); }
+        }
+        if (files.length) await autoImportSharedFiles(files);
+      } catch (e) { console.warn('launchQueue consumer failed', e); }
+    });
+  } catch (e) { console.warn('launchQueue setup failed', e); }
+}
+/* 데스크톱 · iPad Split View 에서 PDF·이미지를 창에 끌어다 놓아도 기존 + 가져오기 파이프라인으로 받는다 */
+function wireDropImport() {
+  const hasFiles = (e) => {
+    const dt = e.dataTransfer; if (!dt) return false;
+    try { return Array.from(dt.types || []).indexOf('Files') >= 0; } catch (err) { return false; }
+  };
+  let depth = 0;
+  window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; });
+  window.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); try { e.dataTransfer.dropEffect = 'copy'; } catch (err) {} });
+  window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); });
+  window.addEventListener('drop', async (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); depth = 0;
+    const fl = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    if (!fl.length) return;
+    await prepareImportFiles(fl);
+  });
 }
 
 /* ---- 데모 시드 ---- */
@@ -4636,6 +4773,9 @@ async function init() {
   syncEntriesFromTab();
   metrics(); renderTabs(); await renderStage(); updateChrome();
   renderLibrary(); renderSetlists();
+  /* v18: 공유 받기 — 서비스워커 인박스에 들어온 파일을 자동으로 가져오고 방금 받은 악보를 연다 */
+  wireDropImport(); wireLaunchQueue();
+  await processSharedInbox();
   /* 첫 화면: 악보가 있으면 바로 보여 주고, 서랍은 닫힌 상태 */
   registerSW();
 }
@@ -4645,7 +4785,8 @@ function buildInkModeDefaults() {
   updateSwatches(); syncInkTools();
 }
 Object.assign(window.TS, { evalWink, winkNewState, winkThreshFromSens, WINK, winkEnable, winkDisable, winkFire, targetBoxFor, pairTargetBoxes, boxForTarget, cropBoxFor, sizeLabel, pairCropAligned, stepDir, renderStage, measureInkBox, detectInkCore, inkBoxOf,
-  TZ, tzActive, resetTempZoom, setInkBarMini, setInkMode, normalizeFromRect: normalizedFromRect, strokeWidthPx, INK_MIN_PX, handleInkTap, annCache, fsTopClear, FS_TOP_CLEAR });
+  TZ, tzActive, resetTempZoom, setInkBarMini, setInkMode, normalizeFromRect: normalizedFromRect, strokeWidthPx, INK_MIN_PX, handleInkTap, annCache, fsTopClear, FS_TOP_CLEAR,
+  processSharedInbox, autoImportSharedFiles, shareInboxTakeAll, SHARE_INBOX_DB });
 
 init().catch((e) => {
   console.error(e);
