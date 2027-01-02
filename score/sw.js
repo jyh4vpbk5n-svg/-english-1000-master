@@ -1,7 +1,7 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v15: v14 기능 유지 + 스캔·사진 테두리/그림자를 걸러내는 잉크 경계 v5, 픽셀 크기·종횡비가 다른 사진 묶음도 2쪽 전체 조절이 양쪽 함께 움직이게 하는 거울 짝짓기, 전체/현재 활성 버튼 대비 개선) */
-const CACHE = 'trinityscore-v15';
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v16: v15 기능 유지 + 전체 화면 상단 바 완전 제거(배경·블러 0), 전체 화면에서 바로 필기·필기바 최소화, 필기모드 임시 핀치 확대→오므리면 원래 크기 복귀, 필기 민감도 최대(첫 접촉 즉시 점 표시·팜 무시·좌표 캐시)) */
+const CACHE = 'trinityscore-v16';
 const ASSETS = [
-  './', 'index.html', 'styles.css?v=15', 'app.js?v=15', 'manifest.json',
+  './', 'index.html', 'styles.css?v=16', 'app.js?v=16', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'demo/page1.png', 'demo/page2.png', 'demo/page3.png'
