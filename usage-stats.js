@@ -342,6 +342,9 @@
   }
   function getUserName() { return String(lsGet('sb_uname') || '').trim(); }
   function setUserName(n) { lsSet('sb_uname', String(n || '').trim().slice(0, 40)); }
+  /* 가입 게이트에서 실명 확인에 동의한 기록(이 기기에만 저장). 다음 /track 요청에 실어 보낸다. */
+  function setRealNameConsent() { lsSet('sb_real_consent', new Date().toISOString()); }
+  function hasRealNameConsent() { return !!lsGet('sb_real_consent'); }
   function workerReq(path, method, body, pin, opt) {
     var headers = { 'Content-Type': 'application/json' };
     if (pin) headers['X-Admin-Pin'] = pin;
@@ -355,9 +358,12 @@
   function trackUser(name) {
     var uid = getUid();
     var nm = String(name || getUserName() || '이름 없음').trim();
-    return workerReq('/track', 'POST', { uid: uid, name: nm }).then(function (r) { return r.data; });
+    var body = { uid: uid, name: nm };
+    if (hasRealNameConsent()) body.realNameConsent = true;
+    return workerReq('/track', 'POST', body).then(function (r) { return r.data; });
   }
   function adminUsers(pin) { return workerReq('/admin/users', 'GET', undefined, pin).then(function (r) { return r.data; }); }
+  function adminSignups(pin) { return workerReq('/admin/signups', 'GET', undefined, pin).then(function (r) { return r.data; }); }
   function adminMode(pin, mode) { return workerReq('/admin/mode', 'POST', { mode: mode }, pin).then(function (r) { return r.data; }); }
   function adminUser(pin, uid, patch) {
     var body = Object.assign({ uid: uid }, patch || {});
@@ -463,7 +469,8 @@
     kstDate: kstDate, kstStamp: kstStamp, weekdayKo: weekdayKo,
     num: num, shortDate: shortDate,
     workerApi: WORKER_API, getUid: getUid, getUserName: getUserName, setUserName: setUserName,
-    trackUser: trackUser, adminUsers: adminUsers, adminMode: adminMode, adminUser: adminUser,
+    setRealNameConsent: setRealNameConsent, hasRealNameConsent: hasRealNameConsent,
+    trackUser: trackUser, adminUsers: adminUsers, adminSignups: adminSignups, adminMode: adminMode, adminUser: adminUser,
     sendContact: sendContact, getContactInfo: getContactInfo, adminInbox: adminInbox, adminSaveInbox: adminSaveInbox,
     adminAuth: adminAuth, adminSetPin: adminSetPin, adminProgress: adminProgress,
     adminNotices: adminNotices, adminSaveNotice: adminSaveNotice, adminDeleteNotice: adminDeleteNotice,
