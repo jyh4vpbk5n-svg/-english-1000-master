@@ -518,9 +518,19 @@
       var z = Math.max(M.map.getZoom(), 7.25);
       try { M.map.flyTo([c.lat, c.lng], Math.min(z, 11), { duration: 0.55 }); } catch (e) { M.map.setView([c.lat, c.lng], Math.min(z, 11)); }
     }
-    if (scroll) {
-      var li = document.querySelector('.atl-stop.sel');
-      if (li) { try { li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+    if (scroll) scrollMapIntoView();
+  }
+
+  /* 번호 목록에서 고른 자리가 화면 밖이면 지도 카드를 보이도록 올려 준다 */
+  function scrollMapIntoView() {
+    var card = byId('atlMapCard');
+    if (!card || state.big.map) return;
+    var tb = document.querySelector('.topbar');
+    var th = tb ? tb.offsetHeight : 0;
+    var r = card.getBoundingClientRect();
+    if (r.top < th + 6 || r.bottom > window.innerHeight - 4) {
+      var y = (window.scrollY || window.pageYOffset || 0) + r.top - th - 8;
+      try { window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
     }
   }
 
@@ -872,7 +882,8 @@
     var btn = byId(kind === 'map' ? 'atlMapBig' : 'atlGraphBig');
     state.big[kind] = on;
     card.classList.toggle('big', on);
-    document.body.classList.add('atl-big-open');
+    if (on) document.body.classList.add('atl-big-open');
+    else if (!state.big.map && !state.big.graph) document.body.classList.remove('atl-big-open');
     btn.innerHTML = on ? '✕ 원래 크기로' : '⛶ 크게 보기';
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     if (kind === 'map') {
