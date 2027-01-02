@@ -1,0 +1,247 @@
+/* ============================================================
+   Daily Bread Atlas — 성경 아틀라스 (인물 지도 · 관계도)
+   따뜻한 양피지 · 올리브그린 · 크림슨 포인트
+   ============================================================ */
+
+/* 헤더 아틀라스 버튼 */
+#btnAtlas{background:var(--olive);border-color:var(--olive);color:#fff;font-weight:700;white-space:nowrap}
+#btnAtlas.on{background:#a12c2e;border-color:#a12c2e}
+@media (max-width:390px){
+  #btnAtlas span{display:inline}
+  #btnAtlas{padding:7px 10px}
+}
+@media (max-width:374px){
+  .brand-sub{display:none}
+  #btnAtlas{padding:7px 9px;font-size:12px}
+}
+
+/* 아틀라스가 열리면 읽기 화면을 숨긴다 */
+body.atlas-open .wrap > *:not(#atlasView){display:none!important}
+body.atlas-open .stepfoot{display:none!important}
+body.atlas-open{overflow-x:hidden}
+body.atlas-open .wrap{padding-bottom:44px}
+body.atl-big-open{overflow:hidden}
+body.atl-big-open .wrap{z-index:320}
+
+.atlas{position:relative;z-index:1}
+
+.atl-head{padding-top:2px}
+.atl-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.atl-title{font-family:var(--serif);font-size:25px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:7px;letter-spacing:-.3px;line-height:1.2}
+.atl-title-ico{font-size:21px}
+.atl-sub{font-size:12px;color:var(--muted);margin-top:3px;letter-spacing:.1px}
+.atl-close{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+
+/* 검색 */
+.atl-searchwrap{position:relative;margin-top:12px}
+.atl-search{
+  width:100%;border:1px solid var(--line-2);background:var(--card);
+  border-radius:16px;padding:12px 40px 12px 38px;font-size:14px;color:var(--ink);
+  box-shadow:0 6px 18px -14px rgba(60,50,30,.5);outline:none;
+  -webkit-appearance:none;appearance:none;
+}
+.atl-search::placeholder{color:#9a917f;font-size:12.5px}
+.atl-search::-webkit-search-cancel-button,.atl-search::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.atl-search:focus{border-color:var(--olive);box-shadow:0 0 0 3px rgba(78,98,66,.14)}
+.atl-sico{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:15px;opacity:.7;pointer-events:none}
+.atl-sclear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:0;background:rgba(78,98,66,.1);color:var(--ink-2);font-size:12px}
+.atl-suggest{
+  position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:6px;
+  box-shadow:0 22px 44px -22px rgba(52,44,26,.6);max-height:340px;overflow-y:auto;
+}
+.atl-sr{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;text-align:left;padding:10px;border-radius:11px}
+.atl-sr:active,.atl-sr:hover{background:var(--card-2)}
+.atl-sr-name{font-weight:800;font-size:14px;color:var(--ink);flex:0 0 auto}
+.atl-sr-role{font-size:11.5px;color:var(--muted);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atl-sr-badges{display:inline-flex;gap:4px;flex:0 0 auto}
+.atl-sr-badges .b{font-style:normal;font-size:10px;font-weight:700;border-radius:999px;padding:3px 7px}
+.atl-sr-badges .b.map{background:rgba(78,98,66,.12);color:var(--olive)}
+.atl-sr-badges .b.graph{background:rgba(161,44,46,.1);color:#8f2b2d}
+.atl-sr-empty{padding:14px 12px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* 서브 탭 */
+.atl-tabs{display:flex;gap:4px;margin-top:11px;background:rgba(217,203,174,.4);padding:4px;border-radius:999px}
+.atl-tabs button{
+  flex:1;border:0;background:transparent;border-radius:999px;padding:10px 6px;
+  font-size:13.5px;font-weight:700;color:#6f6756;
+  display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.1;
+  transition:background .15s,color .15s;
+}
+.atl-tabs button.on{background:#a12c2e;color:#fff;box-shadow:0 4px 10px -5px rgba(161,44,46,.65)}
+
+.atl-pane{margin-top:12px}
+
+/* ---------- 인물 지도 탭 ---------- */
+.atl-people{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 9px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.atl-people::-webkit-scrollbar{display:none}
+.atl-chip{
+  flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;
+  padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.1;
+}
+.atl-chip.on{background:var(--olive);border-color:var(--olive);color:#fff;box-shadow:0 4px 10px -5px rgba(58,75,49,.7)}
+
+.atl-mapcard{
+  position:relative;background:var(--card);border:1px solid var(--line);
+  border-radius:20px;overflow:hidden;box-shadow:var(--shadow);
+}
+.atl-map-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px 9px}
+.atl-map-title{display:flex;align-items:baseline;gap:7px;min-width:0}
+.atl-map-title b{font-family:var(--serif);font-size:20px;color:var(--ink);white-space:nowrap}
+.atl-map-title span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atl-big{
+  border:1px solid var(--line-2);background:rgba(255,253,247,.95);border-radius:999px;
+  padding:6px 11px;font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap;
+  box-shadow:0 3px 8px -4px rgba(60,50,30,.35);line-height:1.2;
+}
+.atl-big[aria-pressed="true"]{background:#a12c2e;color:#fff;border-color:#a12c2e}
+.atl-map{
+  height:300px;position:relative;z-index:0;background:#d3e2ec;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  font-family:var(--sans);
+}
+.atl-map-intro{margin:0;padding:10px 13px 12px;font-size:12.5px;color:var(--ink-2);line-height:1.55}
+.atl-tilenote{padding:8px 13px 0;font-size:11px;color:var(--muted)}
+.atl-nomap{padding:34px 18px;text-align:center;color:var(--ink-2);display:flex;flex-direction:column;gap:6px;font-size:13px}
+.atl-nomap b{font-size:14.5px}
+
+.atl-mk-dot{
+  position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+  min-width:28px;height:28px;padding:0 6px;border-radius:999px;
+  background:#b23a36;color:#fff;font-size:12.5px;font-weight:800;letter-spacing:-.3px;
+  display:flex;align-items:center;justify-content:center;
+  border:2px solid #fffdf7;box-shadow:0 3px 8px -2px rgba(90,20,20,.5);line-height:1;
+  transition:transform .15s,background .15s,box-shadow .15s;white-space:nowrap;
+}
+.atl-mk-dot::after{content:'';position:absolute;inset:-9px;border-radius:999px}
+.atl-map.zlo .atl-mk-dot{min-width:24px;height:24px;font-size:11px;padding:0 5px;border-width:2px}
+.atl-mk.merged .atl-mk-dot{background:#a34338;box-shadow:0 0 0 2px #fffdf7,0 0 0 4.5px rgba(178,58,54,.32),0 3px 8px -2px rgba(90,20,20,.45)}
+.atl-mk-name{
+  position:absolute;left:18px;top:0;transform:translateY(-50%);
+  font-size:12.5px;font-weight:800;color:#2f2a24;white-space:nowrap;
+  text-shadow:0 0 3px #fffdf7,0 0 3px #fffdf7,0 0 6px #fffdf7;
+  pointer-events:none;font-family:var(--sans);letter-spacing:-.2px;
+}
+.atl-map.zlo .atl-mk-name{font-size:11.5px;left:16px}
+.atl-mk.left .atl-mk-name{left:auto;right:18px}
+.atl-map.zlo .atl-mk.left .atl-mk-name{right:16px}
+.atl-mk.top .atl-mk-name{left:0;top:-26px;transform:translate(-50%,-50%)}
+.atl-mk.bottom .atl-mk-name{left:0;top:26px;transform:translate(-50%,-50%)}
+.atl-mk.nolab .atl-mk-name{display:none}
+.atl-mk.sel .atl-mk-dot{background:#7e1f21;box-shadow:0 0 0 5px rgba(178,58,54,.26),0 4px 10px -2px rgba(90,20,20,.6);transform:translate(-50%,-50%) scale(1.08)}
+.atl-arrow-in{position:absolute;left:0;top:0;width:12px;height:12px;display:flex;align-items:center;justify-content:center;opacity:.92}
+.atl-sea{
+  display:block;transform:translate(-50%,-50%);white-space:nowrap;
+  color:#5f84a6;font-size:15px;font-weight:700;letter-spacing:6px;
+  font-family:var(--serif);text-shadow:0 0 4px rgba(255,255,255,.5);
+}
+
+.atl-maphint{font-size:11.5px;color:var(--muted);margin:9px 2px 8px;line-height:1.55}
+
+.atl-stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.atl-stop{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 8px;
+  background:var(--card);border:1px solid var(--line);border-radius:15px;padding:9px 10px;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.atl-stop.sel{border-color:#cf9a90;background:#fff9f2;box-shadow:0 0 0 2px rgba(178,58,54,.13)}
+.atl-stop-main{display:flex;align-items:flex-start;gap:9px;border:0;background:transparent;text-align:left;padding:0;min-width:0}
+.atl-num{
+  flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#b23a36;color:#fff;
+  font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:1px;
+}
+.atl-stop-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.atl-line1{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.atl-place{font-size:14px;font-weight:800;color:var(--ink)}
+.atl-ref{font-size:11.5px;font-weight:700;color:var(--gold-d);letter-spacing:.1px}
+.atl-event{font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.atl-go{
+  flex:0 0 auto;border:1px solid rgba(78,98,66,.25);background:rgba(78,98,66,.08);
+  color:var(--olive-d);font-size:11px;font-weight:700;border-radius:999px;
+  padding:7px 9px;white-space:nowrap;line-height:1.1;
+}
+.atl-go:active{background:rgba(78,98,66,.2)}
+
+/* ---------- 관계도 탭 ---------- */
+.atl-gcard{
+  background:var(--card);border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.atl-gtools{display:flex;align-items:center;gap:6px;padding:10px 11px;border-bottom:1px solid var(--line)}
+.atl-gtools button{
+  min-width:36px;height:34px;border-radius:11px;border:1px solid var(--line-2);
+  background:var(--card-2);font-size:13px;font-weight:700;color:var(--ink-2);padding:0 10px;line-height:1.1;
+}
+.atl-gtools button:active{background:#fff}
+.atl-gtools #atlZoomOut,.atl-gtools #atlZoomIn{font-size:19px;padding:0;width:38px;font-weight:600}
+.atl-gtools .atl-big{margin-left:auto;height:34px;border-radius:11px;box-shadow:none;background:var(--card-2)}
+.atl-gtools .atl-big[aria-pressed="true"]{background:#a12c2e}
+.atl-gwrap{
+  position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;
+  background:radial-gradient(circle at 50% 46%, #fffdf7 0%, #fbf6ea 62%, #f5eedd 100%);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#atlGraphSvg{display:block;width:100%;height:100%;cursor:grab;font-family:var(--sans)}
+#atlGraphSvg:active{cursor:grabbing}
+.atl-node{cursor:pointer;outline:none}
+.atl-node .atl-nd{transition:filter .15s}
+.atl-node:hover .atl-nd,.atl-node:focus-visible .atl-nd{filter:drop-shadow(0 0 4px rgba(60,50,30,.5))}
+.atl-node:focus-visible .atl-nd{stroke:#4e6242;stroke-width:3.4}
+.atl-nn,.atl-nr{paint-order:stroke;stroke:#fffdf7;stroke-width:4.4px;stroke-linejoin:round;pointer-events:none;letter-spacing:-.2px}
+.atl-node:active .atl-nd{opacity:.7}
+.atl-sect text{pointer-events:none}
+.atl-center text{letter-spacing:-.4px}
+
+.atl-legend{display:flex;flex-wrap:wrap;gap:5px 9px;margin:10px 2px 0}
+.atl-lg{font-size:11px;color:var(--ink-2);display:inline-flex;align-items:center;gap:4px}
+.atl-lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.atl-ghint{font-size:11.5px;color:var(--muted);margin:9px 2px 0;line-height:1.55}
+
+.atl-info{
+  margin-top:11px;background:var(--card);border:1px solid var(--line);
+  border-radius:18px;padding:13px 14px;box-shadow:var(--shadow);
+}
+.atl-info-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.atl-info-t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.atl-info-t h3{font-family:var(--serif);font-size:22px;color:var(--ink);line-height:1.2}
+.atl-info-role{
+  font-size:11.5px;font-weight:700;color:var(--olive);
+  background:rgba(78,98,66,.09);border:1px solid rgba(78,98,66,.2);
+  border-radius:999px;padding:3px 9px;
+}
+.atl-info-count{font-size:11px;color:var(--muted);white-space:nowrap;margin-top:6px}
+.atl-info-intro{font-size:13px;color:var(--ink-2);line-height:1.65;margin-top:8px}
+.atl-info-acts{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.atl-info-acts:empty{display:none}
+.atl-btn{
+  border:1px solid var(--line-2);background:var(--card-2);border-radius:12px;
+  padding:10px 12px;font-size:13px;font-weight:700;color:var(--ink-2);line-height:1.2;
+}
+.atl-btn.primary{background:var(--olive);border-color:var(--olive);color:#fff;box-shadow:0 5px 12px -6px rgba(58,75,49,.7)}
+.atl-btn:active{filter:brightness(.96)}
+
+/* ---------- 크게 보기 ---------- */
+.atl-mapcard.big{
+  position:fixed;inset:0;z-index:300;border-radius:0;border:0;
+  display:flex;flex-direction:column;background:var(--paper);
+}
+.atl-mapcard.big .atl-map-head{padding:calc(env(safe-area-inset-top) + 10px) 14px 9px}
+.atl-mapcard.big .atl-map{flex:1 1 auto;height:auto;min-height:0;border-bottom:0}
+.atl-mapcard.big .atl-map-intro,.atl-mapcard.big .atl-tilenote{display:none}
+.atl-gcard.big{
+  position:fixed;inset:0;z-index:300;border-radius:0;border:0;
+  display:flex;flex-direction:column;background:var(--card);
+}
+.atl-gcard.big .atl-gtools{padding-top:calc(env(safe-area-inset-top) + 8px)}
+.atl-gcard.big .atl-gwrap{flex:1 1 auto;aspect-ratio:auto;min-height:0;max-width:none}
+
+@media (min-width:720px){
+  .atl-map{height:430px}
+  .atl-gwrap{max-width:620px;margin:0 auto}
+  .atl-big{font-size:12.5px}
+}
+@media (max-width:370px){
+  .atl-title{font-size:23px}
+  .atl-close{padding:7px 10px;font-size:11.5px}
+  .atl-go{font-size:10.5px;padding:6px 8px}
+}

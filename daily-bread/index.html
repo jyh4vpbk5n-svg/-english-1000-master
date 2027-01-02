@@ -8,7 +8,8 @@
 <title>Daily Bread · 프리셉트 귀납적 성경공부</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%234e6242'/%3E%3Cpath d='M9 13.5c3.5-1.2 7-1.2 11 1.2 4-2.4 7.5-2.4 11-1.2v14c-3.5-1.2-7-1.2-11 1.2-4-2.4-7.5-2.4-11-1.2z' fill='%23f6f0e2'/%3E%3Cpath d='M20 14.7v14' stroke='%234e6242' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261210i">
+<link rel="stylesheet" href="css/style.css?v=20270102a">
+<link rel="stylesheet" href="css/atlas.css?v=20270102a">
 <link rel="stylesheet" href="css/usage.css?v=20261210d">
 </head>
 <body>
@@ -28,12 +29,71 @@
     </div>
     <nav class="topnav">
       <button id="btnPicker" class="navbtn" aria-label="성경 본문 선택">📖 <span>본문</span></button>
+      <button id="btnAtlas" class="navbtn" aria-label="성경 아틀라스 — 인물 지도와 관계도" aria-pressed="false">🧭 <span>아틀라스</span></button>
       <button id="btnHelp" class="navbtn icon" aria-label="사용 방법">?</button>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
+
+
+  <!-- ================= 성경 아틀라스 ================= -->
+  <section class="atlas" id="atlasView" hidden aria-label="성경 아틀라스">
+    <div class="atl-head">
+      <div class="atl-title-row">
+        <div class="atl-title-text">
+          <h2 class="atl-title"><span class="atl-title-ico" aria-hidden="true">🧭</span>성경 아틀라스</h2>
+          <p class="atl-sub">인물의 발자취와 인연을 한눈에 — 인물 지도 · 관계도</p>
+        </div>
+        <button type="button" class="atl-close" id="atlClose">← 본문으로</button>
+      </div>
+
+      <div class="atl-searchwrap">
+        <span class="atl-sico" aria-hidden="true">🔍</span>
+        <input type="search" id="atlSearch" class="atl-search" placeholder="인물 이름 · 다른 표기 · 지명 · 설명으로 찾기" autocomplete="off" aria-label="아틀라스 인물 검색" aria-controls="atlSuggest" aria-expanded="false">
+        <button type="button" class="atl-sclear" id="atlSearchClear" aria-label="검색어 지우기" hidden>✕</button>
+        <div class="atl-suggest" id="atlSuggest" role="listbox" aria-label="검색 결과" hidden></div>
+      </div>
+
+      <div class="atl-tabs" role="tablist" aria-label="아틀라스 보기">
+        <button type="button" role="tab" id="atlTabMap" data-atab="map" class="on" aria-selected="true" aria-controls="atlPaneMap">🧭 인물 지도</button>
+        <button type="button" role="tab" id="atlTabGraph" data-atab="graph" aria-selected="false" aria-controls="atlPaneGraph">🕸 관계도</button>
+      </div>
+    </div>
+
+    <div class="atl-pane" id="atlPaneMap" role="tabpanel" aria-labelledby="atlTabMap">
+      <div class="atl-people" id="atlPeople" role="group" aria-label="여정을 볼 인물"></div>
+      <div class="atl-mapcard" id="atlMapCard">
+        <div class="atl-map-head">
+          <div class="atl-map-title"><b id="atlMapName">바울</b><span id="atlMapRole">이방인의 사도</span></div>
+          <button type="button" class="atl-big" id="atlMapBig" aria-pressed="false">⛶ 크게 보기</button>
+        </div>
+        <div id="atlMap" class="atl-map" role="img" aria-label="인물 이동 지도"></div>
+        <p class="atl-tilenote" id="atlTileNote" hidden>지도 타일을 불러오지 못해 간단한 육지 지도로 보여 드려요.</p>
+        <p class="atl-map-intro" id="atlMapIntro"></p>
+      </div>
+      <p class="atl-maphint">번호를 누르면 지도에서 그 자리를 비춥니다. 점선 화살표가 여정의 순서를 따라가고, 같은 곳에 다시 이른 자리는 <b>1·4</b>처럼 한곳에 묶어 보여 줍니다.</p>
+      <ol class="atl-stops" id="atlStops"></ol>
+    </div>
+
+    <div class="atl-pane" id="atlPaneGraph" role="tabpanel" aria-labelledby="atlTabGraph" hidden>
+      <div class="atl-gcard" id="atlGCard">
+        <div class="atl-gtools">
+          <button type="button" id="atlZoomOut" aria-label="관계도 축소">−</button>
+          <button type="button" id="atlZoomIn" aria-label="관계도 확대">+</button>
+          <button type="button" id="atlZoomReset">원래대로</button>
+          <button type="button" class="atl-big atl-gbig" id="atlGraphBig" aria-pressed="false">⛶ 크게 보기</button>
+        </div>
+        <div class="atl-gwrap" id="atlGraphWrap">
+          <svg id="atlGraphSvg" viewBox="0 0 660 660" role="img" aria-label="원형 인물 관계도"></svg>
+        </div>
+      </div>
+      <div class="atl-legend" id="atlLegend" aria-hidden="true"></div>
+      <p class="atl-ghint">주변 인물을 누르면 그 인물을 중심으로 관계도가 다시 그려집니다. 드래그로 옮기고, 두 손가락으로 벌리거나 오므려 확대·축소할 수 있어요.</p>
+      <div class="atl-info" id="atlInfo"></div>
+    </div>
+  </section>
 
   <section class="passage-head">
     <div class="ref-line">
@@ -421,6 +481,7 @@
     <div class="help-item"><span>13</span><div><b>🧩 문맥 표현과 📖 성경적 의미</b><p>영어 단어를 누르면 그 단어가 속한 <b>숙어·전치사구·구동사</b>의 뜻이 먼저 나오고, <b>땅·하늘·복</b> 같은 핵심어는 <b>📖 성경적 의미</b> 카드가 함께 떠요.</p></div></div>
     <div class="help-item"><span>14</span><div><b>🔤 절별 문법 풀이 · 🃏 말씀 카드</b><p>절 오른쪽 <b>문법</b>은 끊어 읽기와 주어·동사 뼈대를, <b>🃏</b>는 그 절을 양피지 카드 이미지로 만들어 줍니다.</p></div></div>
     <div class="help-item"><span>15</span><div><b>📚 기록</b><p>화면 위 <b>기록</b>을 누르면 저장한 묵상들이 열립니다. 오늘 기록은 3단계 아래 <b>오늘 기록 저장</b>으로 남기고, 그 본문을 다시 열 수 있어요.</p></div></div>
+    <div class="help-item"><span>17</span><div><b>🧭 성경 아틀라스</b><p>화면 맨 위 <b>아틀라스</b>를 누르면 성경 인물의 발자취를 그린 <b>인물 지도</b>와 인연을 그린 <b>관계도</b>가 열립니다. 위 검색창에 이름·다른 표기·지명을 넣어 찾고, 지도에서는 번호별 여정과 해당 성경 장을, 관계도에서는 주변 인물을 눌러 중심을 옮겨 다닐 수 있어요.</p></div></div>
     <div class="help-item"><span>16</span><div><b>📝 한국어 주석</b><p>제목 아래 <b>📝 한국어 주석</b>을 누르면 지금 읽는 장의 제목·핵심 요약, 배경과 맥락, 핵심 구절 해설, 오늘의 적용이 한 화면에 열립니다. 해설의 <b>본문에서 보기</b>를 누르면 그 절로 이동해요. 지금은 <b>성경 66권 전체(창세기~요한계시록)</b>, 모두 66권 1,189장의 주석을 제공합니다.</p></div></div>
     <p class="tiny center">본문과 노트는 이 기기(브라우저)에 저장됩니다.</p>
   </div>
@@ -551,6 +612,9 @@
 <script src="js/commentary-revelation.js?v=20261211f"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="../usage-stats.js?v=20261210d"></script>
-<script src="js/app.js?v=20261210i"></script>
+<script src="js/atlas-land.js?v=20270102a"></script>
+<script src="js/atlas-data.js?v=20270102a"></script>
+<script src="js/atlas.js?v=20270102a"></script>
+<script src="js/app.js?v=20270102a"></script>
 </body>
 </html>

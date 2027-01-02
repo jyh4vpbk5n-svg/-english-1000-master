@@ -319,6 +319,7 @@
     if (narr.playing || narr.paused) narrStop(true);   // 장을 옮기면 낭독을 바로 멈춘다
     flushDraft();
     closeSheet();
+    if (window.DBAtlas && window.DBAtlas.isOpen && window.DBAtlas.isOpen()) window.DBAtlas.close(true);   // 아틀라스에서 장을 열면 읽기 화면으로
     setLoading(true);
 
     var key = chapKey(book, ch);
@@ -4693,7 +4694,9 @@
   }
   window.addEventListener('popstate', function (ev) {
     if ($('.sheet.open')) { closeSheet(true); return; }
+    if (window.DBAtlas && window.DBAtlas.isOpen && window.DBAtlas.isOpen()) { window.DBAtlas.close(true); return; }
     var st = (ev && ev.state) || {};
+    if (st.dbAtlas) return;
     if (st.dbSheet) return;
     setStep(st.dbStep || 1, { nohist: true, force: true, noscroll: true });
   });
@@ -5152,4 +5155,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', init);
+
+  /* 아틀라스(인물 지도)에서 성경 장을 바로 열 수 있도록 연결 */
+  window.DBApp = {
+    openChapter: function (bookNr, ch, verse) {
+      if (window.DBAtlas && window.DBAtlas.isOpen && window.DBAtlas.isOpen()) window.DBAtlas.close(true);
+      loadChapter(bookNr, ch, verse || null);
+    }
+  };
 })();
