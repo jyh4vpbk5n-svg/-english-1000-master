@@ -1,6 +1,8 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) v5 — 파이스코어 스타일 악보 뷰어
+   트리니티스코어 (TrinityScore) v16 — 파이스코어 스타일 악보 뷰어
    미색 + 포레스트 그린 테마 · 서랍 보관함 · 책 표지 격자 · 열린 악보 탭 · 필기모드
+   v16: 전체 화면 상단 바 완전 투명(배경·블러 0) · 전체 화면 바로 필기(미니 펜·필기바 자동 접기) ·
+        필기모드 임시 핀치 확대/오므리면 복귀 · 필기 민감도 최대(즉시 점·팜 무시·좌표 캐시)
    ========================================================================== */
 'use strict';
 
@@ -1073,6 +1075,7 @@ async function closeTabsOfScore(scoreId) {
 function setPage(idx, opts = {}) {
   const n = S.entries.length; if (!n) return;
   idx = clamp(idx, 0, n - 1);
+  resetTempZoom(true);   // v16: 쪽을 넘기면 임시 핀치 확대는 저장된 크기(1.0×)로 깨끗이 복귀
   const prev = S.idx;
   S.idx = idx;
   const tab = activeTab(); if (tab) { tab.page = idx; saveTabsState(); }
@@ -1091,6 +1094,8 @@ function jumpPage(p) { setPage(p); }
 function toggleUI(keepPop) {
   if (!keepPop) hidePop();
   if (!S.inkMode) $id('inkTray').classList.add('hidden');
+  // v16: 전체 화면을 벗어나거나 들어갈 때 임시 확대·필기바 최소화 상태를 깨끗이 되돌린다
+  resetTempZoom(true); $id('viewer').classList.remove('inkbar-mini');
   S.uiHidden = !S.uiHidden; $id('viewer').classList.toggle('ui-hidden', S.uiHidden);
   if (S.uiHidden) $id('inkTray').classList.add('hidden');
   metrics();
@@ -1246,6 +1251,8 @@ async function renderStage() {
   // 미리보기 레이어·래퍼가 고아가 되지 않게 한다 (회전·크기 변경 등).
   if (pendingSwipeFinish) finishPendingSwipe();
   if (swipe) { abortSwipe(swipe); swipe = null; }
+  // v16: 다시 그리기는 새 래퍼를 만들기 때문에 임시 핀치 확대는 항상 1.0× 로 깨끗이 되돌린다(크롭·배율 계산은 그대로)
+  if (tzActive() || tpinch || panTouch) resetTempZoom(true);
   const seq = ++renderSeq;
   const stage = $id('stage');
   if (scrollObserver) { try { scrollObserver.disconnect(); } catch (e) {} scrollObserver = null; }
@@ -1688,33 +1695,55 @@ function drawItem(ctx, it, w, h) {
   else if (it.type === 'text') drawTextItem(ctx, it, w, h);
   else if (it.type === 'shape') drawShape(ctx, it, w, h);
 }
+/* v16 필기 민감도 최대: 선 두기울기 공식 — 가벼운 펜 압력(pressure 0.01~)이라도 최소 두께를 보장하고,
+   라이브 점묵 그리기(appendStrokePoints·drawFirstPoint)와 최종 다시 그리기(drawStroke)가 똑같은 값을 쓴다 */
+function strokeWidthPx(st, w, pr) {
+  if (st.type === 'hi') return Math.max(1, st.size * w * 2.4);
+  const p = (pr == null) ? 0.5 : pr;
+  return Math.max(1.4, st.size * w * (0.62 + p * 0.95));
+}
 function drawStroke(ctx, st, w, h) {
   const pts = st.pts; if (!pts || !pts.length) return;
   const alpha = st.alpha == null ? 1 : st.alpha;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = st.color; ctx.fillStyle = st.color;
   ctx.globalAlpha = (st.type === 'hi' ? 0.36 : 1) * alpha;
   if (pts.length === 1) {
-    const r = Math.max(0.7, (st.size * w) / 2); ctx.beginPath(); ctx.arc(pts[0][0] * w, pts[0][1] * h, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;
+    const r = Math.max(0.9, strokeWidthPx(st, w, pts[0][2]) / 2); ctx.beginPath(); ctx.arc(pts[0][0] * w, pts[0][1] * h, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return;
   }
   // v13: 점 사이를 중점(quadratic) 곡선으로 이어 빠른 펜 입력에서도 각진 느낌 없이 매끄럽게
-  const isHi = st.type === 'hi';
   let sx = pts[0][0] * w, sy = pts[0][1] * h;
   for (let i = 1; i < pts.length; i++) {
     const q = pts[i], nx = pts[i + 1];
     const ex = nx ? ((q[0] + nx[0]) / 2) * w : q[0] * w, ey = nx ? ((q[1] + nx[1]) / 2) * h : q[1] * h;
-    ctx.lineWidth = isHi ? Math.max(1, st.size * w * 2.4) : Math.max(0.6, st.size * w * (0.42 + (q[2] ?? 0.5) * 1.05));
+    ctx.lineWidth = strokeWidthPx(st, w, q[2]);
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(q[0] * w, q[1] * h, ex, ey); ctx.stroke();
     sx = ex; sy = ey;
   }
   ctx.restore();
 }
-/* v13 필기 민감도: 점 간 최소 거리(플레인 px). 예전 0.6px보다 촘촘히 받아 작은 글씨·점·쉼표도 그대로 찍힌다 */
-const INK_MIN_PX = 0.25;
+/* v16 필기 민감도: 사실상 같은 좌표(0.02px 미만)만 거른다 — 짧은 점·꺾임·꾸멈표도 하나도 안 버린다 */
+const INK_MIN_PX = 0.02;
+/* v16: 첫 접촉(pointerdown) 순간 바로 보이게 점을 찍고, 획이 이어질 때마다 그 구간만 바로 캔버스에 그린다 */
+function drawFirstPoint(d) {
+  const it = d.item; const layer = d.layer; if (!it.pts || !it.pts.length) return;
+  const c = layer.ic; const w = c.width, h = c.height; if (!w || !h) return;
+  const pt = it.pts[0]; const pr = pt[2] == null ? 0.5 : pt[2];
+  const ctx = c.getContext('2d'); ctx.save(); ctx.fillStyle = it.color;
+  ctx.globalAlpha = (it.type === 'hi' ? 0.36 : 1) * (it.alpha == null ? 1 : it.alpha);
+  const r = Math.max(0.9, strokeWidthPx(it, w, pr) / 2);
+  ctx.beginPath(); ctx.arc(pt[0] * w, pt[1] * h, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  d.lastPr = pr; d.dotDrawn = true;
+}
 function appendStrokePoints(d, layer, evs) {
-  const ctx = layer.ic.getContext('2d'); const w = layer.ic.width, h = layer.ic.height;
-  const pts = d.item.pts;
+  const c = layer.ic; const w = c.width, h = c.height; if (!w || !h) return;
+  const ctx = c.getContext('2d');
+  const pts = d.item.pts; const it = d.item;
+  if (!d.rect) d.rect = layer.holder.getBoundingClientRect();   // v16: 획 시작 때 잰 레이아웃을 재사용(점마다 레이아웃 읽기 제거)
+  const alpha = it.alpha == null ? 1 : it.alpha;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = it.color;
+  ctx.globalAlpha = (it.type === 'hi' ? 0.36 : 1) * alpha;
   for (const ev of evs) {
-    const pt = normalizedFromEvent(ev, layer);
+    const pt = normalizedFromRect(ev, layer, d.rect);
     const prev = pts[pts.length - 1];
     if (Math.abs(pt[0] - prev[0]) * layer.planeW < INK_MIN_PX && Math.abs(pt[1] - prev[1]) * layer.planeH < INK_MIN_PX) continue;
     // 펜 압력은 살짝 섞어(지수 평활) 폭이 떨지 않고 자연스럽게 변하게
@@ -1722,17 +1751,14 @@ function appendStrokePoints(d, layer, evs) {
     const pr = d.lastPr == null ? prRaw : (d.lastPr * 0.35 + prRaw * 0.65);
     d.lastPr = pr; pt[2] = pr;
     pts.push(pt);
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = d.item.color;
-    const alpha = d.item.alpha == null ? 1 : d.item.alpha;
-    const isHi = d.item.type === 'hi';
-    if (isHi) { ctx.globalAlpha = 0.36 * alpha; ctx.lineWidth = Math.max(1, d.item.size * w * 2.4); }
-    else { ctx.globalAlpha = alpha; ctx.lineWidth = Math.max(0.6, d.item.size * w * (0.42 + pr * 1.05)); }
+    ctx.lineWidth = strokeWidthPx(it, w, pr);
     const cx = prev[0] * w, cy = prev[1] * h;
     const ex = ((prev[0] + pt[0]) / 2) * w, ey = ((prev[1] + pt[1]) / 2) * h;
     const sx = d.lastMid ? d.lastMid[0] : pts[0][0] * w, sy = d.lastMid ? d.lastMid[1] : pts[0][1] * h;
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke();
     d.lastMid = [ex, ey];
   }
+  ctx.restore();
 }
 function drawStamp(ctx, it, w, h) {
   const cx = it.x * w, cy = it.y * h, sp = it.size * w;
@@ -1812,8 +1838,7 @@ function layerByEntry(idx) { return S.layers.find((l) => l.entryIdx === idx); }
 const ptrs = new Map();
 let draw = null, erasing = null, pinch = null, tapInfo = null;
 
-function normalizedFromEvent(e, layer) {
-  const r = layer.holder.getBoundingClientRect();
+function normalizedFromRect(e, layer, r) {
   const b = layer.box || FULL_BOX; const dx = b.x1 - b.x0, dy = b.y1 - b.y0;
   const u = (e.clientX - r.left) / Math.max(1, r.width), v = (e.clientY - r.top) / Math.max(1, r.height);
   // 화면(잘라낸 영역) 위 좌표 → 페이지 전체 정규화 좌표 (필기는 언제나 페이지 0..1 기준으로 저장)
@@ -1822,6 +1847,7 @@ function normalizedFromEvent(e, layer) {
   const pr = (e.pointerType === 'pen' && e.pressure > 0) ? e.pressure : 0.5;
   return [clamp(x, -0.02, 1.02), clamp(y, -0.02, 1.02), pr];
 }
+function normalizedFromEvent(e, layer) { return normalizedFromRect(e, layer, layer.holder.getBoundingClientRect()); }
 function strokeWidthNorm() { return S.size / 560; }
 function hiWidthNorm() { return (S.size * 1.5) / 560; }
 
@@ -1836,19 +1862,131 @@ async function eraseItemAt(layer, index) {
   redrawInk(layer, ann.items); saveAnn(ann.key); updateUndoButtons();
 }
 
+/* ------------------------------ v16: 필기모드 임시 핀치 확대 ------------------------------ */
+/* '확대 잠금'(배율 고정)과 별개로, 필기모드에서는 두 손가락으로 잠깐 크게 확대해 작은 기호를 쓰고
+   오므리면(배율 <= 1.08×) 또는 두 번 톡 치면 정확히 1.0× — 저장된 v15 크롭/확대 그대로 — 로 돌아온다.
+   확대는 무대 안의 현재 악보 묶음(.pages)에 CSS transform 만 걸기 때문에 캔버스·필기 좌표(정규화)·크롭/여백
+   계산은 전혀 건드리지 않는다. 필기 좌표는 holder.getBoundingClientRect() 기준이라 확대 중에도 손끝 밑 음표에 정확히 대응한다. */
+const TZ = { k: 1, tx: 0, ty: 0 };
+const TZ_MIN = 1, TZ_MAX = 3.5, TZ_SNAP = 1.08;
+let tpinch = null, panTouch = null, inkTapInfo = null, inkLastTap = null, tzAnimTimer = null;
+function tzActive() { return TZ.k > 1.001; }
+function tzWrap() { return currentWrapEl(); }
+function applyTempZoom(anim) {
+  const wrap = tzWrap(); const viewer = $id('viewer');
+  if (!tzActive() && Math.abs(TZ.tx) < 0.01 && Math.abs(TZ.ty) < 0.01) {
+    if (wrap) { wrap.style.transform = ''; wrap.style.transformOrigin = ''; wrap.style.transition = ''; wrap.style.willChange = ''; }
+    viewer.classList.remove('tz-on'); return;
+  }
+  viewer.classList.add('tz-on');
+  if (!wrap) return;
+  wrap.style.transformOrigin = '0 0';
+  wrap.style.transition = anim ? 'transform .2s cubic-bezier(.2,.8,.2,1)' : 'none';
+  wrap.style.transform = `translate3d(${TZ.tx.toFixed(2)}px,${TZ.ty.toFixed(2)}px,0) scale(${TZ.k.toFixed(4)})`;
+  wrap.style.willChange = 'transform';
+}
+function resetTempZoom(instant) {
+  tpinch = null; panTouch = null;
+  clearTimeout(tzAnimTimer);
+  const was = tzActive() || Math.abs(TZ.tx) >= 0.01 || Math.abs(TZ.ty) >= 0.01;
+  TZ.k = 1; TZ.tx = 0; TZ.ty = 0;
+  if (!was) { applyTempZoom(false); return; }
+  applyTempZoom(!instant);
+  if (!instant) tzAnimTimer = setTimeout(() => { applyTempZoom(false); }, 260);
+}
+function tzClampAxis(t, o, size, view) {
+  if (size <= view + 0.5) return (view - size) / 2 - o;   // 화면보다 작으면 가운데
+  return clamp(t, view - o - size, -o);                   // 왼쪽 끝 <= 0, 오른쪽 끝 >= 화면
+}
+function tzBox() {
+  const wrap = tzWrap(); if (!wrap) return null;
+  const r = wrap.getBoundingClientRect();
+  return { ox: r.left - TZ.tx, oy: r.top - TZ.ty, wc: r.width / TZ.k, hc: r.height / TZ.k };
+}
+function startTempPinch() {
+  const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch'); if (ts.length < 2) return;
+  const bx = tzBox(); if (!bx) return;
+  tpinch = { d0: Math.max(10, Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y)),
+    mid0: { x: (ts[0].x + ts[1].x) / 2, y: (ts[0].y + ts[1].y) / 2 },
+    k0: TZ.k, tx0: TZ.tx, ty0: TZ.ty, box: bx, snap: false };
+}
+function updateTempPinch() {
+  if (!tpinch) return;
+  const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch'); if (ts.length < 2) return;
+  const d = Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y);
+  const mid = { x: (ts[0].x + ts[1].x) / 2, y: (ts[0].y + ts[1].y) / 2 };
+  const raw = tpinch.k0 * d / tpinch.d0;
+  const k = clamp(raw, TZ_MIN, TZ_MAX);
+  if (raw <= TZ_SNAP) tpinch.snap = true; else if (raw > TZ_SNAP + 0.08) tpinch.snap = false;
+  if (k <= 1.0005) { TZ.k = 1; TZ.tx = 0; TZ.ty = 0; applyTempZoom(false); return; }
+  const bx = tpinch.box, st = $id('stage');
+  const cx = (tpinch.mid0.x - (bx.ox + tpinch.tx0)) / tpinch.k0;
+  const cy = (tpinch.mid0.y - (bx.oy + tpinch.ty0)) / tpinch.k0;
+  let tx = mid.x - bx.ox - k * cx, ty = mid.y - bx.oy - k * cy;
+  tx = tzClampAxis(tx, bx.ox, k * bx.wc, st.clientWidth);
+  ty = tzClampAxis(ty, bx.oy, k * bx.hc, st.clientHeight);
+  TZ.k = k; TZ.tx = tx; TZ.ty = ty;
+  applyTempZoom(false);
+}
+function endTempPinch() {
+  if (!tpinch) return;
+  const snap = tpinch.snap || TZ.k <= TZ_SNAP + 0.002;
+  tpinch = null;
+  if (snap) resetTempZoom(false);
+  else if (TZ.k <= 1.0005) resetTempZoom(true);
+}
+function tzPanTo(tx0, ty0, dx, dy) {
+  const bx = tzBox(); if (!bx) return;
+  const st = $id('stage');
+  TZ.tx = tzClampAxis(tx0 + dx, bx.ox, TZ.k * bx.wc, st.clientWidth);
+  TZ.ty = tzClampAxis(ty0 + dy, bx.oy, TZ.k * bx.hc, st.clientHeight);
+  applyTempZoom(false);
+}
+/* 전체 화면 필기바 최소화 — 첫 획을 그리면 스스로 접혀 악보를 가리지 않고, 오른쪽 아래 미니 펜 버튼으로 다시 연다 */
+function setInkBarMini(mini) {
+  const on = !!mini && S.inkMode && S.uiHidden;
+  $id('viewer').classList.toggle('inkbar-mini', on);
+  if (on) { buildInkTray(null); hidePop(); }
+}
+/* 필기모드의 손가락 톡(그리지 않는 터치): 두 번 톡 = 임시 확대 복귀, 전체 화면에서는 양끝=쪽 넘김·가운데=필기바 접기/펼치기 */
+function handleInkTap(ti) {
+  const now = performance.now();
+  const dbl = inkLastTap && (now - inkLastTap.t < 340) && Math.hypot(ti.x - inkLastTap.x, ti.y - inkLastTap.y) < 44;
+  inkLastTap = { t: now, x: ti.x, y: ti.y };
+  if (dbl) { inkLastTap = null; if (tzActive()) { resetTempZoom(false); toast('원래 크기로 돌아왔어요', 1000); } return; }
+  if (!S.uiHidden) return;
+  const st = $id('stage'); const sr = st.getBoundingClientRect();
+  const vx = sr.width ? (ti.x - sr.left) / sr.width : 0.5;
+  if (!tzActive() && vx < 0.14) { stepDir(-1); return; }
+  if (!tzActive() && vx > 0.86) { stepDir(1); return; }
+  setInkBarMini(!$id('viewer').classList.contains('inkbar-mini'));
+}
+
 function wireStagePointer() {
   const stage = $id('stage');
   stage.addEventListener('pointerdown', (e) => {
     if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    const isTouch = e.pointerType === 'touch';
+    // v16 팜 가드: 펜으로 쓰는 중 들어오는 다른 포인터(손바닥·손가락)는 획을 끊지 않고 그냥 무시한다.
+    //   (손가락으로 그리는 중 두 번째 손가락이 오면 핀치로 전환한다 — 아래 touchCount>=2)
+    if (draw && draw.pointerId !== e.pointerId && draw.pointerType !== 'touch') return;
     const holder = e.target.closest('.page-holder');
     const layer = holder ? S.layers.find((l) => l.holder === holder) : null;
     ptrs.set(e.pointerId, { type: e.pointerType, x: e.clientX, y: e.clientY });
     const touchCount = Array.from(ptrs.values()).filter((p) => p.type === 'touch').length;
-    if (touchCount >= 2) { if (!S.zoomLock) startPinch(); abortDraw(); return; }
-    const isTouch = e.pointerType === 'touch';
+    if (touchCount >= 2) {
+      // v16: 필기모드에서는 '확대 잠금'과 무관하게 두 손가락 임시 확대(오므리면 원래 크기로 복귀)
+      if (S.inkMode) { if (!tpinch) startTempPinch(); }
+      else if (!S.zoomLock) startPinch();
+      if (draw) abortDraw();
+      panTouch = null; inkTapInfo = null;
+      return;
+    }
     const canDraw = S.inkMode && S.tool !== 'none' && layer && (!isTouch || !S.penOnly);
     if (canDraw) {
       e.preventDefault();
+      // 전체 화면 필기: 첫 획을 그리기 시작하면 떠 있는 필기바를 접어 악보 맨 위 줄을 가리지 않게 한다
+      if (S.uiHidden && S.inkMode) setInkBarMini(true);
       if (S.tool === 'stamp') { placeStamp(layer, e); return; }
       if (S.tool === 'text') { placeText(layer, e); return; }
       if (S.tool === 'eraser') {
@@ -1856,17 +1994,30 @@ function wireStagePointer() {
         try { stage.setPointerCapture(e.pointerId); } catch (err) {}
         eraseAt(layer, e.clientX, e.clientY); return;
       }
+      const rect = layer.holder.getBoundingClientRect();
       if (S.tool === 'shape') {
-        const [x, y] = normalizedFromEvent(e, layer);
+        const [x, y] = normalizedFromRect(e, layer, rect);
         const item = { type: 'shape', shape: S.shape, x1: x, y1: y, x2: x, y2: y, color: S.color, size: S.size / 560, alpha: S.alpha };
-        draw = { kind: 'shape', layer, item, pointerId: e.pointerId };
+        draw = { kind: 'shape', layer, item, pointerId: e.pointerId, rect };
         try { stage.setPointerCapture(e.pointerId); } catch (err) {}
         return;
       }
-      const [x, y, pr] = normalizedFromEvent(e, layer);
+      const [x, y, pr] = normalizedFromRect(e, layer, rect);
       const item = { type: S.tool === 'hi' ? 'hi' : 'pen', color: S.color, size: S.tool === 'hi' ? hiWidthNorm() : strokeWidthNorm(), alpha: S.alpha, pts: [[x, y, pr]] };
-      draw = { kind: 'stroke', layer, item, pointerId: e.pointerId, lastMid: null, lastPr: null };
+      draw = { kind: 'stroke', layer, item, pointerId: e.pointerId, pointerType: e.pointerType, rect, lastMid: null, lastPr: null };
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      // v16: 손이 닿는 순간 바로 점을 찍는다 — 짧은 점·꾸밈표도 한 번에 보인다
+      drawFirstPoint(draw);
+      return;
+    }
+    // v16: 필기모드에서 그리지 않는 손가락(펜 전용 모드의 손가락)은 쪽 넘김·전체화면 토글을 하지 않는다.
+    //   임시 확대로 키운 상태면 한 손가락으로 끌어 옮기고(팬), 짧게 톡 치면 두 번 톡=복귀 / 가운데=필기바 접기·펼치기
+    if (S.inkMode && isTouch) {
+      inkTapInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+      if (tzActive()) {
+        panTouch = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: TZ.tx, ty: TZ.ty };
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      }
       return;
     }
     finishPendingSwipe();
@@ -1878,11 +2029,18 @@ function wireStagePointer() {
   stage.addEventListener('pointermove', (e) => {
     const p = ptrs.get(e.pointerId); if (p) { p.x = e.clientX; p.y = e.clientY; }
     if (pinch) { updatePinch(); return; }
+    if (tpinch) { e.preventDefault(); updateTempPinch(); return; }
+    if (panTouch && e.pointerId === panTouch.id) {
+      e.preventDefault();
+      if (inkTapInfo && inkTapInfo.id === e.pointerId && Math.hypot(e.clientX - inkTapInfo.x, e.clientY - inkTapInfo.y) > 10) inkTapInfo.moved = true;
+      tzPanTo(panTouch.tx, panTouch.ty, e.clientX - panTouch.x, e.clientY - panTouch.y);
+      return;
+    }
     if (draw && e.pointerId === draw.pointerId) {
       e.preventDefault();
       const layer = draw.layer;
       if (draw.kind === 'shape') {
-        const [x, y] = normalizedFromEvent(e, layer);
+        const [x, y] = normalizedFromRect(e, layer, draw.rect || layer.holder.getBoundingClientRect());
         draw.item.x2 = x; draw.item.y2 = y;
         const ann = annCache.get(layer.scoreId + ':' + layer.page);
         redrawInk(layer, (ann ? ann.items : []).concat([draw.item]));
@@ -1893,6 +2051,7 @@ function wireStagePointer() {
       return;
     }
     if (erasing && e.pointerId === erasing.pointerId) { e.preventDefault(); eraseAt(erasing.layer, e.clientX, e.clientY); return; }
+    if (inkTapInfo && inkTapInfo.id === e.pointerId && Math.hypot(e.clientX - inkTapInfo.x, e.clientY - inkTapInfo.y) > 10) inkTapInfo.moved = true;
     if (swipe && swipe.id === e.pointerId) {
       if (tapInfo && tapInfo.id === e.pointerId && Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) > SWIPE_SLOP) tapInfo.moved = true;
       handleSwipeMove(e, swipe);
@@ -1912,6 +2071,8 @@ function wireStagePointer() {
     ptrs.delete(e.pointerId);
     const cancelled = e.type === 'pointercancel';
     if (pinch && Array.from(ptrs.values()).filter((p) => p.type === 'touch').length < 2) { pinch = null; scheduleRender(60); }
+    if (tpinch && Array.from(ptrs.values()).filter((p) => p.type === 'touch').length < 2) endTempPinch();
+    if (panTouch && e.pointerId === panTouch.id) panTouch = null;
     if (draw && e.pointerId === draw.pointerId) {
       const d = draw; draw = null;
       if (d.kind === 'shape') {
@@ -1921,12 +2082,20 @@ function wireStagePointer() {
         return;
       }
       // v13: 점을 한 번 찍어도(포인트 1개) 점·쉼표로 바로 저장 — 예전엔 2점 이상만 저장해서 짧은 점이 사라졌다
-      if (d.item.pts.length >= 1 && !cancelled) {
+      // v16: pointercancel 이라도 그릴 때까지 그린 것은 버리지 않고 저장. 손을 떼는 순간 지금 그린 획을 동기로 바로 완성해 보여 준다
+      if (d.item.pts.length >= 1) {
+        const cached = annCache.get(d.layer.scoreId + ':' + d.layer.page);
+        if (cached) redrawInk(d.layer, cached.items.concat([d.item]));
         addHistoryAdd(d.layer, d.item).then(() => redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page).items));
       } else { redrawInk(d.layer, annCache.get(d.layer.scoreId + ':' + d.layer.page)?.items || []); }
       return;
     }
     if (erasing && e.pointerId === erasing.pointerId) { erasing = null; return; }
+    if (inkTapInfo && inkTapInfo.id === e.pointerId) {
+      const ti = inkTapInfo; inkTapInfo = null;
+      if (!cancelled && !ti.moved && performance.now() - ti.t < 450) handleInkTap(ti);
+      return;
+    }
     if (swipe && swipe.id === e.pointerId) { const tr = swipe; swipe = null; finishSwipe(tr, cancelled ? null : e, cancelled); }
     if (tapInfo && tapInfo.id === e.pointerId) {
       const ti = tapInfo; tapInfo = null;
@@ -1959,6 +2128,12 @@ function wireStagePointer() {
   stage.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
   // Safari 두 손가락 제스처(브라우저 페이지 확대)는 항상 막는다 — 확대는 앱이 직접 처리(확대 잠금 해제 시 핀치·휠)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); }, { passive: false }));
+  // v16: 필기모드에서 애플 펜슬·손가락 획이 Safari 기본 동작(선택·스크리블·스크롤)에 채이지 않게 touchstart 도 바로 막는다
+  //   (두 손가락 이상일 때는 핀치 확대를 위해 그대로 둔다)
+  stage.addEventListener('touchstart', (e) => {
+    if (!S.inkMode) return;
+    if (e.touches && e.touches.length === 1 && e.cancelable) e.preventDefault();
+  }, { passive: false });
   // 연속 탭(더블탭)으로 인한 브라우저 확대 방지
   let lastTapEnd = 0, lastTapX = 0, lastTapY = 0;
   stage.addEventListener('touchend', (e) => {
@@ -1981,7 +2156,7 @@ function wireStagePointer() {
     syncAdjustUI();
   }, { passive: false });
 }
-function abortDraw() { draw = null; erasing = null; tapInfo = null; if (swipe) { abortSwipe(swipe); swipe = null; } }
+function abortDraw() { if (draw && draw.kind === 'stroke') { const l = draw.layer; const cached = annCache.get(l.scoreId + ':' + l.page); if (cached) redrawInk(l, cached.items); } draw = null; erasing = null; tapInfo = null; inkTapInfo = null; if (swipe) { abortSwipe(swipe); swipe = null; } }
 
 function startPinch() {
   if (S.zoomLock) return;
@@ -2224,6 +2399,7 @@ function finishSwipe(tr, e, cancelled) {
     if (commit && peek) {
       // 다 들어온 다음 쪽을 다시 그리지 않고 그대로 실제 페이지로 승격
       S.idx = target; const tab = activeTab(); if (tab) { tab.page = target; saveTabsState(); }
+      resetTempZoom(true);   // v16: 스와이프로 쪽을 넘기면 임시 확대도 저장 크기로 복귀
       S.turnDir = 0;
       S.layers = tr.peekLayers.slice(); tr.peekLayers = [];
       if (wrap && wrap.parentNode) wrap.remove();
@@ -2924,6 +3100,8 @@ function buildColorPicker() {
 function setInkMode(on) {
   if (S.inkMode === on) return;
   S.inkMode = on;
+  resetTempZoom(true);   // v16: 필기모드를 들고 나면 임시 확대는 항상 1.0× 로 복귀
+  $id('viewer').classList.remove('inkbar-mini');
   if (on) { if (!['pen', 'hi', 'stamp', 'text', 'shape', 'eraser'].includes(S.tool)) S.tool = 'pen'; }
   $id('bottomBar').classList.toggle('hidden', on);
   $id('inkBar').classList.toggle('hidden', !on);
@@ -3775,6 +3953,10 @@ function wireUI() {
   }));
   $id('btnInkMode').addEventListener('click', () => { hidePop(); setInkMode(true); toast('필기모드 — 위 필기바에서 펜을 골라 쓰세요', 1400); });
   $id('btnInkExit').addEventListener('click', () => { setInkMode(false); });
+  // v16: 전체 화면에서 펜 버튼 하나로 바로 필기 시작 · 필기바 접기/펼치기
+  $id('fsInkBtn')?.addEventListener('click', () => { setInkMode(true); toast('필기 시작 — 펜으로 바로 쓰면 돼요', 1200); });
+  $id('fsInkMini')?.addEventListener('click', () => setInkBarMini(false));
+  $id('btnInkMini')?.addEventListener('click', () => setInkBarMini(true));
 
   /* ---------- 필기 퀵 색상 (파랑·빨강·검정 펜 / 노랑·연두 형광펜) ---------- */
   $$('#inkBar .iq').forEach((b) => b.addEventListener('click', () => {
@@ -4445,7 +4627,8 @@ function buildInkModeDefaults() {
   $id('inkSwatchDot').style.background = S.color;
   updateSwatches(); syncInkTools();
 }
-Object.assign(window.TS, { evalWink, winkNewState, winkThreshFromSens, WINK, winkEnable, winkDisable, winkFire, targetBoxFor, pairTargetBoxes, boxForTarget, cropBoxFor, sizeLabel, pairCropAligned, stepDir, renderStage, measureInkBox, detectInkCore, inkBoxOf });
+Object.assign(window.TS, { evalWink, winkNewState, winkThreshFromSens, WINK, winkEnable, winkDisable, winkFire, targetBoxFor, pairTargetBoxes, boxForTarget, cropBoxFor, sizeLabel, pairCropAligned, stepDir, renderStage, measureInkBox, detectInkCore, inkBoxOf,
+  TZ, tzActive, resetTempZoom, setInkBarMini, setInkMode, normalizeFromRect: normalizedFromRect, strokeWidthPx, INK_MIN_PX, handleInkTap, annCache });
 
 init().catch((e) => {
   console.error(e);

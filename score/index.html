@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-startup-image" href="icon-512.png">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body class="theme-cream">
 
@@ -136,10 +136,15 @@
     <span class="ink-sep"></span>
     <button class="itool" id="btnUndo" title="실행 취소"><svg class="ic"><use href="#i-undo"/></svg></button>
     <button class="itool" id="btnRedo" title="다시 실행"><svg class="ic"><use href="#i-redo"/></svg></button>
+    <button class="itool fs-only" id="btnInkMini" title="필기 도구 접기 — 악보를 더 넓게"><span class="gl">▾</span></button>
     <button class="itool exit" id="btnInkExit" title="필기 모드 끝내기"><span class="exit-x"><svg class="ic"><use href="#i-x"/></svg></span></button>
   </nav>
 
   <div id="inkTray" class="ink-tray hidden"></div>
+
+  <!-- v16: 전체 화면에서 바로 필기 시작 / 최소화한 필기바 다시 열기 -->
+  <button id="fsInkBtn" title="필기 시작 — 전체 화면 그대로 펜으로 쓰기"><svg class="ic"><use href="#i-pen"/></svg></button>
+  <button id="fsInkMini" title="필기 도구 열기"><svg class="ic"><use href="#i-pen"/></svg></button>
 </main>
 
 <!-- ===================== 뷰어 팝오버 ===================== -->
@@ -438,7 +443,7 @@
         <button class="set-row" id="rowAbout">
           <svg class="ic set-row-ic"><use href="#i-question"/></svg>
           <span class="set-row-t">앱 정보</span>
-          <span class="set-row-v">v15</span>
+          <span class="set-row-v">v16</span>
           <svg class="ic chev"><use href="#i-chev-r"/></svg>
         </button>
       </div>
@@ -824,6 +829,6 @@
 <input type="file" id="jsonInput" accept="application/json,.json" hidden>
 <input type="file" id="coverInput" accept="image/*" hidden>
 <script src="vendor/pdf.min.js"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
