@@ -181,7 +181,7 @@
     + '.usg-card h3{font-family:Jua,Pretendard,sans-serif;font-size:18px;margin:8px 0 2px;letter-spacing:-.01em}'
     + '.usg-sub{font-size:12px;color:var(--muted,#8B8F9A);margin:0 0 14px}'
     + '.usg-pw{width:100%;box-sizing:border-box;padding:13px 12px;border-radius:14px;border:1.5px solid var(--line,#E8E4DC);'
-    + 'background:var(--paper,#F7F4EE);color:var(--ink,#1F2430);font-size:22px;font-weight:800;letter-spacing:.42em;'
+    + 'background:var(--paper,#F7F4EE);color:var(--ink,#1F2430);font-size:19px;font-weight:800;letter-spacing:.14em;'
     + 'text-align:center;font-family:\'JetBrains Mono\',monospace;outline:none}'
     + '.usg-pw:focus{border-color:var(--usg-accent,var(--accent,#3B5BDB))}'
     + '.usg-err{min-height:16px;font-size:11.5px;font-weight:700;color:var(--usg-danger,var(--red,#E03131));margin:7px 0 0}'
@@ -205,8 +205,8 @@
       + '<div class="usg-card" role="dialog" aria-modal="true" aria-labelledby="usgTitle">'
       + '  <div class="usg-ico">🔒</div>'
       + '  <h3 id="usgTitle">사용 현황</h3>'
-      + '  <p class="usg-sub">관리자 비밀번호 4자리를 입력해 주세요.</p>'
-      + '  <input class="usg-pw" type="password" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="비밀번호 4자리">'
+      + '  <p class="usg-sub">관리자 비밀번호를 입력해 주세요.</p>'
+      + '  <input class="usg-pw" type="password" inputmode="text" autocomplete="off" maxlength="12" aria-label="관리자 비밀번호">'
       + '  <p class="usg-err" role="alert"></p>'
       + '  <div class="usg-btns">'
       + '    <button type="button" class="usg-b" data-usg="cancel">취소</button>'
@@ -219,6 +219,7 @@
     var input = bd.querySelector('.usg-pw');
     var err = bd.querySelector('.usg-err');
     var okBtn = bd.querySelector('[data-usg="ok"]');
+    var submitting = false;
 
     function hash(s) { var t = 0; for (var i = 0; i < s.length; i++) t = (t * 31 + s.charCodeAt(i)) >>> 0; return t; }
     function fail(msg) {
@@ -248,25 +249,40 @@
       okBtn.disabled = true; input.disabled = true;
       err.textContent = '잠시 후 다시 시도해 주세요 (' + left + '초)';
     }
+    /* 비밀번호는 서버(Worker)에서 확인한다. 서버에 연결하지 못할 때만 예전 4자리 비밀번호 해시로 확인. */
+    function verifyPin(v) {
+      if (!window.fetch) return Promise.resolve(hash(v) === PW_HASH);
+      return workerReq('/admin/auth', 'POST', { pin: v }).then(function (r) {
+        return !!(r && r.ok && r.data && r.data.ok);
+      }, function () {
+        return hash(v) === PW_HASH;
+      });
+    }
     function submit() {
       if (Date.now() < gateLockUntil) { tickLock(); return; }
+      if (submitting) return;
       var v = String(input.value || '').trim();
-      if (hash(v) === PW_HASH) {
-        var cb = gateCb;
-        close();
-        if (typeof cb === 'function') { try { cb(v); } catch (e) {} }
-        return;
-      }
-      gateTries++;
-      if (gateTries >= LOCK_TRIES) {
-        gateTries = 0;
-        gateLockUntil = Date.now() + LOCK_MS;
-        input.value = '';
-        if (!gateTimer) gateTimer = setInterval(tickLock, 500);
-        tickLock();
-        return;
-      }
-      fail('비밀번호가 맞지 않아요. (' + gateTries + '/' + LOCK_TRIES + ')');
+      if (!v) { fail('비밀번호를 입력해 주세요.'); return; }
+      submitting = true; okBtn.disabled = true;
+      verifyPin(v).then(function (ok) {
+        submitting = false; okBtn.disabled = false;
+        if (ok) {
+          var cb = gateCb;
+          close();
+          if (typeof cb === 'function') { try { cb(v); } catch (e) {} }
+          return;
+        }
+        gateTries++;
+        if (gateTries >= LOCK_TRIES) {
+          gateTries = 0;
+          gateLockUntil = Date.now() + LOCK_MS;
+          input.value = '';
+          if (!gateTimer) gateTimer = setInterval(tickLock, 500);
+          tickLock();
+          return;
+        }
+        fail('비밀번호가 맞지 않아요. (' + gateTries + '/' + LOCK_TRIES + ')');
+      });
     }
 
     bd.addEventListener('click', function (e) {
@@ -277,9 +293,8 @@
       else submit();
     });
     input.addEventListener('input', function () {
-      input.value = String(input.value).replace(/[^0-9]/g, '').slice(0, 4);
+      input.value = String(input.value).replace(/\s+/g, '').slice(0, 12);
       err.textContent = '';
-      if (input.value.length === 4) setTimeout(submit, 120);
     });
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
     return bd;
@@ -327,12 +342,13 @@
   }
   function getUserName() { return String(lsGet('sb_uname') || '').trim(); }
   function setUserName(n) { lsSet('sb_uname', String(n || '').trim().slice(0, 40)); }
-  function workerReq(path, method, body, pin) {
+  function workerReq(path, method, body, pin, opt) {
     var headers = { 'Content-Type': 'application/json' };
     if (pin) headers['X-Admin-Pin'] = pin;
-    var opt = { method: method || 'GET', mode: 'cors', cache: 'no-store', headers: headers };
-    if (body !== undefined) opt.body = JSON.stringify(body);
-    return fetch(WORKER_API + path, opt).then(function (r) {
+    var o = { method: method || 'GET', mode: 'cors', cache: 'no-store', headers: headers };
+    if (body !== undefined) o.body = JSON.stringify(body);
+    if (opt && opt.keepalive) o.keepalive = true;
+    return fetch(WORKER_API + path, o).then(function (r) {
       return r.json().then(function (j) { return { status: r.status, ok: r.ok, data: j }; });
     });
   }
@@ -354,6 +370,90 @@
   function adminInbox(pin) { return workerReq('/admin/inbox', 'GET', undefined, pin).then(function (r) { return r.data; }); }
   function adminSaveInbox(pin, data) { return workerReq('/admin/inbox', 'POST', data || {}, pin).then(function (r) { return r.data; }); }
 
+  /* ---------- 관리자 비밀번호 확인·변경, 학생별 수업 현황, 공지·메시지 ---------- */
+  function adminAuth(pin) { return workerReq('/admin/auth', 'POST', { pin: pin || '' }).then(function (r) { return r.data; }); }
+  function adminSetPin(pin, newPin) { return workerReq('/admin/pin', 'POST', { newPin: newPin }, pin).then(function (r) { return r.data; }); }
+  function adminProgress(pin) { return workerReq('/admin/progress', 'GET', undefined, pin).then(function (r) { return r.data; }); }
+  function adminNotices(pin) { return workerReq('/admin/notices', 'GET', undefined, pin).then(function (r) { return r.data; }); }
+  function adminSaveNotice(pin, body) { return workerReq('/admin/notice', 'POST', body || {}, pin).then(function (r) { return r.data; }); }
+  function adminDeleteNotice(pin, body) { return workerReq('/admin/notice/delete', 'POST', body || {}, pin).then(function (r) { return r.data; }); }
+  function getNotices(uid) { return workerReq('/notices?uid=' + encodeURIComponent(uid || getUid()), 'GET').then(function (r) { return r.data; }); }
+
+  /* ---------- 학습 현황 요약(이 기기의 학습 기록 → 서버로 올리기) ----------
+     · sb2_log_YYYY-MM-DD(학습·오답 단어), sb2_wlog_YYYY-MM-DD(외운 단어), sb2_wgoal_YYYY-MM-DD(목표 달성)
+     · sv_day_YYYY-MM-DD(study-logger.js 가 합쳐 둔 화면·유형별 시간·시도·정답)
+     를 날짜별로 합쳐 최근 60일을 보낸다. 다른 기기 진도는 이 기기에 없으므로 이 기기 기록만 올라간다. */
+  function parseJson(s) { try { var o = JSON.parse(s); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; } }
+  function buildProgress() {
+    var days = {};
+    var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+    function ent(d) { return days[d] || (days[d] = {}); }
+    var n = 0;
+    try { n = window.localStorage.length; } catch (e) { n = 0; }
+    for (var i = 0; i < n; i++) {
+      var k = '';
+      try { k = window.localStorage.key(i) || ''; } catch (e) { continue; }
+      if (k.indexOf('sb2_log_') === 0) {
+        var d0 = k.slice(8); if (!DAY_RE.test(d0)) continue;
+        var v0 = parseJson(lsGet(k)); if (!v0) continue;
+        var sc = (v0.s && typeof v0.s === 'object') ? Object.keys(v0.s).length : 0;
+        var wobj = (v0.w && typeof v0.w === 'object') ? v0.w : {};
+        var wids = Object.keys(wobj), wt = 0;
+        for (var j = 0; j < wids.length; j++) wt += (+wobj[wids[j]] || 0);
+        if (!sc && !wids.length) continue;
+        var e0 = ent(d0);
+        if (sc) e0.s = sc;
+        if (wids.length) { e0.wr = wids.length; e0.wn = wt; }
+      } else if (k.indexOf('sb2_wlog_') === 0) {
+        var d1 = k.slice(9); if (!DAY_RE.test(d1)) continue;
+        var v1 = parseJson(lsGet(k)); if (!v1) continue;
+        var c1 = Object.keys(v1).length;
+        if (c1) ent(d1).w = c1;
+      } else if (k.indexOf('sb2_wgoal_') === 0) {
+        var d2 = k.slice(10); if (!DAY_RE.test(d2)) continue;
+        ent(d2).goal = 1;
+      } else if (k.indexOf('sv_day_') === 0) {
+        var d3 = k.slice(7); if (!DAY_RE.test(d3)) continue;
+        var v3 = parseJson(lsGet(k)); if (!v3) continue;
+        var e3 = ent(d3);
+        e3.sec = Math.round(+v3.sec || 0);
+        e3.att = Math.round(+v3.att || 0);
+        e3.corr = Math.round(+v3.corr || 0);
+        if (v3.views && typeof v3.views === 'object') e3.views = v3.views;
+        if (v3.cats && typeof v3.cats === 'object') e3.cats = v3.cats;
+        if (v3.weak && typeof v3.weak === 'object') e3.weak = v3.weak;
+      }
+    }
+    var dates = Object.keys(days).sort().slice(-60);
+    var out = {};
+    for (var x = 0; x < dates.length; x++) {
+      var d = dates[x], o = days[d];
+      if (o.s || o.w || o.wr || o.sec || o.att) out[d] = o;
+    }
+    return {
+      v: 2,
+      level: String(lsGet('sb2_app_level') || '').slice(0, 12),
+      xp: Math.max(0, Math.round(+(lsGet('sb2_lg_xp') || 0) || 0)),
+      coin: Math.max(0, Math.round(+(lsGet('sb2_coin') || 0) || 0)),
+      days: out
+    };
+  }
+  var progressBusy = false, progressSig = '';
+  function syncProgress(force, keepalive) {
+    if (progressBusy || !window.fetch) return Promise.resolve(false);
+    var nm = getUserName();
+    if (!nm) return Promise.resolve(false);
+    var data = buildProgress();
+    var sig = JSON.stringify(data);
+    if (!force && sig === progressSig) return Promise.resolve(false);
+    progressBusy = true;
+    return workerReq('/progress', 'POST', { uid: getUid(), name: nm, data: data }, undefined, { keepalive: !!keepalive }).then(function (r) {
+      progressBusy = false;
+      if (r && r.ok && r.data && r.data.ok) { progressSig = sig; return true; }
+      return false;
+    }, function () { progressBusy = false; return false; });
+  }
+
   /* ---------- 작은 도우미 ---------- */
   function num(n) { return n == null ? '–' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function shortDate(dateStr) { var p = dateStr.split('-'); return (+p[1]) + '/' + (+p[2]); }
@@ -364,6 +464,13 @@
     num: num, shortDate: shortDate,
     workerApi: WORKER_API, getUid: getUid, getUserName: getUserName, setUserName: setUserName,
     trackUser: trackUser, adminUsers: adminUsers, adminMode: adminMode, adminUser: adminUser,
-    sendContact: sendContact, getContactInfo: getContactInfo, adminInbox: adminInbox, adminSaveInbox: adminSaveInbox
+    sendContact: sendContact, getContactInfo: getContactInfo, adminInbox: adminInbox, adminSaveInbox: adminSaveInbox,
+    adminAuth: adminAuth, adminSetPin: adminSetPin, adminProgress: adminProgress,
+    adminNotices: adminNotices, adminSaveNotice: adminSaveNotice, adminDeleteNotice: adminDeleteNotice,
+    getNotices: getNotices, buildProgress: buildProgress, syncProgress: syncProgress
   };
+
+  /* 학습 현황 자동 올리기: 2분마다 바뀐 기록이 있으면 올리고, 화면을 닫을 때도 올린다 */
+  try { setInterval(function () { try { syncProgress(false); } catch (e) {} }, 120000); } catch (e) {}
+  try { window.addEventListener('pagehide', function () { try { syncProgress(true, true); } catch (e) {} }); } catch (e) {}
 })();
