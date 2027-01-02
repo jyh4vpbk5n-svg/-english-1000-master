@@ -1,10 +1,11 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) v17 — 따뜻한 미색 + 포레스트 그린 (Piascore 스타일)
+   트리니티스코어 (TrinityScore) v19 — 따뜻한 미색 + 포레스트 그린 (Piascore 스타일)
    v9: 스마트 여백 자르기(잉크 경계 크롭) · 전체 화면(악보만) · 떠 있는 화살표/쪽 점 정리
    v10: 여백 조절 0~160%(제목·푸터 빼고 음표만 꽉) · 위·아래/좌·우 더 자르기 · 전체 화면 상태바까지 종이색
    v11: 2페이지 틈 1px+1px 책등선 · 정밀 크롭(코어 v3) · 같은 배율 펼침면 · 화면 꽉 채우기(세로)·배율 · 마지막 단독 쪽 왼쪽 슬롯 고정
    v16: 전체 화면 상단 바 완전 제거(배경·블러·그림자 0) · 전체 화면에서 바로 필기(미니 펜 버튼·필기바 최소화) · 필기모드 임시 핀치 확대/복귀 · 필기 민감도 최대
    v17: 전체 화면 상단 흐림 구역 회피 여백(윗쪽 한정 28px = 안전영역+4px) — 전체 화면의 .pages / .scroll-wrap / .half-wrap 윗 패딩은 app.js fsTopClear() 가 넣고(아래·좌우는 0 그대로), 그 띠 배경은 --paper-bg(검출한 악보 종이색)로 이어져 이음새가 없다
+   v19: 전체 화면·일반 열람·분할화면 두 손가락 핀치 임시 확대(1.0~3.5×)·팬 · 미니 배지(1.5× · 원래대로) — #viewer.tz-on 이면 표시
    ========================================================================== */
 :root{
   --bg:#FAF7F0; --panel:#FFFDF9; --sub:#F2EDE2; --line:#E2DACB; --stage:#EFEAE0;
@@ -223,6 +224,18 @@ body.theme-dark .pages.spread .page-holder:last-child{box-shadow:0 5px 20px rgba
 /* v16: 필기모드 임시 핀치 확대 — 확대 상태에서는 무대 스크롤을 막고 변환을 GPU 로 */
 #viewer.tz-on .stage{overflow:hidden !important}
 #viewer.tz-on .stage.swiping .page-holder{pointer-events:none}
+/* v19: 두 손가락 임시 확대 중 뜼는 미니 배지 — 현재 배율과 복귀 버튼(누르면 1.0×). 악보를 가리지 않게 아래 가운데 */
+.tz-badge{display:none; position:absolute; left:50%; bottom:calc(var(--safe-b, 0px) + 92px); transform:translateX(-50%); z-index:45;
+  align-items:center; justify-content:center; gap:4px; height:34px; padding:0 14px; border:1px solid rgba(255,255,255,.5); border-radius:17px;
+  background:rgba(35,85,60,.88); color:#fff; font-size:12.5px; font-weight:700; letter-spacing:.01em; white-space:nowrap;
+  box-shadow:0 4px 14px rgba(20,30,22,.28), 0 1px 2px rgba(0,0,0,.12); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation; cursor:pointer; user-select:none}
+.tz-badge:active{background:rgba(47,111,78,.98)}
+#viewer.tz-on .tz-badge{display:flex}
+#viewer.ui-hidden .tz-badge{bottom:calc(var(--safe-b, 0px) + 18px)}
+/* 전체 화면 필기바(위)·필기 트레이·미니 펜 버튼과 겹치지 않게: 필기 중에는 배지를 맨 위 가운데(필기바 아래)로 */
+#viewer.ui-hidden.ink-on .tz-badge{top:calc(var(--safe-t, 0px) + 54px); bottom:auto}
+#viewer.ui-hidden.ink-on.inkbar-mini .tz-badge{top:auto; bottom:calc(var(--safe-b, 0px) + 18px)}
 /* v10: 전체 화면에서는 상태바 바로 밑까지 악보 종이색이 이어지도록 상단 안전영역 스크림·테두리 띠를 없앤다 */
 html.fullscreen-paper, html.fullscreen-paper body{background:var(--paper-bg,#fff) !important}
 html.fullscreen-paper #viewer{background:var(--paper-bg,#fff)}

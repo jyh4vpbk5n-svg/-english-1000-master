@@ -1,5 +1,5 @@
 /* ==========================================================================
-   트리니티스코어 (TrinityScore) v18 — 파이스코어 스타일 악보 뷰어
+   트리니티스코어 (TrinityScore) v19 — 파이스코어 스타일 악보 뷰어
    미색 + 포레스트 그린 테마 · 서랍 보관함 · 책 표지 격자 · 열린 악보 탭 · 필기모드
    v16: 전체 화면 상단 바 완전 투명(배경·블러 0) · 전체 화면 바로 필기(미니 펜·필기바 자동 접기) ·
         필기모드 임시 핀치 확대/오므리면 복귀 · 필기 민감도 최대(즉시 점·팜 무시·좌표 캐시)
@@ -8,6 +8,11 @@
    v18: 공유 받기 — 안드로이드 크롬 PWA 공유 시트 「공유 → 트리니티스코어」로 받은 PDF·이미지를
         서비스워커가 인박스(trinity_share_inbox_v1)에 넣고 ./?shared=1 로 보내면 자동으로 악보에 추가해 열어 준다.
         file_handlers(launchQueue) · 데스크톱/iPad 드래그 앤 드롭도 같은 가져오기 파이프라인으로 연결
+   v19: 전체 화면·일반 열람·분할화면에서 두 손가락 핀치 줌 — 확대 잠금 ON 이어도 두 손가락 거리 변화가
+        임계치(14px)를 넘으면 임시 확대(1.0~3.5×)+팬, 1.08× 이하로 오므리거나 미니 배지(1.5× · 원래대로)를
+        누르면 저장된 크기로 복귀. 확대 중 한 손가락 드래그는 쪽 넘김이 아니라 악보 이동(팬),
+        1.0× 복귀 후 탭(왼 28/가운데 44/오른 28%)·플릭 페이지 넘김 즉시 정상. 더블탭·미세 접촉·Ctrl+휠 오작동 차단은 유지.
+        touch 이벤트 폴백(포인터 이벤트 없는 WebView) 포함
    ========================================================================== */
 'use strict';
 
@@ -1370,7 +1375,7 @@ function syncAdjustUI() {
   if (sc) syncTrimUI(sc);
   syncFillUI(sc);
   const zl = $id('chkZoomLock'); if (zl) zl.checked = !!S.zoomLock;
-  const hint = $id('zoomLockHint'); if (hint) hint.textContent = S.zoomLock ? '켜면 손이 스쳐도 확대 배율이 고정돼요' : '끄면 두 손가락으로 자유롭게 확대할 수 있어요';
+  const hint = $id('zoomLockHint'); if (hint) hint.textContent = S.zoomLock ? '켜면 손이 스쳐도 배율은 고정 — 두 손가락으로 잠깐 확대(오므리면 원래대로)만 돼요' : '끄면 두 손가락으로 자유롭게 확대 배율을 바꿀 수 있어요';
   const fsb = $id('btnPopFs'); if (fsb) { fsb.classList.toggle('on', !!S.uiHidden); const ft = fsb.querySelector('span'); if (ft) ft.textContent = S.uiHidden ? '도구 보기' : '전체화면'; }
   // '현재 페이지' 모드에서 조정 중인 쪽을 무대에 살짝 표시
   const selIdx = (S.adjMode === 'page' && tgt) ? tgt.idx : -1;
@@ -2022,10 +2027,21 @@ async function eraseItemAt(layer, index) {
    확대는 무대 안의 현재 악보 묶음(.pages)에 CSS transform 만 걸기 때문에 캔버스·필기 좌표(정규화)·크롭/여백
    계산은 전혀 건드리지 않는다. 필기 좌표는 holder.getBoundingClientRect() 기준이라 확대 중에도 손끝 밑 음표에 정확히 대응한다. */
 const TZ = { k: 1, tx: 0, ty: 0 };
-const TZ_MIN = 1, TZ_MAX = 3.5, TZ_SNAP = 1.08;
-let tpinch = null, panTouch = null, inkTapInfo = null, inkLastTap = null, tzAnimTimer = null;
+const TZ_MIN = 1, TZ_MAX = 3.5, TZ_SNAP = 1.08, TZ_THRESH = 14; // TZ_THRESH(px): 두 손가락 거리 변화가 이만큼 넘어야 확대 시작 — 미세 접촉 오작동 0
+let tpinch = null, panTouch = null, inkTapInfo = null, inkLastTap = null, tzAnimTimer = null, zoomLastTap = null, tzFbPts = null, tzFbPan = null, tzHintShown = false;
 function tzActive() { return TZ.k > 1.001; }
 function tzWrap() { return currentWrapEl(); }
+/* v19: 두 손가락 좌표 — 포인터 이벤트의 터치가 우선, 없으면 touch 이벤트 폴백 좌표 */
+function tzTouchPoints() {
+  const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch');
+  if (ts.length >= 2) return ts;
+  if (tzFbPts && tzFbPts.length >= 2) return tzFbPts;
+  return ts;
+}
+function tzBadgeUpdate() {
+  const b = $id('tzBadgeTxt');
+  if (b) b.textContent = (Math.round(TZ.k * 10) / 10).toFixed(1) + '× · 원래대로';
+}
 function applyTempZoom(anim) {
   const wrap = tzWrap(); const viewer = $id('viewer');
   if (!tzActive() && Math.abs(TZ.tx) < 0.01 && Math.abs(TZ.ty) < 0.01) {
@@ -2033,6 +2049,7 @@ function applyTempZoom(anim) {
     viewer.classList.remove('tz-on'); return;
   }
   viewer.classList.add('tz-on');
+  tzBadgeUpdate();
   if (!wrap) return;
   wrap.style.transformOrigin = '0 0';
   wrap.style.transition = anim ? 'transform .2s cubic-bezier(.2,.8,.2,1)' : 'none';
@@ -2040,7 +2057,7 @@ function applyTempZoom(anim) {
   wrap.style.willChange = 'transform';
 }
 function resetTempZoom(instant) {
-  tpinch = null; panTouch = null;
+  tpinch = null; panTouch = null; tzFbPts = null; tzFbPan = null; zoomLastTap = null;
   clearTimeout(tzAnimTimer);
   const was = tzActive() || Math.abs(TZ.tx) >= 0.01 || Math.abs(TZ.ty) >= 0.01;
   TZ.k = 1; TZ.tx = 0; TZ.ty = 0;
@@ -2057,19 +2074,27 @@ function tzBox() {
   const r = wrap.getBoundingClientRect();
   return { ox: r.left - TZ.tx, oy: r.top - TZ.ty, wc: r.width / TZ.k, hc: r.height / TZ.k };
 }
-function startTempPinch() {
-  const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch'); if (ts.length < 2) return;
+function startTempPinch(pts) {
+  const ts = (pts && pts.length >= 2) ? pts : tzTouchPoints(); if (ts.length < 2) return;
   const bx = tzBox(); if (!bx) return;
   tpinch = { d0: Math.max(10, Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y)),
     mid0: { x: (ts[0].x + ts[1].x) / 2, y: (ts[0].y + ts[1].y) / 2 },
-    k0: TZ.k, tx0: TZ.tx, ty0: TZ.ty, box: bx, snap: false };
+    k0: TZ.k, tx0: TZ.tx, ty0: TZ.ty, box: bx, snap: false, active: false };
 }
-function updateTempPinch() {
+function updateTempPinch(pts) {
   if (!tpinch) return;
-  const ts = Array.from(ptrs.values()).filter((p) => p.type === 'touch'); if (ts.length < 2) return;
+  const ts = (pts && pts.length >= 2) ? pts : tzTouchPoints(); if (ts.length < 2) return;
   const d = Math.hypot(ts[0].x - ts[1].x, ts[0].y - ts[1].y);
   const mid = { x: (ts[0].x + ts[1].x) / 2, y: (ts[0].y + ts[1].y) / 2 };
-  const raw = tpinch.k0 * d / tpinch.d0;
+  const dd = d - tpinch.d0;
+  // v19: 두 손가락 거리 변화가 임계치(14px)를 넘기 전에는 아무 변화도 주지 않는다 — 손이 스치거나 미세하게 흔들릴 때 오작동 0
+  if (!tpinch.active) {
+    if (Math.abs(dd) < TZ_THRESH) return;
+    tpinch.active = true;
+  }
+  // 임계치를 넘긴 만큼만 반영해 확대가 1.0×(또는 k0)에서 끊김 없이 시작
+  const dEff = Math.max(1, tpinch.d0 + (dd > 0 ? dd - TZ_THRESH : dd + TZ_THRESH));
+  const raw = tpinch.k0 * dEff / tpinch.d0;
   const k = clamp(raw, TZ_MIN, TZ_MAX);
   if (raw <= TZ_SNAP) tpinch.snap = true; else if (raw > TZ_SNAP + 0.08) tpinch.snap = false;
   if (k <= 1.0005) { TZ.k = 1; TZ.tx = 0; TZ.ty = 0; applyTempZoom(false); return; }
@@ -2081,13 +2106,28 @@ function updateTempPinch() {
   ty = tzClampAxis(ty, bx.oy, k * bx.hc, st.clientHeight);
   TZ.k = k; TZ.tx = tx; TZ.ty = ty;
   applyTempZoom(false);
+  // v19: 처음 한 번만 짧게 안내(전체 화면·일반 열람 모두)
+  if (!S.inkMode && !tzHintShown && TZ.k > 1.08) { tzHintShown = true; toast('임시 확대 중 — 오므리면 원래 크기로 돌아와요', 1500); }
 }
-function endTempPinch() {
+function endTempPinch(remainTouch) {
   if (!tpinch) return;
   const snap = tpinch.snap || TZ.k <= TZ_SNAP + 0.002;
   tpinch = null;
-  if (snap) resetTempZoom(false);
-  else if (TZ.k <= 1.0005) resetTempZoom(true);
+  if (snap) { resetTempZoom(false); return; }
+  if (TZ.k <= 1.0005) { resetTempZoom(true); return; }
+  // v19: 두 손가락 중 하나를 떼면 남은 손가락으로 바로 이어서 팬(쪽 넘김·탭 전환 없음)
+  const rem = (remainTouch && remainTouch[0]) || null;
+  if (rem && tzActive()) {
+    panTouch = { id: rem.id, x: rem.x, y: rem.y, tx: TZ.tx, ty: TZ.ty };
+    if (!S.inkMode) tapInfo = { id: rem.id, x: rem.x, y: rem.y, t: 0, moved: true, zoomTap: true };
+  }
+}
+/* v19: 일반 열람·전체 화면에서 임시 확대 중 한 손가락 톡 — 두 번 톡이면 원래 크기로 복귀(한 번 톡은 아무 일도 안 함) */
+function handleZoomTap(ti) {
+  const now = performance.now();
+  const dbl = zoomLastTap && (now - zoomLastTap.t < 340) && Math.hypot(ti.x - zoomLastTap.x, ti.y - zoomLastTap.y) < 44;
+  zoomLastTap = { t: now, x: ti.x, y: ti.y };
+  if (dbl) { zoomLastTap = null; if (tzActive()) { resetTempZoom(false); toast('원래 크기로 돌아왔어요', 1000); } }
 }
 function tzPanTo(tx0, ty0, dx, dy) {
   const bx = tzBox(); if (!bx) return;
@@ -2126,14 +2166,20 @@ function wireStagePointer() {
     if (draw && draw.pointerId !== e.pointerId && draw.pointerType !== 'touch') return;
     const holder = e.target.closest('.page-holder');
     const layer = holder ? S.layers.find((l) => l.holder === holder) : null;
-    ptrs.set(e.pointerId, { type: e.pointerType, x: e.clientX, y: e.clientY });
+    ptrs.set(e.pointerId, { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY });
     const touchCount = Array.from(ptrs.values()).filter((p) => p.type === 'touch').length;
     if (touchCount >= 2) {
       // v16: 필기모드에서는 '확대 잠금'과 무관하게 두 손가락 임시 확대(오므리면 원래 크기로 복귀)
-      if (S.inkMode) { if (!tpinch) startTempPinch(); }
-      else if (!S.zoomLock) startPinch();
+      // v19: 전체 화면·일반 열람·분할화면에서도 확대 잠금 ON 이면 두 손가락 임시 핀치 확대(1.0~3.5×, 14px 임계치) + 팬
+      if (S.inkMode || S.zoomLock) { if (!tpinch) startTempPinch(); }
+      else startPinch();
       if (draw) abortDraw();
-      panTouch = null; inkTapInfo = null;
+      panTouch = null; inkTapInfo = null; tzFbPan = null;
+      if (!S.inkMode) {
+        // v19: 한 손가락으로 시작된 스와이프·탭 추적은 취소 — 핀치 뒤에 쪽이 넘어가거나 탭으로 처리되지 않게
+        if (swipe) { abortSwipe(swipe); swipe = null; }
+        tapInfo = null;
+      }
       return;
     }
     const canDraw = S.inkMode && S.tool !== 'none' && layer && (!isTouch || !S.penOnly);
@@ -2174,6 +2220,13 @@ function wireStagePointer() {
       }
       return;
     }
+    // v19: 임시 확대(1.0× 초과) 중 일반 열람·전체 화면에서 한 손가락 = 악보 이동(팬). 쪽 넘김 스와이프 없음
+    if (!S.inkMode && tzActive()) {
+      panTouch = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: TZ.tx, ty: TZ.ty };
+      tapInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false, zoomTap: true };
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      return;
+    }
     finishPendingSwipe();
     if (swipe) abortSwipe(swipe);
     tapInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
@@ -2187,6 +2240,7 @@ function wireStagePointer() {
     if (panTouch && e.pointerId === panTouch.id) {
       e.preventDefault();
       if (inkTapInfo && inkTapInfo.id === e.pointerId && Math.hypot(e.clientX - inkTapInfo.x, e.clientY - inkTapInfo.y) > 10) inkTapInfo.moved = true;
+      if (tapInfo && tapInfo.id === e.pointerId && Math.hypot(e.clientX - tapInfo.x, e.clientY - tapInfo.y) > 10) tapInfo.moved = true;
       tzPanTo(panTouch.tx, panTouch.ty, e.clientX - panTouch.x, e.clientY - panTouch.y);
       return;
     }
@@ -2224,8 +2278,9 @@ function wireStagePointer() {
   function endPointer(e) {
     ptrs.delete(e.pointerId);
     const cancelled = e.type === 'pointercancel';
-    if (pinch && Array.from(ptrs.values()).filter((p) => p.type === 'touch').length < 2) { pinch = null; scheduleRender(60); }
-    if (tpinch && Array.from(ptrs.values()).filter((p) => p.type === 'touch').length < 2) endTempPinch();
+    const touchLeft = Array.from(ptrs.values()).filter((p) => p.type === 'touch');
+    if (pinch && touchLeft.length < 2) { pinch = null; scheduleRender(60); }
+    if (tpinch && touchLeft.length < 2) endTempPinch(touchLeft);
     if (panTouch && e.pointerId === panTouch.id) panTouch = null;
     if (draw && e.pointerId === draw.pointerId) {
       const d = draw; draw = null;
@@ -2253,6 +2308,11 @@ function wireStagePointer() {
     if (swipe && swipe.id === e.pointerId) { const tr = swipe; swipe = null; finishSwipe(tr, cancelled ? null : e, cancelled); }
     if (tapInfo && tapInfo.id === e.pointerId) {
       const ti = tapInfo; tapInfo = null;
+      if (ti.zoomTap) {
+        // v19: 임시 확대 중 한 손가락 톡 — 두 번 톡 = 원래대로, 한 번 톡은 아무 일도 안 함(쪽 넘김·도구 전환 금지)
+        if (!cancelled && !ti.moved && ti.t && performance.now() - ti.t < 450) handleZoomTap(ti);
+        return;
+      }
       const dt = performance.now() - ti.t;
       if (!cancelled && !ti.moved && dt < 500) {
         if (S.uiHidden) {
@@ -2284,10 +2344,61 @@ function wireStagePointer() {
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); }, { passive: false }));
   // v16: 필기모드에서 애플 펜슬·손가락 획이 Safari 기본 동작(선택·스크리블·스크롤)에 채이지 않게 touchstart 도 바로 막는다
   //   (두 손가락 이상일 때는 핀치 확대를 위해 그대로 둔다)
+  // v19: touch 이벤트 폴백 — 포인터 이벤트가 오지 않는 WebView/브라우저에서도 두 손가락 핀치 확대·팬이 동작한다.
+  //   포인터 이벤트가 정상이면 ptrs 에 터치가 먼저 들어와 있어(touchstart 보다 pointerdown 이 먼저) 이 폴백을 타지 않는다.
+  const ptrTouchCount = () => Array.from(ptrs.values()).filter((p) => p.type === 'touch').length;
   stage.addEventListener('touchstart', (e) => {
+    const ts = e.touches ? Array.from(e.touches) : [];
+    if (ts.length >= 2 && ptrTouchCount() < 2 && (S.inkMode || S.zoomLock)) {
+      if (e.cancelable) e.preventDefault();
+      tzFbPts = [{ x: ts[0].clientX, y: ts[0].clientY }, { x: ts[1].clientX, y: ts[1].clientY }];
+      tzFbPan = null; panTouch = null;
+      if (!tpinch) startTempPinch(tzFbPts);
+      if (draw) abortDraw();
+      if (!S.inkMode) { if (swipe) { abortSwipe(swipe); swipe = null; } tapInfo = null; }
+      return;
+    }
+    // v19: 폴백 환경에서 임시 확대 중 새 한 손가락 = 팬
+    if (ts.length === 1 && tzActive() && ptrTouchCount() === 0 && !S.inkMode) {
+      if (e.cancelable) e.preventDefault();
+      const t = ts[0];
+      tzFbPan = { id: t.identifier, x: t.clientX, y: t.clientY, tx: TZ.tx, ty: TZ.ty };
+      return;
+    }
     if (!S.inkMode) return;
-    if (e.touches && e.touches.length === 1 && e.cancelable) e.preventDefault();
+    if (ts.length === 1 && e.cancelable) e.preventDefault();
   }, { passive: false });
+  stage.addEventListener('touchmove', (e) => {
+    const ts = e.touches ? Array.from(e.touches) : [];
+    if (tzFbPts) {
+      if (e.cancelable) e.preventDefault();
+      if (ts.length >= 2) {
+        tzFbPts = [{ x: ts[0].clientX, y: ts[0].clientY }, { x: ts[1].clientX, y: ts[1].clientY }];
+        if (tpinch) updateTempPinch(tzFbPts);
+      }
+      return;
+    }
+    if (tzFbPan) {
+      const t = ts.find((x) => x.identifier === tzFbPan.id);
+      if (t) { if (e.cancelable) e.preventDefault(); tzPanTo(tzFbPan.tx, tzFbPan.ty, t.clientX - tzFbPan.x, t.clientY - tzFbPan.y); }
+    }
+  }, { passive: false });
+  const tzFbEnd = (e) => {
+    const ts = e.touches ? Array.from(e.touches) : [];
+    if (tzFbPts) {
+      tzFbPts = null;
+      const rem = ts[0];
+      if (tpinch) endTempPinch(rem ? [{ id: rem.identifier, x: rem.clientX, y: rem.clientY }] : []);
+      if (rem && tzActive()) {
+        panTouch = null;
+        tzFbPan = { id: rem.identifier, x: rem.clientX, y: rem.clientY, tx: TZ.tx, ty: TZ.ty };
+      }
+      return;
+    }
+    if (tzFbPan && !ts.some((x) => x.identifier === tzFbPan.id)) tzFbPan = null;
+  };
+  stage.addEventListener('touchend', tzFbEnd, { passive: true });
+  stage.addEventListener('touchcancel', tzFbEnd, { passive: true });
   // 연속 탭(더블탭)으로 인한 브라우저 확대 방지
   let lastTapEnd = 0, lastTapX = 0, lastTapY = 0;
   stage.addEventListener('touchend', (e) => {
@@ -4110,6 +4221,11 @@ function wireUI() {
   // v16: 전체 화면에서 펜 버튼 하나로 바로 필기 시작 · 필기바 접기/펼치기
   $id('fsInkBtn')?.addEventListener('click', () => { setInkMode(true); toast('필기 시작 — 펜으로 바로 쓰면 돼요', 1200); });
   $id('fsInkMini')?.addEventListener('click', () => setInkBarMini(false));
+  // v19: 임시 확대 중 뜼는 미니 배지(1.5× · 원래대로) — 누르면 저장된 기본 크기(1.0×)로 복귀
+  $id('tzBadge')?.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (tzActive() || tpinch || panTouch) { resetTempZoom(false); toast('원래 크기로 돌아왔어요', 1000); }
+  });
   $id('btnInkMini')?.addEventListener('click', () => setInkBarMini(true));
 
   /* ---------- 필기 퀵 색상 (파랑·빨강·검정 펜 / 노랑·연두 형광펜) ---------- */
@@ -4297,7 +4413,7 @@ function wireUI() {
     S.zoomLock = !!e.target.checked;
     try { localStorage.setItem('ts_zoomlock', S.zoomLock ? '1' : '0'); } catch (err) {}
     if (S.zoomLock) pinch = null;
-    const hint = $id('zoomLockHint'); if (hint) hint.textContent = S.zoomLock ? '켜면 손이 스쳐도 확대 배율이 고정돼요' : '끄면 두 손가락으로 자유롭게 확대할 수 있어요';
+    const hint = $id('zoomLockHint'); if (hint) hint.textContent = S.zoomLock ? '켜면 손이 스쳐도 배율은 고정 — 두 손가락으로 잠깐 확대(오므리면 원래대로)만 돼요' : '끄면 두 손가락으로 자유롭게 확대 배율을 바꿀 수 있어요';
     requestAnimationFrame(layoutPop);
     toast(S.zoomLock ? '확대 잠금 켜짐 — 배율이 고정돼요' : '확대 잠금 꺼짐 — 두 손가락으로 확대할 수 있어요', 1800);
   });
@@ -4785,7 +4901,7 @@ function buildInkModeDefaults() {
   updateSwatches(); syncInkTools();
 }
 Object.assign(window.TS, { evalWink, winkNewState, winkThreshFromSens, WINK, winkEnable, winkDisable, winkFire, targetBoxFor, pairTargetBoxes, boxForTarget, cropBoxFor, sizeLabel, pairCropAligned, stepDir, renderStage, measureInkBox, detectInkCore, inkBoxOf,
-  TZ, tzActive, resetTempZoom, setInkBarMini, setInkMode, normalizeFromRect: normalizedFromRect, strokeWidthPx, INK_MIN_PX, handleInkTap, annCache, fsTopClear, FS_TOP_CLEAR,
+  TZ, tzActive, resetTempZoom, setInkBarMini, setInkMode, normalizeFromRect: normalizedFromRect, strokeWidthPx, INK_MIN_PX, handleInkTap, annCache, fsTopClear, FS_TOP_CLEAR, TZ_THRESH,
   processSharedInbox, autoImportSharedFiles, shareInboxTakeAll, SHARE_INBOX_DB });
 
 init().catch((e) => {
