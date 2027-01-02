@@ -322,6 +322,8 @@ body.theme-dark .edge-metro{background:rgba(29,33,28,.94)}
 #popAdjust .adj-l2::-webkit-scrollbar{display:none}
 #popAdjust .adj-scope{flex:0 0 auto; margin:0; padding:2px; border-radius:9px}
 #popAdjust .adj-scope .seg-btn{min-height:28px; padding:0 11px; font-size:12.5px; border-radius:7px}
+/* v15: 전체/현재 활성 버튼을 한눈에 — 꽉 찬 강조색 + 흰 글씨(자동 버튼·켜진 칩과 같은 느낌). v14 까지는 흰 패널 위 강조색 글씨라 대비가 약했다 */
+#popAdjust .adj-scope .seg-btn.on{background:var(--accent); color:#fff; font-weight:800; box-shadow:0 1px 3px rgba(32,34,30,.28)}
 #popAdjust .adj-pagepick{flex:0 0 auto; display:flex; gap:4px; margin:0}
 #popAdjust .adj-pagepick .pick-btn{min-height:28px; padding:0 9px; border-radius:8px; border:1.5px solid var(--line); background:var(--panel); color:var(--accent); font-weight:700; font-size:12px; white-space:nowrap}
 #popAdjust .adj-pagepick .pick-btn.on{border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent)}

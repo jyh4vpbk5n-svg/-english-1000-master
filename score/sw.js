@@ -1,7 +1,7 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v14: v13 기능 유지 + 피아스코어식 대칭 여백 축소 크롭(0→160% 한 번에 비례 축소·2쪽 거울 대칭·오선 중심 고정) + 눈 윙크 페이지 넘김(MediaPipe FaceLandmarker, 기본 OFF·켤 때만 카메라)) */
-const CACHE = 'trinityscore-v14';
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 (v15: v14 기능 유지 + 스캔·사진 테두리/그림자를 걸러내는 잉크 경계 v5, 픽셀 크기·종횡비가 다른 사진 묶음도 2쪽 전체 조절이 양쪽 함께 움직이게 하는 거울 짝짓기, 전체/현재 활성 버튼 대비 개선) */
+const CACHE = 'trinityscore-v15';
 const ASSETS = [
-  './', 'index.html', 'styles.css?v=14', 'app.js?v=14', 'manifest.json',
+  './', 'index.html', 'styles.css?v=15', 'app.js?v=15', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'demo/page1.png', 'demo/page2.png', 'demo/page3.png'
