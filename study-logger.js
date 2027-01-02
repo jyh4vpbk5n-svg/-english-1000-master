@@ -1,11 +1,14 @@
 /* ============================================================
-   슈퍼보카 학습 로그 (study-logger.js)  v1.1 · 2026-12-30
+   슈퍼보카 학습 로그 (study-logger.js)  v1.2 · 2027-01-02
    ------------------------------------------------------------
    · 기기별 익명 ID(sv_uid)와 캐릭터 이름, 한국시간 날짜와 함께
      - 학습 화면(단어·회화·상황회화·시험·문법·리딩·복습·종합점검)에
        머물며 실제로 활동한 소요시간(초)
      - 공부한 단어·표현/문제 수, 틀린 횟수와 틀린 항목·유형
      을 모아 한 세션 기록으로 전송한다.
+   · v1.2 추가: 하루 한 키(sv_day_YYYY-MM-DD)에 화면별·유형별(발음·조립·퀴즈·
+     문법·리딩·상황회화·복습·종합점검) 시간(초)·시도·정답을 합친 로컬 요약을
+     남긴다(최근 60일). 관리자 '학생별 수업 현황'이 usage-stats.js 를 통해 서버로 올린다.
    · 전송 시점: ① 세트·레슨 완료 ② 학습 화면에서 나갈 때
      ③ pagehide / visibilitychange(hidden) 일 때 (sendBeacon 우선, keepalive fetch)
    · 받는 곳: Google 계정 저장용량이 가득 차(15GB 중 사진 14.86GB) Google Form을
@@ -106,7 +109,7 @@
     return {
       view: view, track: track, start: Date.now(), dur: 0,
       attempts: 0, correct: 0, wrongTotal: 0,
-      items: {}, wrongs: {}, weak: {}
+      items: {}, wrongs: {}, weak: {}, cats: {}
     };
   }
 
@@ -178,7 +181,11 @@
       if (!rec.w && w) rec.w = w;
       rec.n++;
       cur.attempts++;
-      if (ok) { rec.ok++; cur.correct++; }
+      var cat = K[0];
+      if (!cur.cats) cur.cats = {};
+      var cs = cur.cats[cat] || (cur.cats[cat] = { att: 0, corr: 0 });
+      cs.att++;
+      if (ok) { rec.ok++; cur.correct++; cs.corr++; }
       else {
         rec.bad++;
         cur.wrongTotal++;
@@ -228,7 +235,8 @@
       studied_more: Math.max(0, ids.length - studied.length),
       wrong: wrong,
       wrong_more: Math.max(0, wids.length - wrong.length),
-      weak: ch.weak
+      weak: ch.weak,
+      cats: ch.cats || {}
     };
     var rec = {
       rid: newRid(),
@@ -253,6 +261,81 @@
 
   function signature(ch, rec) {
     return [ch.start, rec.track, rec.date, rec.duration_sec, rec.studied_count, rec.wrong_count, rec.payload_json].join('|');
+  }
+
+  /* ---------- 날짜별 학습 요약(로컬) ----------
+     관리자 '학생별 수업 현황'에 올릴 요약. 하루 한 키(sv_day_YYYY-MM-DD)에
+     시간(초)·시도·정답을 화면별·유형별로 합쳐 둔다. 최근 60일만 남긴다. */
+  function viewOfTrack(track) {
+    var t = String(track || '');
+    if (t.indexOf('word:') === 0) return 'words';
+    if (t.indexOf('conv:') === 0) return 'conv';
+    if (t.indexOf('scene:') === 0) return 'scene';
+    if (t.indexOf('test:') === 0) return 'test';
+    if (t.indexOf('grammar:') === 0) return 'grammar';
+    if (t.indexOf('reading:') === 0) return 'reading';
+    if (t === 'review') return 'review';
+    if (t === 'checkpoint') return 'checkpoint';
+    return '';
+  }
+  function svDayKey(date) { return 'sv_day_' + date; }
+  function addDaySummary(ch, rec) {
+    try {
+      var date = (rec && rec.date) || kstDate();
+      var k = svDayKey(date);
+      var s = null;
+      try { s = JSON.parse(lsGet(k) || 'null'); } catch (e) {}
+      if (!s || typeof s !== 'object') s = { v: 1, sec: 0, att: 0, corr: 0, sessions: 0, views: {}, cats: {}, weak: {} };
+      s.sec = Math.round((+s.sec || 0) + (+rec.duration_sec || 0));
+      s.att = (+s.att || 0) + (+ch.attempts || 0);
+      s.corr = (+s.corr || 0) + (+ch.correct || 0);
+      s.sessions = (+s.sessions || 0) + 1;
+      var view = viewOfTrack(rec.track);
+      if (view && (ch.dur >= 1 || ch.attempts > 0)) {
+        var v = s.views[view];
+        if (!v) v = s.views[view] = { sec: 0, att: 0, corr: 0 };
+        v.sec = Math.round((+v.sec || 0) + (+rec.duration_sec || 0));
+        v.att = (+v.att || 0) + (+ch.attempts || 0);
+        v.corr = (+v.corr || 0) + (+ch.correct || 0);
+      }
+      var cats = ch.cats || {};
+      Object.keys(cats).forEach(function (c) {
+        var a = s.cats[c];
+        if (!a) a = s.cats[c] = { att: 0, corr: 0 };
+        a.att = (+a.att || 0) + (+cats[c].att || 0);
+        a.corr = (+a.corr || 0) + (+cats[c].corr || 0);
+      });
+      var weak = ch.weak || {};
+      Object.keys(weak).forEach(function (c) { s.weak[c] = (+s.weak[c] || 0) + (+weak[c] || 0); });
+      lsSet(k, JSON.stringify(s));
+      pruneDaySummaries();
+    } catch (e) {}
+  }
+  function pruneDaySummaries() {
+    try {
+      var keys = [], pre = 'sv_day_';
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var k = window.localStorage.key(i) || '';
+        if (k.indexOf(pre) === 0 && /^\d{4}-\d{2}-\d{2}$/.test(k.slice(pre.length))) keys.push(k);
+      }
+      if (keys.length <= 60) return;
+      keys.sort();
+      for (var j = 0; j < keys.length - 60; j++) { try { window.localStorage.removeItem(keys[j]); } catch (e) {} }
+    } catch (e) {}
+  }
+  function summary() {
+    var out = {};
+    try {
+      var pre = 'sv_day_';
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var k = window.localStorage.key(i) || '';
+        if (k.indexOf(pre) !== 0) continue;
+        var d = k.slice(pre.length);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+        try { var o = JSON.parse(lsGet(k) || 'null'); if (o && typeof o === 'object') out[d] = o; } catch (e) {}
+      }
+    } catch (e) {}
+    return out;
   }
 
   /* ---------- 보내기 (textdb.online) ---------- */
@@ -405,6 +488,7 @@
       var sig = signature(ch, rec);
       if (sig === lastSentSig) return false;
       lastSentSig = sig;
+      addDaySummary(ch, rec);
       var ok = false;
       if (CONFIG.mode === 'form' && CONFIG.formUrl) ok = sendForm(rec);
       else {
@@ -454,6 +538,7 @@
     drain: drain,
     touchRoster: touchRoster,
     outbox: function () { return readOutbox(); },
+    summary: summary,
     /* 진단용 */
     status: function () {
       return {
