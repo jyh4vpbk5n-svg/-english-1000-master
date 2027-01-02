@@ -250,11 +250,27 @@ function detectInkCore(data, w, h) {
       if (diff > 90 && L < bgLum - 10) mask[i] = 1;   // 색이 다른 잉크(빨간 펜·형광펜 등)
     }
   }
+  // v15: 가장자리 3% 띠 안에서 페이지 길이의 85% 이상을 꽉 채우는 가로·세로 직선(스캔 프레임·테두리선)은 잉크로 쓰지 않는다.
+  //      테두리가 음표와 맞닿아 덩어리가 합쳐지면(그러면 성분 판별로는 못 거른다) 악보 경계가 페이지 전체로 망가지므로,
+  //      덩어리를 묶기 전에 선 자체를 지운다. 오선은 페이지 폭의 100%를 채우며 가장자리 1% 안에 걸치지 않아 영향 없다.
+  const edgeTol = Math.max(3, Math.round(Math.min(w, h) * 0.006));
+  const band = Math.max(3, Math.round(Math.min(w, h) * 0.03));   // 바깥 3% 테두리 띠(스캔 테두리선·그림자 몫)
+  const lineW = band;                                             // 그 띠의 각 줄을 검사한다
+  for (let d = 0; d < lineW; d++) {
+    for (const y of [d, h - 1 - d]) {
+      let cnt = 0; const off = y * w; for (let x = 0; x < w; x++) if (mask[off + x]) cnt++;
+      if (cnt >= w * 0.85) for (let x = 0; x < w; x++) mask[off + x] = 0;
+    }
+    for (const x of [d, w - 1 - d]) {
+      if (x < 0 || x >= w) continue;
+      let cnt = 0; for (let y = 0; y < h; y++) if (mask[y * w + x]) cnt++;
+      if (cnt >= h * 0.85) for (let y = 0; y < h; y++) mask[y * w + x] = 0;
+    }
+  }
   // 8-이웃 연결 요소 — 스택 기반 flood fill (600k px 도 한 번에 수십 ms)
   const label = new Int32Array(n);   // 0 = 미방문
   const comps = [null];              // index 0 은 자리 채움
   const stack = new Int32Array(n);
-  const band = Math.max(3, Math.round(Math.min(w, h) * 0.03));   // 바깥 3% 테두리 띠(스캔 테두리선·그림자 몫)
   let cid = 0;
   for (let i = 0; i < n; i++) {
     if (!mask[i] || label[i]) continue;
@@ -289,7 +305,9 @@ function detectInkCore(data, w, h) {
   for (let k = 1; k < comps.length; k++) {
     const c = comps[k]; if (c.area < MIN_AREA) continue;
     const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
-    const touch = c.x0 <= 0 || c.y0 <= 0 || c.x1 >= w - 1 || c.y1 >= h - 1;
+    // 경계에 '붙었다'는 판정 여유: 테두리 띠의 65%(640px 폭에서 ~12px) 안에 들어오면 가장자리 성분으로 본다 — 바로 안쪽에 붙은 테두리선·그림자 경계도 포함
+    const touchTol = Math.max(edgeTol, Math.round(band * 0.65));
+    const touch = c.x0 <= touchTol || c.y0 <= touchTol || c.x1 >= w - 1 - touchTol || c.y1 >= h - 1 - touchTol;
     const thinLong = c.area / Math.max(cw, ch);
     const inFrac = c.inA / c.area;
     const spanX = cw / w, spanY = ch / h;
