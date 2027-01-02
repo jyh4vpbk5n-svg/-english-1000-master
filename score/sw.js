@@ -1,10 +1,11 @@
-/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 + 공유 받기 (v18: v17 유지 + Web Share Target)
+/* 트리니티스코어 (TrinityScore) 서비스 워커 — 오프라인 캐시 + 공유 받기 (v19: v18 유지 + 전체 화면·분할화면 두 손가락 핀치 줌)
+   v19: 전체 화면·일반 열람·분할화면에서 두 손가락 핀치 임시 확대(1.0~3.5×)+팬·미니 배지 복귀 — 캐시만 v19 로 올린다.
    v18: 안드로이드 크롬 PWA 공유 시트 「공유 → 트리니티스코어」로 받은 PDF·이미지를
         POST ./?share-target=1 에서 잡아 별도 IndexedDB(trinity_share_inbox_v1 / pending)에 넣고
         303 리다이렉트 ./?shared=1 로 보낸다(새로고침 때 POST 재전송 없음). 악보·필기 DB(앱 본체의 IndexedDB)는 건드리지 않는다. */
-const CACHE = 'trinityscore-v18';
+const CACHE = 'trinityscore-v19';
 const ASSETS = [
-  './', 'index.html', 'styles.css?v=18', 'app.js?v=18', 'manifest.json',
+  './', 'index.html', 'styles.css?v=19', 'app.js?v=19', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'demo/page1.png', 'demo/page2.png', 'demo/page3.png'
