@@ -898,6 +898,27 @@
   .stu-note-inp{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-size:13px;font-weight:700;font-family:inherit;resize:vertical;outline:none;margin-top:6px}
   .stu-note-inp:focus{border-color:var(--accent)}
   @media (max-width:420px){ .usg-kpis{grid-template-columns:repeat(2,1fr)} }
+  /* 📋 가입 내역 (관리자) */
+  .sign-sum{grid-template-columns:repeat(3,1fr)}
+  .adm-jump{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .adm-jump button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit}
+  .adm-jump button:active{background:var(--accent-soft)}
+  .sign-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .sign-group{margin-top:12px}
+  .sign-ghead{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:800;color:var(--muted);margin:0 0 5px 2px}
+  .sign-ghead .rel{font-family:Pretendard;color:var(--accent);font-weight:800}
+  .sign-ghead .cnt{margin-left:auto;font-family:Pretendard;font-weight:800;color:var(--muted)}
+  .sign-list{display:flex;flex-direction:column;gap:6px}
+  .sign-row{background:var(--paper);border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+  .sign-row.blocked{border-color:#FFC9C9;background:rgba(224,49,49,.05)}
+  .sign-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .sign-name{font-size:15px;font-weight:900;color:var(--ink);word-break:keep-all}
+  .sign-flag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:#EBFBEE;color:#2B8A3E;white-space:nowrap}
+  .sign-flag.no{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+  .sign-line{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.5;word-break:keep-all}
+  .sign-line b{color:var(--ink);font-weight:800;font-family:'JetBrains Mono',monospace;font-size:11px}
+  .sign-line .ex{color:var(--muted);font-weight:700}
+  .sign-legacy{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#FFF4E6;color:#B35C00;border:1px solid #FFD8A8;white-space:nowrap}
   /* 📢 공지·메시지 함 (관리자) */
   .adm-compose{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding:11px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
   .adm-compose input[type=text], .adm-compose input[type=password], .adm-compose textarea, .adm-compose select{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:700;font-family:inherit;outline:none}
@@ -1012,7 +1033,7 @@
 <script src="grammar.js?v=20261230b"></script>
 <script src="reading.js?v=20261230b"></script>
 <script src="audio_sprites.js?v=20261230b"></script>
-<script src="usage-stats.js?v=20270102a"></script>
+<script src="usage-stats.js?v=20270102b"></script>
 <script src="study-logger.js?v=20270102a"></script>
 <script>
 /* ================= 기본 ================= */
@@ -5562,6 +5583,7 @@ function setUserAccess(uid, patch){
   U.adminUser(window._usgPin, uid, patch).then(function(r){
     if (r && r.ok){
       loadAdminUsers();
+      loadAdminSignups();
       if (window._adm && window._adm.users && window._adm.users.length) loadAdminStudents();
       if (patch && patch.note !== undefined){
         const m = document.getElementById("stuDetailModal"); if (m) m.remove();
@@ -5886,6 +5908,220 @@ function deleteStudentFromDetail(uid){
   setUserAccess(uid, { delete: true });
 }
 
+/* ================= 📋 가입 내역 (관리자) ================= */
+window._admSign = { users: [], mode: "open", filter: "all", q: "" };
+function jumpAdmin(id){
+  const el = document.getElementById(id);
+  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function signWeekStart(){
+  const U = window.UsageStats;
+  const p = U.kstDate(0).split("-");
+  const d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+  const back = (d.getUTCDay() + 6) % 7;   /* 월요일 시작 */
+  return U.kstDate(-back);
+}
+function signDayRel(dateStr){
+  const d = String(dateStr || "").slice(0, 10);
+  const n = adminDateDiff(d, UsageStats.kstDate(0));
+  if (isNaN(n)) return "";
+  if (n === 0) return "오늘";
+  if (n === 1) return "어제";
+  if (n > 1 && n < 7) return n + "일 전";
+  return "";
+}
+function signStatus(u){
+  if (u.blocked || u.status === "blocked") return { key: "blocked", label: "차단", cls: "blk" };
+  if ((window._admSign.mode === "allowlist" && !u.allowed) || u.status === "pending") return { key: "pending", label: "승인 대기", cls: "wait" };
+  return { key: "ok", label: "정상", cls: "ok" };
+}
+function normalizeSignups(res){
+  const mode = res.mode || "open";
+  const list = Array.isArray(res.users) ? res.users : [];
+  return list.map(function(u){
+    const joinedAt = String(u.joinedAt || "");
+    const firstSeen = String(u.firstSeen || "");
+    const signupAt = String(u.signupAt || joinedAt || firstSeen || "");
+    let status = u.status;
+    if (!status) status = u.blocked ? "blocked" : ((mode === "allowlist" && !u.allowed) ? "pending" : "ok");
+    return {
+      uid: u.uid, name: u.name || "이름 없음",
+      joinedAt: joinedAt, firstSeen: firstSeen, signupAt: signupAt,
+      exact: (u.exact !== undefined) ? !!u.exact : !!joinedAt,
+      allowed: !!u.allowed, blocked: !!u.blocked, status: status,
+      realNameConsent: u.realNameConsent === true,
+      realNameConsentAt: String(u.realNameConsentAt || ""),
+      lastSeen: String(u.lastSeen || ""), visits: u.visits || 0
+    };
+  }).sort(function(a, b){
+    const c = String(b.signupAt).localeCompare(String(a.signupAt));
+    if (c) return c;
+    return String(a.name).localeCompare(String(b.name));
+  });
+}
+function loadAdminSignups(){
+  const U = window.UsageStats, box = document.getElementById("signupsBox");
+  if (!U || !box || !window._usgPin) return;
+  const pin = window._usgPin;
+  const viaApi = U.adminSignups ? U.adminSignups(pin).catch(function(){ return null; }) : Promise.resolve(null);
+  viaApi.then(function(res){
+    if (res && res.ok) return res;
+    if (res && res.error && res.error !== "not_found") return res;
+    /* /admin/signups 가 아직 없는 서버면 /admin/users 로 대신 그린다 */
+    return U.adminUsers(pin).then(function(r2){
+      return (r2 && r2.ok) ? { ok: true, mode: r2.mode, users: r2.users || [] } : r2;
+    }).catch(function(){ return null; });
+  }).then(function(res){
+    if (!res || !res.ok){ box.innerHTML = `<div class="mini">가입 내역을 불러오지 못했어요.</div>`; return; }
+    window._admSign.mode = res.mode || "open";
+    window._admSign.users = normalizeSignups(res);
+    renderAdminSignups();
+  });
+}
+function setSignFilter(k){ window._admSign.filter = k; renderAdminSignups(); }
+function onSignSearch(v){ window._admSign.q = v; renderAdminSignups(); }
+function signJoinHtml(u){
+  if (u.exact && u.joinedAt){
+    const full = String(u.joinedAt).slice(0, 16), rel = signDayRel(u.joinedAt);
+    if (rel === "오늘") return `오늘 <b>${escHtml(String(u.joinedAt).slice(11, 16))}</b> <span class="ex">· ${escHtml(full)}</span>`;
+    return `<b>${escHtml(full)}</b>${rel ? ` <span class="ex">· ${escHtml(rel)}</span>` : ""}`;
+  }
+  if (u.firstSeen) return `<span class="sign-legacy">기존 사용자 · 가입 시각 미기록</span> 최초 기록 <b>${escHtml(String(u.firstSeen).slice(0, 16))}</b>`;
+  return `<span class="sign-legacy">가입일 기록 없음</span>`;
+}
+function renderAdminSignups(){
+  const box = document.getElementById("signupsBox"); if (!box) return;
+  const U = window.UsageStats; if (!U) return;
+  const users = window._admSign.users || [];
+  const today = U.kstDate(0), weekStart = signWeekStart();
+  const f = window._admSign.filter || "all";
+  const q = String(window._admSign.q || "").trim().toLowerCase();
+  let nToday = 0, nWeek = 0, nPending = 0, nBlocked = 0, nConsent = 0;
+  const rows = users.map(function(u){
+    const st = signStatus(u);
+    const d = String(u.signupAt || "").slice(0, 10);
+    const isToday = d === today;
+    const isWeek = /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= weekStart && d <= today;
+    if (isToday) nToday++;
+    if (isWeek) nWeek++;
+    if (st.key === "pending") nPending++;
+    if (st.key === "blocked") nBlocked++;
+    if (u.realNameConsent) nConsent++;
+    return { u: u, st: st, isToday: isToday, isWeek: isWeek };
+  });
+  const sum = document.getElementById("signSum");
+  if (sum) sum.innerHTML = `
+    <div class="usg-kpi on"><b>${nToday}</b><span>오늘 가입</span></div>
+    <div class="usg-kpi"><b>${nWeek}</b><span>이번 주 가입</span></div>
+    <div class="usg-kpi"><b>${users.length}</b><span>누적 가입</span></div>`;
+  const pills = [
+    { k: "all", l: "전체 " + users.length },
+    { k: "today", l: "오늘 " + nToday },
+    { k: "week", l: "이번 주 " + nWeek },
+    { k: "pending", l: "승인 대기 " + nPending },
+    { k: "blocked", l: "차단 " + nBlocked }
+  ];
+  const pl = document.getElementById("signPills");
+  if (pl) pl.innerHTML = pills.map(function(x){ return `<button type="button" class="usg-pill${f === x.k ? " on" : ""}" onclick="setSignFilter('${x.k}')">${x.l}</button>`; }).join("");
+  const foot = document.getElementById("signFoot");
+  if (foot) foot.textContent = `가입 일시는 한국시간(KST) 기준 · 이번 주는 월요일(${weekStart.slice(5).replace("-", ".")})부터 · 새 가입은 가입 시각을 정확히 기록하고, 기존 사용자는 가입 시각 기록이 없어 처음 접속한 '최초 기록'으로 보여요. 실명 동의 ${nConsent}명.`;
+  if (!users.length){ box.innerHTML = `<div class="mini" style="margin-top:8px">아직 가입한 사용자가 없어요.</div>`; return; }
+  const vis = rows.filter(function(r){
+    if (f === "today" && !r.isToday) return false;
+    if (f === "week" && !r.isWeek) return false;
+    if (f === "pending" && r.st.key !== "pending") return false;
+    if (f === "blocked" && r.st.key !== "blocked") return false;
+    if (q && String(r.u.name || "").toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  if (!vis.length){ box.innerHTML = `<div class="mini" style="margin-top:8px">조건에 맞는 가입자가 없어요.</div>`; return; }
+  const groups = [];
+  let cur = null;
+  vis.forEach(function(r){
+    const d = String(r.u.signupAt || "").slice(0, 10) || "날짜 없음";
+    if (!cur || cur.date !== d){ cur = { date: d, rows: [] }; groups.push(cur); }
+    cur.rows.push(r);
+  });
+  box.innerHTML = groups.map(function(g){
+    const isDate = /^\d{4}-\d{2}-\d{2}$/.test(g.date);
+    const wd = isDate ? " (" + U.weekdayKo(g.date) + ")" : "";
+    const rel = isDate ? signDayRel(g.date) : "";
+    const cards = g.rows.map(function(r){
+      const u = r.u, st = r.st;
+      const consent = u.realNameConsent
+        ? `<span class="sign-flag">실명 동의 ✓</span>`
+        : `<span class="sign-flag no">실명 동의 기록 없음</span>`;
+      const last = u.lastSeen ? `마지막 접속 <b>${escHtml(String(u.lastSeen).slice(0, 16))}</b> · 방문 ${u.visits || 0}회` : "마지막 접속 기록 없음";
+      return `<div class="sign-row${st.key === "blocked" ? " blocked" : ""}" data-uid="${escHtml(u.uid)}">
+        <div class="sign-top">
+          <span class="sign-name">👤 ${escHtml(u.name)}</span>
+          <span class="usg-ubadge ${st.cls}">${st.label}</span>
+          ${consent}
+        </div>
+        <div class="sign-line">가입 ${signJoinHtml(u)}</div>
+        <div class="sign-line">${last}</div>
+      </div>`;
+    }).join("");
+    return `<div class="sign-group">
+      <div class="sign-ghead"><span>📅 ${escHtml(g.date)}${wd}</span>${rel ? `<span class="rel">${escHtml(rel)}</span>` : ""}<span class="cnt">${g.rows.length}명</span></div>
+      <div class="sign-list">${cards}</div>
+    </div>`;
+  }).join("");
+}
+function signCsvCell(v){
+  const s = String(v == null ? "" : v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function buildSignupsCsv(){
+  const rows = window._admSign.users || [];
+  const head = ["이름", "가입 일시", "가입 시각 기준", "상태", "실명 동의", "실명 동의 시각", "마지막 접속", "방문 횟수", "사용자 ID"];
+  const lines = [head.map(signCsvCell).join(",")];
+  rows.forEach(function(u){
+    const st = signStatus(u);
+    const exact = !!(u.exact && u.joinedAt);
+    lines.push([
+      u.name,
+      exact ? u.joinedAt : (u.firstSeen || ""),
+      exact ? "정확(가입 시 기록)" : (u.firstSeen ? "최초 기록(기존 사용자)" : "기록 없음"),
+      st.label,
+      u.realNameConsent ? "동의" : "기록 없음",
+      u.realNameConsentAt || "",
+      u.lastSeen || "",
+      u.visits || 0,
+      u.uid
+    ].map(signCsvCell).join(","));
+  });
+  return lines.join("\r\n");
+}
+function copySignupsCsv(){
+  const csv = buildSignupsCsv();
+  function done(ok){ toast(ok ? "가입 내역 CSV를 복사했어요 (" + (window._admSign.users || []).length + "명)" : "복사하지 못했어요. CSV 저장을 눌러 주세요"); }
+  function fallback(text){
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px"; ta.style.top = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove(); return ok;
+    } catch (e){ return false; }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(csv).then(function(){ done(true); }, function(){ done(fallback(csv)); });
+  } else done(fallback(csv));
+}
+function downloadSignupsCsv(){
+  try {
+    const csv = "\uFEFF" + buildSignupsCsv();
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "supervoca_signups_" + UsageStats.kstDate(0).replace(/-/g, "") + ".csv";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try { URL.revokeObjectURL(a.href); a.remove(); } catch(e){} }, 400);
+    toast("가입 내역 CSV를 저장했어요");
+  } catch (e){ toast("CSV를 저장하지 못했어요"); }
+}
+
 /* ================= 📢 공지·메시지 함 (관리자) ================= */
 window._admNotice = { global: [], personal: {}, editG: null, editP: null, selUid: "" };
 function loadAdminNotices(){
@@ -6044,6 +6280,11 @@ function renderUsage(){
     <div class="panel">
       <div class="row"><b style="font-family:Jua;font-size:19px">📊 사용 현황 &amp; 학생 관리</b><span class="badge b">실시간</span></div>
       <div class="mini" style="margin-top:4px;word-break:keep-all">학생별 학습 현황을 보고, 원하는 사람만 쓰게 하거나 차단하고, 전체·학생별 공지와 메시지를 보낼 수 있어요.</div>
+      <div class="adm-jump">
+        <button type="button" onclick="jumpAdmin('usgStudentsPanel')">🎓 학생별 수업 현황</button>
+        <button type="button" onclick="jumpAdmin('secSignups')">📋 가입 내역</button>
+        <button type="button" onclick="jumpAdmin('secNotices')">📢 공지·메시지 함</button>
+      </div>
     </div>
     <div class="panel" id="usgStudentsPanel">
       <div class="row"><b style="font-family:Jua;font-size:16px">🎓 학생별 수업 현황</b><button type="button" class="sbtn" onclick="loadAdminStudents()">새로고침</button></div>
@@ -6053,7 +6294,20 @@ function renderUsage(){
       <div class="usg-pills" id="stuPills"></div>
       <div id="stuList" class="usg-users" style="margin-top:10px"><div class="mini">불러오는 중…</div></div>
     </div>
-    <div class="panel">
+    <div class="panel" id="secSignups">
+      <div class="row"><b style="font-family:Jua;font-size:16px">📋 가입 내역</b><button type="button" class="sbtn" onclick="loadAdminSignups()">새로고침</button></div>
+      <div class="mini" style="margin-top:2px;word-break:keep-all">언제 누가 가입했는지 최신순으로 보여줘요. 이름으로 찾거나 오늘·이번 주·승인 대기·차단만 골라 볼 수 있고, CSV로 복사·저장할 수 있어요.</div>
+      <div class="usg-kpis sign-sum" id="signSum"><div class="usg-kpi"><b>–</b><span>오늘 가입</span></div><div class="usg-kpi"><b>–</b><span>이번 주 가입</span></div><div class="usg-kpi"><b>–</b><span>누적 가입</span></div></div>
+      <div class="usg-search"><input type="text" id="signSearch" placeholder="🔍 이름(실명)으로 검색" oninput="onSignSearch(this.value)" autocomplete="off"></div>
+      <div class="usg-pills" id="signPills"></div>
+      <div class="sign-tools">
+        <button type="button" class="sbtn" onclick="copySignupsCsv()">📋 CSV 복사</button>
+        <button type="button" class="sbtn" onclick="downloadSignupsCsv()">⬇️ CSV 저장</button>
+      </div>
+      <div id="signupsBox" style="margin-top:4px"><div class="mini">불러오는 중…</div></div>
+      <div class="usg-foot" id="signFoot"></div>
+    </div>
+    <div class="panel" id="secNotices">
       <div class="row"><b style="font-family:Jua;font-size:16px">📢 공지·메시지 함</b><button type="button" class="sbtn" onclick="loadAdminNotices()">새로고침</button></div>
       <div class="mini" style="margin-top:2px;word-break:keep-all">전체 공지와 학생별 메시지를 보내면 학생 화면에 바로 팝업으로 떠요. (관리자 비밀번호로만 보내고 지울 수 있어요)</div>
       <div id="usgNoticesBox" style="margin-top:6px"><div class="mini">불러오는 중…</div></div>
@@ -6091,8 +6345,10 @@ function renderUsage(){
     </div>`;
   if (!U){ document.getElementById("usgFoot").textContent = "집계 모듈을 불러오지 못했어요."; return; }
   window._adm.filter = "all"; window._adm.q = "";
+  window._admSign.filter = "all"; window._admSign.q = ""; window._admSign.users = [];
   window._admNotice.editG = null; window._admNotice.editP = null;
   loadAdminStudents();
+  loadAdminSignups();
   loadAdminNotices();
   loadAdminUsers();
   loadAdminInbox();
@@ -7479,6 +7735,7 @@ function saveGateName(){
   if (!v.ok){ gateNameError(v.msg); return; }
   if (!(chk && chk.checked)){ gateNameError("실명 확인에 동의해야 시작할 수 있어요. 아래 확인란에 체크해 주세요.", true); return; }
   if (window.UsageStats) UsageStats.setUserName(v.name);
+  if (window.UsageStats && UsageStats.setRealNameConsent) UsageStats.setRealNameConsent();
   const g = document.getElementById("sbAccessGate");
   if (g) g.remove();
   checkUserAccess();
