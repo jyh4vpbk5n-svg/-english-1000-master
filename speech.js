@@ -146,16 +146,31 @@
     return out.length ? out : ws;
   }
 
-  /* 자주 붙여 읽는 축약말 (going to → gonna) */
+  /* 자주 붙여 읽는 축약말 (going to → gonna) 와 줄임말(STT가 I'm ↔ I am, don't ↔ do not 로 적는 차이) */
   var WEAK_FORMS = {
     gonna: "going to", wanna: "want to", gotta: "got to", kinda: "kind of",
     sorta: "sort of", outta: "out of", lemme: "let me", gimme: "give me", cuz: "because"
   };
+  var CONTRACTIONS = {
+    "don't": "do not", "doesn't": "does not", "didn't": "did not", "can't": "can not", "cannot": "can not",
+    "won't": "will not", "isn't": "is not", "aren't": "are not", "wasn't": "was not", "weren't": "were not",
+    "haven't": "have not", "hasn't": "has not", "hadn't": "had not", "wouldn't": "would not",
+    "couldn't": "could not", "shouldn't": "should not", "mustn't": "must not",
+    "i'm": "i am", "i'll": "i will", "i've": "i have", "i'd": "i would",
+    "you're": "you are", "you'll": "you will", "you've": "you have", "you'd": "you would",
+    "we're": "we are", "we'll": "we will", "we've": "we have", "we'd": "we would",
+    "they're": "they are", "they'll": "they will", "they've": "they have", "they'd": "they would",
+    "he's": "he is", "she's": "she is", "it's": "it is", "that's": "that is", "there's": "there is",
+    "what's": "what is", "who's": "who is", "where's": "where is", "let's": "let us",
+    "he'll": "he will", "she'll": "she will", "it'll": "it will", "that'll": "that will"
+  };
   function expandWeak(ws) {
     var out = [];
     for (var i = 0; i < ws.length; i++) {
-      if (WEAK_FORMS[ws[i]]) out = out.concat(WEAK_FORMS[ws[i]].split(" "));
-      else out.push(ws[i]);
+      var w = ws[i];
+      if (CONTRACTIONS[w]) out = out.concat(CONTRACTIONS[w].split(" "));
+      else if (WEAK_FORMS[w]) out = out.concat(WEAK_FORMS[w].split(" "));
+      else out.push(w);
     }
     return out;
   }
@@ -229,32 +244,39 @@
     }
     return best;
   }
-  /* 단어 통과 판정 (한국인 발음 관대 기준) */
+  /* 단어 통과 판정 (한국인 발음·STT 오인식을 너그럽게, 완전히 다른 단어는 거절) */
   function wordPass(target, said) {
     var t = letters(target), s = letters(said);
     if (!t || !s) return false;
     if (t === s) return true;
+    var tc = t.replace(/'/g, ""), sc = s.replace(/'/g, "");
+    if (tc === sc) return true;
     /* 'affords' / 'making' 처럼 단순 변화형만 꼬리 차이로 인정 (앞글자만 같다고 통과시키지 않는다) */
-    if (simpleInflection(t, s)) return true;
+    if (simpleInflection(t, s) || simpleInflection(tc, sc)) return true;
     /* 연음으로 앞/뒤에 소리가 붙은 경우: an apple → anapple, apple → appletree */
     if (t.length >= 5 && s.length >= 5 && t.length < s.length && s.slice(s.length - t.length) === t) return true;
     if (s.length >= 5 && t.length >= 5 && s.length < t.length && t.slice(t.length - s.length) === s) return true;
-    /* 끝소리 자음이 통째로 사라진 경우는 다른 단어로 본다 (academic → academy) */
-    if (lostFinalConsonant(t, s) || extraFinalConsonant(t, s)) return false;
     var tk = phonKey(t), sk = phonKey(s);
-    var pr = prWithTh(t, tk, sk), lr = ratio(t, s);
-    if (pr >= 0.82 || lr >= 0.85) return true;
-    /* 한두 글자 흘린 축약 (probably → probly, chocolate → choclate). 순서는 그대로여야 한다 */
-    if (s.length >= 3 && s.length < t.length && isSubsequence(s, t)) {
-      var gone = t.length - s.length;
-      if (gone === 1 || (gone === 2 && t.length >= 7)) return true;
+    var pr = prWithTh(t, tk, sk), lr = ratio(tc, sc);
+    var L = Math.max(tc.length, sc.length);
+    var d = lev(tc, sc);
+    /* ① 아주 비슷한 소리(발음기호 열쇠)·철자 (l/r, b/v/f/p, th/t/d/s, 모음 혼동 등은 phonKey에서 이미 묶음) */
+    if (pr >= 0.78 || lr >= 0.8) return true;
+    /* ② 철자 편집거리: 짧은 단어 1글자, 5~7글자 1~2글자, 8글자 이상 2~3글자 차이까지 통과 */
+    if (L <= 2) { if (d === 0) return true; }
+    else if (L <= 4) { if (d <= 1) return true; }
+    else if (L <= 7) { if (d <= 2) return true; }
+    else { if (d <= 3) return true; }
+    /* ③ 한두 글자 흘린 축약 (probably → probly, chocolate → choclate). 순서는 그대로여야 한다 */
+    if (sc.length >= 3 && sc.length <= tc.length && isSubsequence(sc, tc)) {
+      var gone = tc.length - sc.length;
+      if (gone === 1 || (gone === 2 && tc.length >= 6)) return true;
     }
     var kt = skeleton(tk), ks = skeleton(sk);
-    if (t.length >= 5 && kt && kt === ks && Math.abs(vowelCount(tk) - vowelCount(sk)) <= 1 && pr >= 0.68) return true;
-    if (t.length <= 3) {
-      /* 짧은 단어는 조금 더 엄격하게: 소리 열쇠가 같을 때만 */
-      return tk === sk;
-    }
+    /* ④ 소리 열쇠 뼈대가 같고 모음 개수가 1개 이하로 다르면 */
+    if (kt && ks && kt === ks && Math.abs(vowelCount(tk) - vowelCount(sk)) <= 1 && pr >= 0.62) return true;
+    /* ⑤ 끝 자음(-t/-d/-k/-p/-g/-s 등)이 약하게 씹혀 사라진 경우: 자음 뼈대가 같으면 통과 (academic → academy) */
+    if (t.length >= 5 && kt && ks && endsVowel(sk) && !endsVowel(tk) && kt.slice(0, -1) === ks && pr >= 0.6) return true;
     return false;
   }
 
@@ -266,7 +288,7 @@
     var t = letters(target);
     var ws = expandWeak(wordsOf(said));
     if (!t || !ws.length) return { ok: false, sim: 0, at: "", spans: [] };
-    var tparts = t.split(" ");
+    var tparts = t.replace(/'/g, "").split(" ");
     var best = { ok: false, sim: 0, at: "", spans: [] };
     if (tparts.length === 1) {
       /* 낱말 하나: 한 단어 / 붙여 읽은 2~3단어 창(window) 비교 */
@@ -307,12 +329,12 @@
   function isContent(w) { return w.length > 1 && !FUNC_SET[w]; }
 
   function sentenceCheck(target, said, focusWord) {
-    var tw = wordsOf(target), sw = stripFillers(expandWeak(wordsOf(said)), tw);
+    var tw = expandWeak(wordsOf(target)), sw = stripFillers(expandWeak(wordsOf(said)), tw);
     var res = { ok: false, ratio: 0, total: 0, hit: 0, matched: [], missed: [], focusOk: true, said: sw.join(" ") };
     if (!tw.length || !sw.length) return res;
     /* 목표 문장을 공백 없이 붙인 소리와 인식문을 비교 (연음 대응) */
     var flatSim = wordSim(tw.join(""), sw.join(""));
-    /* 내용어 커버리지 */
+    /* 내용어 커버리지 — 관사·전치사·약한 기능어는 빠져도 실점하지 않는다 */
     var content = tw.filter(isContent);
     if (!content.length) content = tw.slice();
     var fw = focusWord ? letters(focusWord) : "";
@@ -323,7 +345,7 @@
         for (var len = 1; len <= 3 && i + len <= sw.length; len++) {
           var cand = windowJoin(sw, i, len);
           var sim = wordSim(w, cand);
-          if (wordPass(w, cand) || sim >= 0.72 || (w.length >= 3 && cand.length > w.length && cand.indexOf(w) >= 0)) {
+          if (wordPass(w, cand) || sim >= 0.66 || (w.length >= 3 && cand.length > w.length && cand.indexOf(w) >= 0)) {
             found = true;
             for (var q = i; q < i + len; q++) used[q] = 1;
             break;
@@ -343,16 +365,17 @@
         for (var i = 0; i < sw.length; i++) {
           for (var len = 1; len <= 3 && i + len <= sw.length; len++) {
             var cand = windowJoin(sw, i, len);
-            if (wordPass(p, cand) || wordSim(p, cand) >= 0.72 || (p.length >= 3 && cand.indexOf(p) >= 0)) return true;
+            if (wordPass(p, cand) || wordSim(p, cand) >= 0.66 || (p.length >= 3 && cand.indexOf(p) >= 0)) return true;
           }
         }
         /* 붙여 읽은 문장 전체에서 찾기 */
-        return wordSim(p, sw.join("")) >= 0.8 || (p.length >= 4 && sw.join("").indexOf(p) >= 0);
+        return wordSim(p, sw.join("")) >= 0.72 || (p.length >= 4 && sw.join("").indexOf(p) >= 0);
       });
     }
-    /* 예문 읽기는 단어 말하기보다 훨씬 너그럽게: 조금 더듬거나 관사·전치사를 흘려도 통과 */
-    var need = res.total <= 3 ? 0.6 : 0.65;
-    res.ok = res.total === 0 ? false : (res.focusOk && (res.ratio >= need || flatSim >= 0.8));
+    /* 예문 읽기는 단어 말하기보다 훨씬 너그럽게: 조금 더듬거나 관사·전치사를 흘려도 통과
+       (한 단계 완화: 3낱말 이하 0.5, 그보다 길면 0.58 — 핵심 단어만 들리면 통과) */
+    var need = res.total <= 3 ? 0.5 : 0.58;
+    res.ok = res.total === 0 ? false : (res.focusOk && (res.ratio >= need || flatSim >= 0.74));
     return res;
   }
   function sentenceMatch(target, said, focusWord) { return sentenceCheck(target, said, focusWord).ok; }
